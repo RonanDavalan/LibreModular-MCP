@@ -294,10 +294,15 @@ impl TcpModule {
     }
 }
 
-fn module_error(error: BridgeError) -> ModuleError {
+/// `app` est le nom que le pont annonce, qui est aussi celui de son guide.
+fn module_error(app: &str, error: BridgeError) -> ModuleError {
     match error {
         BridgeError::Busy => ModuleError::Busy,
         BridgeError::Timeout => ModuleError::Timeout,
+        // Rien n'écoute : la raison dit à la personne quoi faire.
+        error @ BridgeError::Connect(_) => ModuleError::Unavailable(format!(
+            "{error}; start the application and its bridge as docs/modules/{app}.md says"
+        )),
         other => ModuleError::Unavailable(other.to_string()),
     }
 }
@@ -344,7 +349,9 @@ impl Module for TcpModule {
                 // une tentative immédiate serait refusée.
                 std::thread::sleep(self.reconnect_delay);
             }
-            let client = self.client().map_err(module_error)?;
+            let client = self
+                .client()
+                .map_err(|error| module_error(self.connector.app(), error))?;
             match client.request(payload.clone(), timeout) {
                 Ok(answer) => break (answer, client),
                 // Rien n'a été écrit : essayer sur une connexion neuve n'est pas un rejeu.
@@ -352,11 +359,11 @@ impl Module for TcpModule {
                     self.forget(&client);
                 }
                 Err(error @ (BridgeError::Busy | BridgeError::Timeout)) => {
-                    return Err(module_error(error));
+                    return Err(module_error(self.connector.app(), error));
                 }
                 Err(error) => {
                     self.forget(&client);
-                    return Err(module_error(error));
+                    return Err(module_error(self.connector.app(), error));
                 }
             }
         };
@@ -391,7 +398,7 @@ impl Module for TcpModule {
         }));
         let (answer, client) = self
             .idempotent(&payload, self.state_timeout)
-            .map_err(module_error)?;
+            .map_err(|error| module_error(self.connector.app(), error))?;
         let Value::Object(answer) = answer else {
             self.forget(&client);
             return Err(ModuleError::Unavailable(MALFORMED.to_owned()));

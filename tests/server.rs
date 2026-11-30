@@ -505,7 +505,16 @@ fn status_unavailable_when_no_bridge_listens() {
     let mut session = Session::start(hub.server.clone());
     let answer = session.execute("gimp", "x = 1");
     assert_eq!(answer["status"], "unavailable", "{answer}");
-    assert!(answer["reason"].as_str().unwrap_or("").contains("connect"));
+    let reason = answer["reason"].as_str().unwrap_or("");
+    assert!(reason.contains("connect"), "{reason}");
+    assert!(reason.contains("docs/modules/gimp.md"), "{reason}");
+    let state = session.state("gimp");
+    assert!(
+        state["warnings"]
+            .to_string()
+            .contains("docs/modules/gimp.md"),
+        "{state}"
+    );
 }
 
 #[test]
