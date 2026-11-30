@@ -264,7 +264,7 @@ fn drive(base: &Path) -> Verdict {
     for module in modules {
         ensure!(module["connected"] == true, "not connected: {module}");
         ensure!(module["mode"] == "uno", "{module}");
-        ensure!(module["bridge_version"] == "1", "{module}");
+        ensure!(module["bridge_version"] == "2", "{module}");
     }
     let version = modules[0]["app_version"].as_str().unwrap_or_default();
     ensure!(
@@ -499,7 +499,7 @@ fn drive_cold_start(base: &Path) -> Verdict {
         "{without}"
     );
 
-    // 2. LibreOffice démarre ; la même connexion du Hub redemande l'état.
+    // 2. LibreOffice démarre ; le Hub redemande l'état.
     let _libreoffice = start_libreoffice(base, &path, uno_port)?;
     eprintln!("{}", wait_for_libreoffice(&path, uno_port)?);
     let later = session.state("libreoffice-calc");
@@ -509,18 +509,18 @@ fn drive_cold_start(base: &Path) -> Verdict {
         "the bridge still reports a missing API: {later}"
     );
     ensure!(later["state"]["documents"] == json!([]), "{later}");
-    // Le Hub garde la version du hello de sa connexion.
-    ensure!(later["app_version"] == "unknown", "{later}");
-
-    // 3. Une nouvelle connexion du Hub annonce la version que le pont connaît maintenant.
-    hub.server.shutdown();
-    let after = session.state("hub");
-    show("get_state hub, on a new connection", &after);
-    let version = announced(&after);
+    // La connexion de cette requête est neuve : son hello porte déjà la version.
+    let known = |version: &str| version.chars().next().is_some_and(|c| c.is_ascii_digit());
     ensure!(
-        version.chars().next().is_some_and(|c| c.is_ascii_digit()),
-        "the version was not announced on the new connection: {after}"
+        known(later["app_version"].as_str().unwrap_or_default()),
+        "{later}"
     );
+
+    // 3. La cible hub l'annonce aussi.
+    let after = session.state("hub");
+    show("get_state hub, once LibreOffice listens", &after);
+    let version = announced(&after);
+    ensure!(known(&version), "the version was not announced: {after}");
     hub.server.shutdown();
     Ok(())
 }

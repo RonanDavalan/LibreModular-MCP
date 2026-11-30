@@ -8,7 +8,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::config::{self, AppSettings, Config, Limits, Mode};
 use crate::modules::inkscape::{INHERITED_VARIABLES, InkscapeModule, InkscapePaths, WorkFiles};
@@ -19,12 +19,13 @@ use crate::modules::{
 use crate::protocol::BridgeConnector;
 use crate::security::{self, Token};
 
-/// Les connexions que plusieurs cibles d'un même pont partagent, créées une fois par
-/// registre : un pont n'accepte qu'une connexion, donc les cibles qu'il sert ne doivent
-/// pas en ouvrir chacune une.
+/// Ce que les modules d'un registre ont en commun : le répertoire d'échange, et les connexions que
+/// plusieurs cibles d'un même pont partagent, créées une fois par registre (un pont ne sert qu'une
+/// connexion à la fois, donc les cibles qu'il sert ne doivent pas en ouvrir chacune une).
 #[derive(Default)]
 struct SharedLinks {
     by_port: Vec<(u16, SharedConnection)>,
+    exchange_dir: Option<PathBuf>,
 }
 
 impl SharedLinks {
@@ -52,13 +53,16 @@ fn build_tcp(
     settings: &AppSettings,
     token: &Token,
     limits: &Limits,
-    _shared: &mut SharedLinks,
+    shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
     match settings.port {
-        Some(port) => Arc::new(TcpModule::new(
-            BridgeConnector::new(app, port, token.clone(), *limits),
-            Duration::from_secs(u64::from(limits.default_timeout_s)),
-        )),
+        Some(port) => Arc::new(
+            TcpModule::new(
+                BridgeConnector::new(app, port, token.clone(), *limits),
+                Duration::from_secs(u64::from(limits.default_timeout_s)),
+            )
+            .with_exchange_dir(shared.exchange_dir.clone()),
+        ),
         None => Arc::new(UnavailableModule::new(format!(
             "apps.{}.port is not set",
             settings.name
@@ -88,14 +92,17 @@ fn build_inkscape(
     _settings: &AppSettings,
     _token: &Token,
     limits: &Limits,
-    _shared: &mut SharedLinks,
+    shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
-    Arc::new(InkscapeModule::new(
-        InkscapePaths::default(),
-        *limits,
-        config::environment_values(&INHERITED_VARIABLES),
-        Arc::new(HubWorkFiles),
-    ))
+    Arc::new(
+        InkscapeModule::new(
+            InkscapePaths::default(),
+            *limits,
+            config::environment_values(&INHERITED_VARIABLES),
+            Arc::new(HubWorkFiles),
+        )
+        .with_exchange_dir(shared.exchange_dir.clone()),
+    )
 }
 
 /// Les trois cibles de LibreOffice atteignent un seul pont, que le Hub désigne par
@@ -116,12 +123,15 @@ fn build_libreoffice(
             settings.name
         )));
     };
-    Arc::new(LibreOfficeModule::new(
-        BridgeConnector::new(libreoffice::BRIDGE_APP, port, token.clone(), *limits),
-        Duration::from_secs(u64::from(limits.default_timeout_s)),
-        family,
-        shared.for_port(port),
-    ))
+    Arc::new(
+        LibreOfficeModule::new(
+            BridgeConnector::new(libreoffice::BRIDGE_APP, port, token.clone(), *limits),
+            Duration::from_secs(u64::from(limits.default_timeout_s)),
+            family,
+            shared.for_port(port),
+        )
+        .with_exchange_dir(shared.exchange_dir.clone()),
+    )
 }
 
 /// Les applications qui ont un module dans cette construction.
@@ -181,6 +191,16 @@ impl Registry {
         Registry::with_modules(config, token, Vec::new())
     }
 
+    /// Le registre de production d'un Hub dont les scripts reçoivent un répertoire d'échange.
+    #[must_use]
+    pub fn from_config_with_exchange(
+        config: &Config,
+        token: &Token,
+        exchange_dir: Option<PathBuf>,
+    ) -> Registry {
+        Registry::build_all(config, token, Vec::new(), exchange_dir)
+    }
+
     /// Comme [`Registry::from_config`], avec certains modules fournis par l'appelant.
     /// Un module injecté n'est utilisé que si la configuration active son application ;
     /// il ne peut jamais rendre atteignable une application désactivée.
@@ -188,10 +208,22 @@ impl Registry {
     pub fn with_modules(
         config: &Config,
         token: &Token,
+        injected: Vec<(String, Arc<dyn Module>)>,
+    ) -> Registry {
+        Registry::build_all(config, token, injected, None)
+    }
+
+    fn build_all(
+        config: &Config,
+        token: &Token,
         mut injected: Vec<(String, Arc<dyn Module>)>,
+        exchange_dir: Option<PathBuf>,
     ) -> Registry {
         let mut entries = Vec::new();
-        let mut shared = SharedLinks::default();
+        let mut shared = SharedLinks {
+            exchange_dir,
+            ..SharedLinks::default()
+        };
         for settings in config.apps().iter().filter(|app| app.enabled) {
             let given = injected
                 .iter()

@@ -1,13 +1,13 @@
-//! Le module `uno` de LibreOffice : trois cibles, un pont, une connexion.
+//! Le module `uno` de LibreOffice : trois cibles, un pont, une connexion à la fois.
 //!
 //! Pourquoi ce module existe
-//! Writer, Calc et Impress sont trois cibles d'un même LibreOffice, et son pont n'accepte qu'une
-//! connexion. Le Hub ne parle jamais UNO : il parle au pont comme à n'importe quel autre, en
+//! Writer, Calc et Impress sont trois cibles d'un même LibreOffice, et son pont ne sert qu'une
+//! connexion à la fois. Le Hub ne parle jamais UNO : il parle au pont comme à n'importe quel autre, en
 //! nommant la famille dans chaque requête, et les trois cibles doivent partager cette connexion et
 //! son état d'occupation pour qu'un script qui tourne sur l'une ne soit jamais suivi d'un autre sur
 //! un document différent.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde_json::Value;
@@ -42,7 +42,7 @@ pub struct LibreOfficeModule {
 }
 
 impl LibreOfficeModule {
-    /// `shared` est la connexion du pont, la même pour les trois cibles.
+    /// `shared` est l'emplacement de la connexion au pont, le même pour les trois cibles.
     #[must_use]
     pub fn new(
         connector: BridgeConnector,
@@ -56,6 +56,13 @@ impl LibreOfficeModule {
                 .with_shared_connection(shared),
             family,
         }
+    }
+
+    /// Le même module, qui nomme ce répertoire d'échange à chaque script.
+    #[must_use]
+    pub fn with_exchange_dir(mut self, dir: Option<PathBuf>) -> Self {
+        self.inner = self.inner.with_exchange_dir(dir);
+        self
     }
 
     /// Le même module avec une autre attente avant une seconde tentative de connexion.

@@ -117,10 +117,20 @@ impl McpProcess {
 
     /// Envoie une requête et rend toute la ligne de réponse, analysée.
     pub fn request(&mut self, method: &str, params: Value) -> Value {
+        self.send(method, params);
+        self.receive()
+    }
+
+    /// Envoie une requête sans attendre sa réponse, pour que plusieurs Hubs travaillent à la fois.
+    pub fn send(&mut self, method: &str, params: Value) {
         let id = self.next_id;
         self.next_id += 1;
         writeln!(self.stdin, "{}", rpc(id, method, params)).expect("write");
         self.stdin.flush().expect("flush");
+    }
+
+    /// La prochaine ligne de réponse, analysée.
+    pub fn receive(&mut self) -> Value {
         let mut line = String::new();
         self.stdout.read_line(&mut line).expect("read");
         self.lines.push(line.clone());
@@ -129,7 +139,18 @@ impl McpProcess {
 
     /// Appelle un outil et rend l'objet JSON que sa réponse porte comme texte.
     pub fn call(&mut self, tool: &str, arguments: Value) -> Value {
-        let response = self.request("tools/call", json!({"name": tool, "arguments": arguments}));
+        self.send_call(tool, arguments);
+        self.receive_call()
+    }
+
+    /// Envoie un appel d'outil sans attendre sa réponse.
+    pub fn send_call(&mut self, tool: &str, arguments: Value) {
+        self.send("tools/call", json!({"name": tool, "arguments": arguments}));
+    }
+
+    /// L'objet JSON que la prochaine réponse d'outil porte comme texte.
+    pub fn receive_call(&mut self) -> Value {
+        let response = self.receive();
         let text = response["result"]["content"][0]["text"]
             .as_str()
             .unwrap_or_else(|| panic!("no text in {response}"));

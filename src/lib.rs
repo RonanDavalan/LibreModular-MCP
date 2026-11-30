@@ -22,3 +22,4 @@ pub mod security;
 pub mod server;
 #[cfg(windows)]
 mod windows_api;
+pub mod workspace;

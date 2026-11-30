@@ -232,6 +232,22 @@ fn status_timeout_then_busy_without_sending_then_free_after_the_late_answer() {
     assert_eq!(statuses, vec![json!("timeout"), json!("busy"), json!("ok")]);
 }
 
+/// Le répertoire d'échange est nommé au pont, et la garde y laisse écrire comme dans le répertoire
+/// de travail.
+#[cfg(unix)]
+#[test]
+fn a_script_may_write_in_the_exchange_directory_and_nowhere_beside_it() {
+    let base = common::private_tempdir();
+    let bridge = ok_bridge();
+    let hub = hub_for(base.path(), &bridge, "");
+    let mut session = Session::start(hub.server.clone());
+    let write = |path: &Path| format!("open({path:?}, 'w').close()\n");
+    let shared = write(&hub.volatile.join("shared").join("file"));
+    assert_eq!(session.execute("gimp", &shared)["status"], "ok");
+    let beside = write(&hub.volatile.join("other").join("file"));
+    assert_eq!(session.execute("gimp", &beside)["status"], "refused");
+}
+
 #[test]
 fn status_busy_when_the_bridge_says_so() {
     let base = common::private_tempdir();
@@ -725,7 +741,7 @@ fn hub_state_only_probes_health_and_lists_the_configuration() {
     assert_eq!(modules[0]["app_version"], "3.0.4");
     assert_eq!(modules[0]["bridge_version"], "1");
     assert_eq!(modules[1]["connected"], false);
-    assert_eq!(bridge.connections(), 1, "one connection, reused");
+    assert_eq!(bridge.connections(), 2, "one connection per probe");
     assert!(bridge.kinds().iter().all(|kind| kind == "ping"));
     assert!(bridge.scripts().is_empty());
 }

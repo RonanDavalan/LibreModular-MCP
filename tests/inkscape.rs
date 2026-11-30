@@ -171,9 +171,14 @@ fn a_script_prints_and_returns_its_result_line() {
     assert_eq!(reply.stdout, "hello\n");
     assert_eq!(reply.result, json!({"answer": 42}));
     assert_eq!(reply.error, Value::Null);
+    let scripts: Vec<_> = fs::read_dir(&setup.work)
+        .expect("list")
+        .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with("script.py"))
+        .collect();
     assert!(
-        fs::symlink_metadata(setup.work.join("script.py")).is_err(),
-        "the script stays on disk only while it runs"
+        scripts.is_empty(),
+        "the script stays on disk only while it runs: {scripts:?}"
     );
     assert_eq!(common::mode_of(&setup.work.join("current.svg")), 0o600);
     assert_eq!(

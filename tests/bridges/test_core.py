@@ -13,6 +13,8 @@ import socket
 import stat
 import subprocess
 import sys
+import shutil
+import tempfile
 import time
 import unittest
 
@@ -67,6 +69,15 @@ STRANGERS = [
 ]
 
 
+def served(client):
+    """Dit si ce client tient la place : son hello est accepté et un `ping` reçoit sa réponse. Un
+    pont tenu accepte aussi le hello, puis répond `busy`."""
+    answer = client.hello()
+    if not answer or answer.get("ok") is not True:
+        return False
+    return client.request({"id": "p", "type": "ping"}) == {"id": "p", "ok": True}
+
+
 def check_strangers_get_no_answer(core):
     problems = []
     with running(core) as bridge:
@@ -90,9 +101,8 @@ def check_the_place_is_free_when_the_client_sees_the_close(core):
     with running(core) as bridge:
         for round_number in range(30):
             client = Client(bridge.port)
-            answer = client.hello()
-            if not answer or answer.get("ok") is not True:
-                problems.append("round %d: a client that connects as soon as the close is seen is not served: %r" % (round_number, answer))
+            if not served(client):
+                problems.append("round %d: a client that connects as soon as the close is seen is not served" % round_number)
                 client.close()
                 break
             client.send(b"not json\n")
@@ -115,7 +125,7 @@ class HelloTests(CheckCase):
                 "protocol": 1,
                 "app": "gimp",
                 "app_version": "3.0.4",
-                "bridge_version": "1",
+                "bridge_version": "2",
             },
         )
 
@@ -172,37 +182,75 @@ def check_a_silent_client_loses_its_place(core):
             problems.append("the silent client was closed late")
         time.sleep(0.2)
         client = Client(bridge.port)
-        answer = client.hello()
-        client.close()
-        if not answer or answer.get("ok") is not True:
+        if not served(client):
             problems.append("the place was not given back")
+        client.close()
     return problems
 
 
 def check_one_connection_at_a_time(core):
+    """Pendant qu'un client tient la place, un autre qui présente le jeton apprend que le pont est
+    occupé, sans que rien de sa requête atteigne l'application ; un inconnu n'apprend rien."""
     problems = []
+    directory = tempfile.mkdtemp()
+    marker = os.path.join(directory, "ran")
     with running(core) as bridge:
         first = Client(bridge.port)
         if not first.hello():
             return ["the first client was refused"]
+        stranger = Client(bridge.port)
+        stranger.send_json({"type": "hello", "token": WRONG_TOKEN, "protocol": 1})
+        state, data = stranger.outcome(wait=2.0)
+        stranger.close()
+        if state != "closed" or data:
+            problems.append("a stranger learned something: %s %r" % (state, data[:80]))
         second = Client(bridge.port)
+        greeting = second.hello()
+        if not greeting or greeting.get("ok") is not True or greeting.get("bridge_version") != "2":
+            problems.append("a valid hello to a held bridge was answered %r" % (greeting,))
+        script = "open(%r, 'w').close()" % marker
         try:
-            second.send_json({"type": "hello", "token": FAKE_TOKEN, "protocol": 1})
+            answer = second.request(
+                {"id": "r2", "type": "execute", "script": script, "work_dir": directory}
+            )
         except OSError:
-            pass
+            answer = None
+        if answer != {"id": "r2", "ok": False, "busy": True}:
+            problems.append("a second client was not told busy: %r" % (answer,))
         state, data = second.outcome(wait=2.0)
         second.close()
         if state != "closed" or data:
-            problems.append("a second connection was served: %s %r" % (state, data[:80]))
+            problems.append("a second connection was kept: %s %r" % (state, data[:80]))
+        if os.path.exists(marker):
+            problems.append("the script of a second client ran")
         answer = first.request({"id": "r1", "type": "ping"})
         if answer != {"id": "r1", "ok": True}:
             problems.append("the first connection stopped working: %r" % (answer,))
         first.close()
         time.sleep(0.3)
         third = Client(bridge.port)
-        if not third.hello():
+        if not served(third):
             problems.append("the place was not given back after the first client left")
         third.close()
+    shutil.rmtree(directory)
+    return problems
+
+
+def check_turned_away_clients_are_bounded(core):
+    """Au-delà de la borne, une connexion de trop est fermée sans être lue."""
+    problems = []
+    with running(core) as bridge:
+        first = Client(bridge.port)
+        if not first.hello():
+            return ["the first client was refused"]
+        silent = [Client(bridge.port) for _ in range(8)]
+        time.sleep(0.3)
+        extra = Client(bridge.port)
+        state, _ = extra.outcome(wait=1.0)
+        if state != "closed":
+            problems.append("a connection beyond the bound was kept: %s" % state)
+        for client in [first, extra, *silent]:
+            client.close()
     return problems
 
 
@@ -222,7 +270,7 @@ class ConnectionTests(CheckCase):
         )
         self.must_fail(check_a_silent_client_loses_its_place(defective))
 
-    def test_a_second_simultaneous_connection_is_closed_at_once(self):
+    def test_a_second_simultaneous_connection_is_told_busy_and_closed(self):
         self.must_pass(check_one_connection_at_a_time(CORE))
 
     def test_counter_proof_a_core_serving_two_connections_is_detected(self):
@@ -230,6 +278,20 @@ class ConnectionTests(CheckCase):
             "taken = self._active is not None", "taken = False"
         )
         self.must_fail(check_one_connection_at_a_time(defective))
+
+    def test_counter_proof_a_core_telling_busy_to_a_wrong_token_is_detected(self):
+        defective = defective_core(
+            "if greeting is None or not self._hello_is_valid(greeting):",
+            "if greeting is None:",
+        )
+        self.must_fail(check_one_connection_at_a_time(defective))
+
+    def test_the_clients_waiting_to_be_told_busy_are_bounded(self):
+        self.must_pass(check_turned_away_clients_are_bounded(CORE))
+
+    def test_counter_proof_a_core_without_that_bound_is_detected(self):
+        defective = defective_core("_MAX_TURNED_AWAY = 8", "_MAX_TURNED_AWAY = 1000")
+        self.must_fail(check_turned_away_clients_are_bounded(defective))
 
 
 # --------------------------------------------------------------------------
@@ -624,6 +686,19 @@ class ScriptTests(CheckCase):
         self.assertEqual(answers[0]["error"]["type"], "SystemExit")
         self.assertEqual(answers[1]["result"], "still here")
         self.assertEqual(answers[2], {"id": "last", "ok": True})
+
+    def test_the_exchange_directory_of_a_request_reaches_the_script_and_only_when_given(self):
+        probe = "result = globals().get('LMM_SHARED_DIR')"
+        with running(CORE) as bridge:
+            client = Client(bridge.port)
+            client.hello()
+            request = {"type": "execute", "script": probe, "work_dir": "/work"}
+            given = client.request(dict(request, id="r1", shared_dir="/shared"))
+            absent = client.request(dict(request, id="r2"))
+            wrong = client.request(dict(request, id="r3", shared_dir=7))
+            client.close()
+        self.assertEqual((given["result"], absent["result"]), ("/shared", None))
+        self.assertEqual(wrong["error"]["type"], "InvalidRequest")
 
     def test_each_script_gets_a_fresh_namespace_with_the_adapter_names(self):
         adapter = FakeAdapter()

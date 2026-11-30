@@ -67,6 +67,8 @@ pub struct Stats {
     pub closed: AtomicUsize,
     /// Les connexions fermées aussitôt parce que la précédente s'était fermée trop récemment.
     pub turned_away: AtomicUsize,
+    /// Les clients à qui un pont tenu a répondu `busy` après un hello valide.
+    pub told_busy: AtomicUsize,
     pub authenticated: AtomicUsize,
     pub requests: AtomicUsize,
     pub kinds: Mutex<Vec<String>>,
@@ -78,6 +80,17 @@ pub struct FakeBridge {
     stats: Arc<Stats>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
+}
+
+/// Ce que le pont fait d'une connexion qui arrive pendant qu'une autre est servie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Held {
+    /// Un client à la fois, les suivants attendent dans la file du système.
+    Queue,
+    /// Comme un pont de la version 1 : fermer aussitôt, sans un mot.
+    Close,
+    /// Comme un pont de la version 2 : vérifier le hello, puis répondre `busy`.
+    Busy,
 }
 
 /// Compare sans s'arrêter à la première différence, comme un vrai pont doit le faire.
@@ -104,13 +117,18 @@ impl FakeBridge {
         handler: Handler,
         release: Duration,
     ) -> FakeBridge {
-        FakeBridge::launch(token, hello, handler, release, false)
+        FakeBridge::launch(token, hello, handler, release, Held::Queue)
     }
 
     /// Un pont à une seule place, comme un vrai : une connexion qui arrive pendant qu'une autre est
     /// servie est fermée aussitôt, jamais mise en file.
     pub fn start_single_place(token: &str, hello: HelloMode, handler: Handler) -> FakeBridge {
-        FakeBridge::launch(token, hello, handler, Duration::ZERO, true)
+        FakeBridge::launch(token, hello, handler, Duration::ZERO, Held::Close)
+    }
+
+    /// Un pont à une seule place qui dit `busy` aux clients de trop, comme le noyau en version 2.
+    pub fn start_telling_busy(token: &str, hello: HelloMode, handler: Handler) -> FakeBridge {
+        FakeBridge::launch(token, hello, handler, Duration::ZERO, Held::Busy)
     }
 
     fn launch(
@@ -118,7 +136,7 @@ impl FakeBridge {
         hello: HelloMode,
         handler: Handler,
         release: Duration,
-        single_place: bool,
+        held: Held,
     ) -> FakeBridge {
         let listener =
             TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))).expect("bind loopback");
@@ -140,9 +158,17 @@ impl FakeBridge {
                             if !peer.ip().is_loopback() {
                                 continue;
                             }
-                            if single_place && serving.load(Ordering::SeqCst) {
-                                stats.turned_away.fetch_add(1, Ordering::SeqCst);
-                                drop(stream);
+                            if held != Held::Queue && serving.load(Ordering::SeqCst) {
+                                if held == Held::Busy {
+                                    let (token, stats, stop) =
+                                        (token.clone(), Arc::clone(&stats), Arc::clone(&stop));
+                                    workers.push(std::thread::spawn(move || {
+                                        tell_busy(stream, &token, hello, &stats, &stop);
+                                    }));
+                                } else {
+                                    stats.turned_away.fetch_add(1, Ordering::SeqCst);
+                                    drop(stream);
+                                }
                                 continue;
                             }
                             if last_closed.is_some_and(|closed| closed.elapsed() < release) {
@@ -151,20 +177,26 @@ impl FakeBridge {
                                 continue;
                             }
                             stats.connections.fetch_add(1, Ordering::SeqCst);
-                            if single_place {
+                            if held != Held::Queue {
                                 serving.store(true, Ordering::SeqCst);
                                 let (token, handler) = (token.clone(), Arc::clone(&handler));
                                 let (stats, stop) = (Arc::clone(&stats), Arc::clone(&stop));
                                 let serving = Arc::clone(&serving);
                                 workers.push(std::thread::spawn(move || {
-                                    serve(stream, &token, hello, &handler, &stats, &stop);
-                                    stats.closed.fetch_add(1, Ordering::SeqCst);
+                                    let mut stream = stream;
+                                    serve(&mut stream, &token, hello, &handler, &stats, &stop);
+                                    // La place est libre avant que le client voie la fermeture, comme
+                                    // dans un vrai pont.
                                     serving.store(false, Ordering::SeqCst);
+                                    stats.closed.fetch_add(1, Ordering::SeqCst);
+                                    drop(stream);
                                 }));
                                 continue;
                             }
                             // Une connexion à la fois, comme un vrai pont.
-                            serve(stream, &token, hello, &handler, &stats, &stop);
+                            let mut stream = stream;
+                            serve(&mut stream, &token, hello, &handler, &stats, &stop);
+                            drop(stream);
                             last_closed = Some(Instant::now());
                             stats.closed.fetch_add(1, Ordering::SeqCst);
                         }
@@ -283,11 +315,11 @@ fn hello_answer(protocol: u64, app: &str) -> Value {
     })
 }
 
-fn serve(
+/// Un client de trop : son hello est contrôlé, puis sa requête reçoit `busy`.
+fn tell_busy(
     mut stream: TcpStream,
     token: &str,
     hello: HelloMode,
-    handler: &Handler,
     stats: &Stats,
     stop: &AtomicBool,
 ) {
@@ -297,25 +329,64 @@ fn serve(
     let Some(first) = read_line(&mut stream, &mut pending, stop) else {
         return;
     };
-    let Ok(Value::Object(greeting)) = serde_json::from_slice::<Value>(&first) else {
-        return; // pas un hello : fermer sans un mot
+    if !is_valid_hello(&first, token, hello) {
+        return;
+    }
+    let app = if hello == HelloMode::Libreoffice {
+        "libreoffice"
+    } else {
+        "gimp"
+    };
+    if !send(&mut stream, &hello_answer(1, app)) {
+        return;
+    }
+    let Some(line) = read_line(&mut stream, &mut pending, stop) else {
+        return;
+    };
+    let Ok(request) = serde_json::from_slice::<Value>(&line) else {
+        return;
+    };
+    stats.told_busy.fetch_add(1, Ordering::SeqCst);
+    send(
+        &mut stream,
+        &json!({"id": request.get("id"), "ok": false, "busy": true}),
+    );
+}
+
+fn is_valid_hello(line: &[u8], token: &str, hello: HelloMode) -> bool {
+    let Ok(Value::Object(greeting)) = serde_json::from_slice::<Value>(line) else {
+        return false; // pas un hello : fermer sans un mot
     };
     let given = greeting.get("token").and_then(Value::as_str).unwrap_or("");
-    let valid = greeting.get("type").and_then(Value::as_str) == Some("hello")
+    greeting.get("type").and_then(Value::as_str) == Some("hello")
         && greeting.get("protocol").and_then(Value::as_u64) == Some(1)
-        && (hello == HelloMode::AcceptAnyToken || same_secret(given.as_bytes(), token.as_bytes()));
-    if !valid {
+        && (hello == HelloMode::AcceptAnyToken || same_secret(given.as_bytes(), token.as_bytes()))
+}
+
+fn serve(
+    stream: &mut TcpStream,
+    token: &str,
+    hello: HelloMode,
+    handler: &Handler,
+    stats: &Stats,
+    stop: &AtomicBool,
+) {
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(20)));
+    let mut pending = Vec::new();
+    let Some(first) = read_line(stream, &mut pending, stop) else {
+        return;
+    };
+    if !is_valid_hello(&first, token, hello) {
         return;
     }
     let answered = match hello {
-        HelloMode::Normal | HelloMode::AcceptAnyToken => {
-            send(&mut stream, &hello_answer(1, "gimp"))
-        }
-        HelloMode::Libreoffice => send(&mut stream, &hello_answer(1, "libreoffice")),
-        HelloMode::Refuse => send(&mut stream, &json!({"type": "hello", "ok": false})),
+        HelloMode::Normal | HelloMode::AcceptAnyToken => send(stream, &hello_answer(1, "gimp")),
+        HelloMode::Libreoffice => send(stream, &hello_answer(1, "libreoffice")),
+        HelloMode::Refuse => send(stream, &json!({"type": "hello", "ok": false})),
         HelloMode::Malformed => stream.write_all(b"this is not json\n").is_ok(),
-        HelloMode::WrongProtocol => send(&mut stream, &hello_answer(2, "gimp")),
-        HelloMode::OtherApp => send(&mut stream, &hello_answer(1, "krita")),
+        HelloMode::WrongProtocol => send(stream, &hello_answer(2, "gimp")),
+        HelloMode::OtherApp => send(stream, &hello_answer(1, "krita")),
         HelloMode::Close => false,
     };
     if !answered
@@ -329,7 +400,7 @@ fn serve(
         return;
     }
     stats.authenticated.fetch_add(1, Ordering::SeqCst);
-    while let Some(line) = read_line(&mut stream, &mut pending, stop) {
+    while let Some(line) = read_line(stream, &mut pending, stop) {
         let Ok(request) = serde_json::from_slice::<Value>(&line) else {
             return;
         };
@@ -361,7 +432,7 @@ fn serve(
             handler(&request)
         };
         let delivered = match reply {
-            Reply::Json(value) => send(&mut stream, &with_id(value)),
+            Reply::Json(value) => send(stream, &with_id(value)),
             Reply::Raw(bytes) => stream.write_all(&bytes).is_ok(),
             Reply::Silent => true,
             Reply::Late(delay, value) => {
@@ -369,7 +440,7 @@ fn serve(
                 while Instant::now() < until && !stop.load(Ordering::SeqCst) {
                     std::thread::sleep(POLL);
                 }
-                send(&mut stream, &with_id(value))
+                send(stream, &with_id(value))
             }
             Reply::Close => false,
             Reply::CloseAfter(delay) => {

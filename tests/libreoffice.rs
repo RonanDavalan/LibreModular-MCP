@@ -1,8 +1,8 @@
 //! Le module LibreOffice du Hub : trois cibles qui partagent un pont.
 //!
 //! Pourquoi ce module existe
-//! Writer, Calc et Impress atteignent le même pont, qui accepte une connexion et exécute un script à
-//! la fois. Ces tests montrent que les trois cibles ouvrent une seule connexion, nomment leur famille
+//! Writer, Calc et Impress atteignent le même pont, qui sert une connexion et exécute un script à
+//! la fois. Ces tests montrent que les trois cibles ne gardent aucune connexion, nomment leur famille
 //! dans chaque requête, partagent l'état d'occupation, et signalent l'absence de document actif,
 //! chaque contrôle échouant sur un jeu de modules construit pour le casser.
 
@@ -10,6 +10,7 @@
 mod common;
 
 use std::path::Path;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -18,8 +19,10 @@ use common::hub::{Session, build, config};
 use common::{FAKE_TOKEN, Verdict, must_fail, must_pass};
 use libremodular_mcp::config::Limits;
 use libremodular_mcp::modules::libreoffice::{BRIDGE_APP, LibreOfficeModule, family_of};
-use libremodular_mcp::modules::{Module, ModuleError, TcpModule, new_connection_slot};
-use libremodular_mcp::protocol::BridgeConnector;
+use libremodular_mcp::modules::{
+    ExecReply, Health, Module, ModuleError, StateReply, TcpModule, new_connection_slot,
+};
+use libremodular_mcp::protocol::{BridgeClient, BridgeConnector};
 use libremodular_mcp::registry::Registry;
 use libremodular_mcp::security::Token;
 use serde_json::{Value, json};
@@ -145,11 +148,56 @@ fn each_target_names_its_family_and_nothing_else_does() {
     assert_eq!(BRIDGE_APP, "libreoffice");
 }
 
-// --- une connexion ------------------------------------------------------------------
+// --- aucune connexion gardée ---------------------------------------------------------
 
-/// Un pont à une seule place, comme le vrai : les trois cibles doivent toutes être servies, et par
-/// une seule connexion.
-fn check_the_targets_open_one_connection(make: Make) -> Verdict {
+/// Défectueux exprès : les trois cibles gardent une connexion ouverte après leurs requêtes.
+struct Holding(Arc<BridgeClient>);
+
+impl Module for Holding {
+    fn health(&self) -> Health {
+        Health {
+            connected: self
+                .0
+                .request(json!({"type": "ping"}), Duration::from_secs(5))
+                .is_ok(),
+            ..Health::default()
+        }
+    }
+
+    fn execute(&self, script: &str, _: u32, _: &Path) -> Result<ExecReply, ModuleError> {
+        self.0
+            .request(
+                json!({"type": "execute", "script": script}),
+                Duration::from_secs(5),
+            )
+            .map_err(|error| ModuleError::Unavailable(error.to_string()))?;
+        Ok(ExecReply {
+            ok: true,
+            stdout: String::new(),
+            stderr: String::new(),
+            result: Value::Null,
+            error: Value::Null,
+        })
+    }
+
+    fn state(&self, _: &Path, _: &Path) -> Result<StateReply, ModuleError> {
+        Err(ModuleError::Busy)
+    }
+
+    fn close(&self) {}
+}
+
+fn holding_the_connection(port: u16) -> Vec<Arc<dyn Module>> {
+    let client = Arc::new(connector(port).connect().expect("connect"));
+    TARGETS
+        .iter()
+        .map(|_| Arc::new(Holding(Arc::clone(&client))) as Arc<dyn Module>)
+        .collect()
+}
+
+/// Un pont à une seule place, comme le vrai : les trois cibles doivent toutes être servies, et
+/// aucune ne doit le tenir ensuite, pour qu'un autre Hub soit servi à son tour.
+fn check_the_targets_leave_the_bridge_free(make: Make) -> Verdict {
     let bridge =
         FakeBridge::start_single_place(FAKE_TOKEN, HelloMode::Libreoffice, answers_everything());
     let modules = make(bridge.port());
@@ -161,11 +209,17 @@ fn check_the_targets_open_one_connection(make: Make) -> Verdict {
             .map_err(|error| format!("{target}: {error}"))?;
         ensure!(reply.ok, "{target}: {reply:?}");
     }
+    let turned_away = bridge.stats().turned_away.load(Ordering::SeqCst);
     ensure!(
-        bridge.connections() == 1,
-        "{} connections were opened",
-        bridge.connections()
+        turned_away == 0,
+        "{turned_away} connections were turned away"
     );
+    let other = connector(bridge.port())
+        .connect()
+        .map_err(|error| format!("another Hub: {error}"))?;
+    other
+        .request(json!({"type": "ping"}), Duration::from_secs(5))
+        .map_err(|error| format!("another Hub is not served: {error}"))?;
     for module in &modules {
         module.close();
     }
@@ -173,14 +227,14 @@ fn check_the_targets_open_one_connection(make: Make) -> Verdict {
 }
 
 #[test]
-fn the_three_targets_share_the_single_connection_of_the_bridge() {
-    must_pass(check_the_targets_open_one_connection(from_the_registry));
+fn the_three_targets_leave_the_bridge_free_for_another_hub() {
+    must_pass(check_the_targets_leave_the_bridge_free(from_the_registry));
 }
 
 #[test]
-fn counter_proof_a_connection_per_target_is_turned_away() {
-    must_fail(check_the_targets_open_one_connection(
-        one_connection_per_target,
+fn counter_proof_targets_that_hold_the_connection_are_detected() {
+    must_fail(check_the_targets_leave_the_bridge_free(
+        holding_the_connection,
     ));
 }
 
@@ -422,8 +476,13 @@ fn the_hub_lists_the_three_targets_in_uno_mode_with_the_same_health() {
         assert_eq!(module["app_version"], "3.0.4", "{module}");
         assert_eq!(module["bridge_version"], "1", "{module}");
     }
-    assert_eq!(bridge.connections(), 1, "one connection for the three");
     assert_eq!(bridge.requests(), 3, "one probe per target, nothing more");
+    assert_eq!(bridge.connections(), 3, "one connection per request");
+    assert_eq!(
+        bridge.stats().closed.load(Ordering::SeqCst),
+        3,
+        "none is kept"
+    );
     assert!(bridge.kinds().iter().all(|kind| kind == "ping"));
     assert!(bridge.scripts().is_empty());
 }
@@ -448,7 +507,12 @@ fn a_script_and_a_state_reach_the_bridge_through_the_hub_with_the_family() {
             ("state".to_owned(), json!("calc")),
         ]
     );
-    assert_eq!(bridge.connections(), 1);
+    assert_eq!(bridge.connections(), 2, "one connection per request");
+    assert_eq!(
+        bridge.stats().closed.load(Ordering::SeqCst),
+        2,
+        "none is kept"
+    );
 }
 
 #[test]
@@ -469,7 +533,7 @@ fn a_target_that_is_not_enabled_stays_unreachable_when_another_is() {
 }
 
 #[test]
-fn targets_configured_on_two_ports_use_two_connections() {
+fn targets_configured_on_two_ports_reach_each_their_own_bridge() {
     let base = common::private_tempdir();
     let first =
         FakeBridge::start_single_place(FAKE_TOKEN, HelloMode::Libreoffice, answers_everything());
@@ -490,8 +554,8 @@ fn targets_configured_on_two_ports_use_two_connections() {
     }
     assert_eq!(
         first.connections(),
-        1,
-        "writer and impress share their bridge"
+        2,
+        "writer and impress reach the first bridge"
     );
     assert_eq!(second.connections(), 1);
     assert_eq!(first.scripts().len(), 2);

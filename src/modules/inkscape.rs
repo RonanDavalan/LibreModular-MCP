@@ -12,6 +12,7 @@ use std::io::{self, Read};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, TryLockError};
 use std::thread;
@@ -51,8 +52,11 @@ pub const WINDOWS_EXTENSIONS: &str = "share\\inkscape\\extensions";
 pub const WINDOWS_INKSCAPE: &str = "bin\\inkscape.com";
 /// Le document de travail, dans le répertoire de travail.
 pub const DOCUMENT_NAME: &str = "current.svg";
-/// Le fichier où le script est écrit, dans le répertoire de travail.
+/// La fin du nom du fichier où un script est écrit, dans le répertoire de travail ; le début est
+/// propre à chaque appel.
 pub const SCRIPT_NAME: &str = "script.py";
+/// Le début de ce nom, qui distingue les fichiers du Hub de ceux qu'un script crée.
+const SCRIPT_PREFIX: &str = "lmm-call-";
 /// Les seules variables qu'un processus démarré hérite du Hub.
 #[cfg(unix)]
 pub const INHERITED_VARIABLES: [&str; 4] = ["PATH", "HOME", "LANG", "LC_ALL"];
@@ -822,6 +826,8 @@ pub struct InkscapeModule {
     inherited: Vec<(OsString, OsString)>,
     files: Arc<dyn WorkFiles>,
     busy: Mutex<()>,
+    calls: AtomicU64,
+    exchange_dir: Option<PathBuf>,
 }
 
 impl InkscapeModule {
@@ -841,7 +847,16 @@ impl InkscapeModule {
             inherited,
             files,
             busy: Mutex::new(()),
+            calls: AtomicU64::new(0),
+            exchange_dir: None,
         }
+    }
+
+    /// Le même module, dont les scripts reçoivent ce répertoire dans `LMM_SHARED_DIR`.
+    #[must_use]
+    pub fn with_exchange_dir(mut self, dir: Option<PathBuf>) -> Self {
+        self.exchange_dir = dir;
+        self
     }
 
     /// Le même module avec une autre limite d'espace d'adressage pour ses processus.
@@ -852,7 +867,11 @@ impl InkscapeModule {
     }
 
     fn environment(&self, document: Option<(&Path, &Path)>) -> Vec<(OsString, OsString)> {
-        process_environment(&self.inherited, &self.paths.extensions, document)
+        let mut env = process_environment(&self.inherited, &self.paths.extensions, document);
+        if let (Some(dir), Some(_)) = (&self.exchange_dir, document) {
+            env.push(("LMM_SHARED_DIR".into(), dir.as_os_str().to_owned()));
+        }
+        env
     }
 
     fn version(&self) -> Option<String> {
@@ -963,6 +982,23 @@ fn document_exists(path: &Path) -> bool {
     )
 }
 
+/// Retire les scripts qu'un Hub arrêté en plein appel a laissés dans ce répertoire : il appartient
+/// à un seul Hub, qui n'exécute qu'un script à la fois.
+fn remove_leftover_scripts(work_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(work_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let left = name.to_str().is_some_and(|name| {
+            name.starts_with(SCRIPT_PREFIX) && name.ends_with(&format!("-{SCRIPT_NAME}"))
+        });
+        if left {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn run_error(error: RunError) -> ModuleError {
     match error {
         RunError::TimedOut => ModuleError::Timeout,
@@ -997,7 +1033,12 @@ impl Module for InkscapeModule {
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
         };
         let document = self.document(work_dir)?;
-        let script_file = work_dir.join(SCRIPT_NAME);
+        remove_leftover_scripts(work_dir);
+        let script_file = work_dir.join(format!(
+            "{SCRIPT_PREFIX}{}-{}-{SCRIPT_NAME}",
+            std::process::id(),
+            self.calls.fetch_add(1, Ordering::Relaxed)
+        ));
         self.files
             .write_script(&script_file, script.as_bytes())
             .map_err(|why| {

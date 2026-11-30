@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 
 use common::{FILE_TOKEN, Verdict, must_fail, must_pass, write_file};
 use libremodular_mcp::config::{Config, Limits};
-use libremodular_mcp::modules::{Module, TcpModule};
+use libremodular_mcp::modules::{Module, ModuleError, TcpModule};
 use libremodular_mcp::protocol::BridgeConnector;
 use libremodular_mcp::registry::Registry;
 use libremodular_mcp::security::Token;
@@ -160,7 +160,9 @@ fn check_the_hub_drives_the_bridge(bridge_file: &Path, app: &'static str) -> Ver
     let bridge = BridgeProcess::start(bridge_file, &token_file)?;
     let token = Token::new(FILE_TOKEN).map_err(|error| error.to_string())?;
     let connector = BridgeConnector::new(app, bridge.port, token, Limits::default());
-    let module = TcpModule::new(connector.clone(), Duration::from_secs(10));
+    let shared_dir = common::fresh(base.path());
+    let module = TcpModule::new(connector.clone(), Duration::from_secs(10))
+        .with_exchange_dir(Some(shared_dir.clone()));
     let outcome = (|| -> Verdict {
         let health = module.health();
         if !health.connected {
@@ -175,18 +177,20 @@ fn check_the_hub_drives_the_bridge(bridge_file: &Path, app: &'static str) -> Ver
             return Err(format!("health: the bridge is not reachable ({why})"));
         }
         ensure!(
-            health.app_version.is_some() && health.bridge_version.as_deref() == Some("1"),
+            health.app_version.is_some() && health.bridge_version.as_deref() == Some("2"),
             "health: {health:?}"
         );
         let without_api = health.app_version.as_deref() == Some("unknown");
-        let script = "print('hello from the bridge')\nresult = {'sum': 1 + 2, 'dir': LMM_WORK_DIR}";
+        let script = "print('hello from the bridge')\nresult = {'sum': 1 + 2, 'dir': LMM_WORK_DIR, 'shared': LMM_SHARED_DIR}";
         let reply = module
             .execute(script, 10, &work_dir)
             .map_err(|error| format!("execute: {error}"))?;
         ensure!(reply.ok, "the script failed: {reply:?}");
         ensure!(reply.stdout == "hello from the bridge\n", "{reply:?}");
         ensure!(
-            reply.result == json!({"sum": 3, "dir": work_dir.to_string_lossy()}),
+            reply.result
+                == json!({"sum": 3, "dir": work_dir.to_string_lossy(),
+                          "shared": shared_dir.to_string_lossy()}),
             "{reply:?}"
         );
         let reply = module
@@ -267,7 +271,7 @@ fn the_hub_tcp_module_drives_the_generated_blender_bridge() {
 #[test]
 fn counter_proof_a_bridge_whose_hello_lacks_the_protocol_is_refused() {
     let base = common::private_tempdir();
-    let line = "                \"protocol\": PROTOCOL_VERSION,\n";
+    let line = "            \"protocol\": PROTOCOL_VERSION,\n";
     for (app, name) in BRIDGES {
         let text = fs::read_to_string(generated(name)).expect("generated bridge");
         assert_eq!(
@@ -289,6 +293,29 @@ fn counter_proof_a_bridge_on_the_port_of_another_application_is_refused() {
         &generated("krita_bridge.py"),
         "blender",
     ));
+}
+
+/// Le vrai pont généré, tenu par un client, dit au module d'un autre Hub qu'il est occupé : ni
+/// absent, ni injoignable.
+#[test]
+fn a_held_generated_bridge_is_busy_to_the_module_and_still_connected() {
+    let base = common::private_tempdir();
+    let token_file = base.path().join("token");
+    write_file(&token_file, 0o600, FILE_TOKEN);
+    let bridge = BridgeProcess::start(&generated("gimp_bridge.py"), &token_file).expect("bridge");
+    let token = Token::new(FILE_TOKEN).expect("token");
+    let connector = BridgeConnector::new("gimp", bridge.port, token, Limits::default());
+    let holder = connector.connect().expect("the first client");
+    let module = TcpModule::new(connector.clone(), Duration::from_secs(5));
+    let answer = module.execute("x = 1", 5, base.path());
+    assert!(matches!(answer, Err(ModuleError::Busy)), "{answer:?}");
+    let state = module.state(&base.path().join("x.png"), base.path());
+    assert!(matches!(state, Err(ModuleError::Busy)), "{state:?}");
+    assert!(module.health().connected);
+    holder.close();
+    std::thread::sleep(Duration::from_millis(300));
+    let answer = module.execute("x = 1", 5, base.path()).expect("free again");
+    assert!(answer.ok, "{answer:?}");
 }
 
 // --- le pont LibreOffice, sans LibreOffice ------------------------------------------
@@ -346,7 +373,7 @@ fn check_the_hub_reaches_the_libreoffice_bridge_without_libreoffice(bridge_file:
             );
             ensure!(
                 health.app_version.as_deref() == Some("unknown")
-                    && health.bridge_version.as_deref() == Some("1"),
+                    && health.bridge_version.as_deref() == Some("2"),
                 "{target}: health: {health:?}"
             );
             let state = module

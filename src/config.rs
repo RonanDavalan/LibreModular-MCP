@@ -15,6 +15,10 @@ use serde::Deserialize;
 
 use crate::security::{self, SecurityError};
 
+/// La variable par laquelle l'opérateur nomme l'atelier d'un client.
+pub const WORKSPACE_VARIABLE: &str = "LIBREMODULAR_WORKSPACE";
+/// La longueur maximale d'un nom d'atelier.
+const WORKSPACE_NAME_MAX: usize = 32;
 /// Nom du répertoire que ce programme utilise sous chaque répertoire de base.
 pub const PACKAGE_DIR_NAME: &str = "libremodular-mcp";
 /// Un fichier de configuration plus grand que cela est refusé.
@@ -594,6 +598,41 @@ impl Paths {
             })
         })
     }
+}
+
+/// L'atelier que l'opérateur nomme pour ce client, ou `None`. Le nom devient celui d'un
+/// répertoire : lettres, chiffres, `-` et `_` seulement.
+///
+/// # Erreurs
+/// Un nom trop long ou contenant autre chose.
+pub fn workspace_name(
+    lookup: impl Fn(&str) -> Option<OsString>,
+) -> Result<Option<String>, ConfigError> {
+    let Some(value) = lookup(WORKSPACE_VARIABLE).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    value
+        .to_str()
+        .filter(|name| {
+            name.len() <= WORKSPACE_NAME_MAX
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+        })
+        .map(|name| Some(name.to_owned()))
+        .ok_or_else(|| {
+            ConfigError::Environment(format!(
+                "{WORKSPACE_VARIABLE} must be 1 to {WORKSPACE_NAME_MAX} letters, digits, - or _"
+            ))
+        })
+}
+
+/// [`workspace_name`] sur l'environnement du processus.
+///
+/// # Erreurs
+/// Voir [`workspace_name`].
+pub fn workspace_name_from_process() -> Result<Option<String>, ConfigError> {
+    workspace_name(|name| std::env::var_os(name))
 }
 
 fn absolute_override(variable: &str, value: &OsString) -> Result<PathBuf, ConfigError> {

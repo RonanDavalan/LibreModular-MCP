@@ -26,6 +26,10 @@ pub const PROTOCOL_VERSION: u64 = 1;
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 /// Combien de temps le Hub attend la réponse à son `hello`.
 pub const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
+/// Combien de temps le Hub attend que le pont ferme à son tour une connexion qu'il libère.
+const RELEASE_TIMEOUT: Duration = Duration::from_secs(1);
+/// À quel rythme le Hub regarde si la réponse d'une requête expirée est arrivée.
+const LATE_POLL: Duration = Duration::from_millis(100);
 
 const READ_CHUNK: usize = 64 * 1024;
 
@@ -404,6 +408,31 @@ impl BridgeClient {
     /// tardive est encore attendue ; [`BridgeError::Timeout`], après quoi le client reste occupé ;
     /// toute autre variante rend le client inutilisable.
     pub fn request(&self, payload: Value, timeout: Duration) -> Result<Value, BridgeError> {
+        self.request_with(payload, timeout, false)
+    }
+
+    /// Comme [`BridgeClient::request`], puis libère la connexion dès que la réponse est là, pour
+    /// qu'un client sans requête en cours ne tienne jamais un pont. La libération est faite sous le
+    /// même verrou que la requête, et ne rend qu'une fois le pont fermé de son côté, donc sa place
+    /// libre. Après [`BridgeError::Timeout`] la connexion est gardée : voir
+    /// [`BridgeClient::release_when_answered`].
+    ///
+    /// # Erreurs
+    /// Voir [`BridgeClient::request`].
+    pub fn request_and_release(
+        &self,
+        payload: Value,
+        timeout: Duration,
+    ) -> Result<Value, BridgeError> {
+        self.request_with(payload, timeout, true)
+    }
+
+    fn request_with(
+        &self,
+        payload: Value,
+        timeout: Duration,
+        release: bool,
+    ) -> Result<Value, BridgeError> {
         let mut connection = match self.connection.try_lock() {
             Ok(guard) => guard,
             Err(TryLockError::WouldBlock) => return Err(BridgeError::Busy),
@@ -422,7 +451,40 @@ impl BridgeClient {
             self.broken.store(true, Ordering::SeqCst);
             let _ = connection.stream.shutdown(Shutdown::Both);
         }
+        if release && outcome.is_ok() {
+            self.release(&mut connection);
+        }
         outcome
+    }
+
+    /// Dit au pont que le Hub n'enverra plus rien, et attend qu'il ait fermé.
+    fn release(&self, connection: &mut Connection) {
+        self.broken.store(true, Ordering::SeqCst);
+        let _ = connection.stream.shutdown(Shutdown::Write);
+        let deadline = Instant::now() + RELEASE_TIMEOUT;
+        while connection.read_line(deadline, true).is_ok() {}
+        let _ = connection.stream.shutdown(Shutdown::Both);
+    }
+
+    /// Attend la réponse d'une requête expirée, puis libère la connexion. Rend la main aussitôt
+    /// quand aucune réponse n'est attendue, et quand la connexion est fermée entre-temps.
+    pub fn release_when_answered(&self) {
+        loop {
+            {
+                let Ok(mut connection) = self.connection.lock() else {
+                    return;
+                };
+                if !self.is_usable() || connection.late.is_none() {
+                    return;
+                }
+                match connection.poll_line() {
+                    Ok(Poll::Nothing) => {}
+                    Ok(Poll::Line(_)) => return self.release(&mut connection),
+                    Err(_) => return self.close(),
+                }
+            }
+            std::thread::sleep(LATE_POLL);
+        }
     }
 
     fn exchange(

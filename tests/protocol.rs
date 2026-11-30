@@ -455,3 +455,59 @@ fn execute_waits_before_its_second_attempt_to_connect() {
 fn counter_proof_an_execute_that_reconnects_at_once_is_turned_away() {
     must_fail(check_execute_reconnects_after_a_late_close(Duration::ZERO));
 }
+
+// --- libérer le pont après un délai dépassé -----------------------------------------
+
+/// Un script dépasse le délai d'un premier Hub, qui n'appelle plus ensuite. Un second Hub est dit
+/// occupé tant que l'application travaille, puis servi : le premier ne tient pas le pont.
+fn check_a_late_answer_frees_the_bridge(first_hub: fn(u16) -> Box<dyn std::any::Any>) -> Verdict {
+    let bridge = FakeBridge::start_telling_busy(
+        FAKE_TOKEN,
+        HelloMode::Normal,
+        handler(|request| {
+            if request["script"] == "slow" {
+                Reply::Late(Duration::from_millis(1600), json!({"ok": true}))
+            } else {
+                ok_reply()
+            }
+        }),
+    );
+    let _first = first_hub(bridge.port());
+    let second = TcpModule::new(
+        BridgeConnector::new("gimp", bridge.port(), token(), limits()),
+        Duration::from_secs(2),
+    );
+    let early = second.execute("x = 1", 2, Path::new("/home/alice/work"));
+    ensure!(
+        matches!(early, Err(libremodular_mcp::modules::ModuleError::Busy)),
+        "while the application works the second Hub got {early:?}"
+    );
+    std::thread::sleep(Duration::from_millis(1200));
+    second
+        .execute("x = 2", 2, Path::new("/home/alice/work"))
+        .map_err(|error| format!("after the answer the second Hub got: {error}"))?;
+    Ok(())
+}
+
+#[test]
+fn a_timed_out_script_frees_the_bridge_as_soon_as_it_ends() {
+    must_pass(check_a_late_answer_frees_the_bridge(|port| {
+        let module = TcpModule::new(
+            BridgeConnector::new("gimp", port, token(), limits()),
+            Duration::from_secs(2),
+        );
+        let first = module.execute("slow", 1, Path::new("/home/alice/work"));
+        assert!(first.is_err(), "{first:?}");
+        Box::new(module)
+    }));
+}
+
+#[test]
+fn counter_proof_a_hub_that_keeps_the_connection_after_a_timeout_is_detected() {
+    must_fail(check_a_late_answer_frees_the_bridge(|port| {
+        let client = BridgeClient::connect(port, "gimp", &token(), &limits()).expect("connect");
+        let first = client.request(execute("slow"), Duration::from_secs(1));
+        assert!(matches!(first, Err(BridgeError::Timeout)), "{first:?}");
+        Box::new(client)
+    }));
+}

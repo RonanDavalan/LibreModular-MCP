@@ -15,6 +15,7 @@ use libremodular_mcp::modules::Module;
 use libremodular_mcp::registry::Registry;
 use libremodular_mcp::security::Token;
 use libremodular_mcp::server::{HubContext, HubServer, build_server};
+use libremodular_mcp::workspace::Workspace;
 use rmcp::ServiceExt;
 use serde_json::{Value, json};
 use tokio::io::{
@@ -100,6 +101,7 @@ pub fn build_with_token(
         token,
         clock: Arc::new(move || *clock_source.lock().expect("clock")),
         volatile_dir: volatile.clone(),
+        workspace: Workspace::claim(&volatile, None).expect("workspace"),
         home_dir: Some(PathBuf::from("/home/alice")),
     });
     TestHub {

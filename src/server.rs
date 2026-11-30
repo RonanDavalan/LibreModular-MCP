@@ -26,6 +26,7 @@ use crate::security::{
     self, GuardPolicy, Token, accept_capture, capture_path_for, check_script_size, check_target,
     discard_capture, ensure_private_dir, format_refusal, guard_script, purge_captures,
 };
+use crate::workspace::{Workspace, every_captures_dir};
 
 /// La cible réservée de `get_state` qui décrit le Hub lui-même.
 pub const HUB_TARGET: &str = "hub";
@@ -62,27 +63,22 @@ pub struct HubContext {
     pub audit: AuditLog,
     pub token: Token,
     pub clock: Clock,
-    /// Le répertoire volatil privé, qui contient `work/` et `captures/`.
+    /// Le répertoire volatil privé, commun aux Hubs de l'utilisateur.
     pub volatile_dir: PathBuf,
+    /// L'atelier de ce Hub, qui contient ses répertoires de travail, d'échange et de captures.
+    pub workspace: Workspace,
     /// Le répertoire personnel, pour que le garde-fou développe `~`.
     pub home_dir: Option<PathBuf>,
 }
 
 impl HubContext {
-    #[must_use]
-    pub fn captures_dir(&self) -> PathBuf {
-        self.volatile_dir.join("captures")
-    }
-
-    #[must_use]
-    pub fn work_root(&self) -> PathBuf {
-        self.volatile_dir.join("work")
-    }
-
-    /// Supprime les captures anciennes et en surnombre ; un échec est signalé sur le flux d'erreur.
+    /// Supprime les captures anciennes et en surnombre de chaque atelier ; un échec est signalé sur
+    /// le flux d'erreur.
     pub fn purge(&self) {
-        if let Err(error) = purge_captures(&self.captures_dir(), (self.clock)()) {
-            eprintln!("libremodular-mcp: cannot purge captures: {error}");
+        for captures in every_captures_dir(&self.volatile_dir) {
+            if let Err(error) = purge_captures(&captures, (self.clock)()) {
+                eprintln!("libremodular-mcp: cannot purge captures: {error}");
+            }
         }
     }
 }
@@ -272,9 +268,11 @@ fn from_module_error(error: &ModuleError) -> ExecAnswer {
 /// Le répertoire privé que le Hub tient pour `target`, créé et contrôlé à chaque appel :
 /// `execute_script` et `get_state` en donnent le même à un module.
 fn prepare_work_dir(context: &HubContext, target: &str) -> Result<PathBuf, String> {
-    let work_dir = context.work_root().join(target);
-    ensure_private_dir(&context.work_root())
+    let work_root = context.workspace.work_root();
+    let work_dir = work_root.join(target);
+    ensure_private_dir(&work_root)
         .and_then(|()| ensure_private_dir(&work_dir))
+        .and_then(|()| ensure_private_dir(&context.workspace.exchange_dir()))
         .map_err(|error| format!("cannot prepare the work directory: {error}"))?;
     Ok(work_dir)
 }
@@ -324,11 +322,13 @@ fn execute_steps(
     };
     let settings = context.config.security();
     let home = context.home_dir.as_deref().and_then(path_text);
+    let mut write_roots = settings.extra_write_roots.clone();
+    write_roots.extend(path_text(&context.workspace.exchange_dir()).map(str::to_owned));
     let report = guard_script(
         script,
         &GuardPolicy {
             work_dir: work_text,
-            extra_write_roots: &settings.extra_write_roots,
+            extra_write_roots: &write_roots,
             home_dir: home,
         },
     );
@@ -474,7 +474,7 @@ fn state_steps(context: &HubContext, target: &str) -> StateAnswer {
         Ok(work_dir) => work_dir,
         Err(reason) => return StateAnswer::without_state("refused", false, reason),
     };
-    let captures = context.captures_dir();
+    let captures = context.workspace.captures_dir();
     let capture = ensure_private_dir(&captures)
         .and_then(|()| capture_path_for(&captures, target, &capture_stamp((context.clock)())));
     let capture = match capture {

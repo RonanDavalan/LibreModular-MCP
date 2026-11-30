@@ -35,6 +35,7 @@ use crate::security::{
     open_control_file,
 };
 use crate::server::{HubContext, HubServer, build_server};
+use crate::workspace::{Workspace, WorkspaceError};
 
 #[derive(Parser)]
 #[command(
@@ -256,6 +257,7 @@ pub enum ServeError {
     Config(ConfigError),
     Security(SecurityError),
     Audit(AuditUnavailable),
+    Workspace(WorkspaceError),
     Runtime(std::io::Error),
     Protocol(String),
 }
@@ -266,6 +268,7 @@ impl std::fmt::Display for ServeError {
             ServeError::Config(error) => error.fmt(f),
             ServeError::Security(error) => error.fmt(f),
             ServeError::Audit(error) => error.fmt(f),
+            ServeError::Workspace(error) => error.fmt(f),
             ServeError::Runtime(error) => write!(f, "cannot start the runtime: {error}"),
             ServeError::Protocol(message) => write!(f, "MCP session failed: {message}"),
         }
@@ -292,8 +295,14 @@ impl From<AuditUnavailable> for ServeError {
     }
 }
 
+impl From<WorkspaceError> for ServeError {
+    fn from(error: WorkspaceError) -> Self {
+        ServeError::Workspace(error)
+    }
+}
+
 /// Construit le serveur dans l'ordre qui place chaque contrôle avant ce qu'il protège :
-/// configuration, durcissement, jeton, journal, répertoire volatil, registre.
+/// configuration, durcissement, jeton, journal, répertoire volatil, atelier, registre.
 ///
 /// # Erreurs
 /// Toute condition de sécurité qui ne peut pas être vérifiée.
@@ -305,10 +314,10 @@ pub fn prepare_server(paths: &Paths) -> Result<HubServer, ServeError> {
         .with_script_text(config.security().audit_script_text);
     audit.probe()?;
     let volatile_dir = paths.require_runtime_dir()?.to_path_buf();
-    ensure_private_dir(&volatile_dir)?;
-    ensure_private_dir(&volatile_dir.join("work"))?;
-    ensure_private_dir(&volatile_dir.join("captures"))?;
-    let registry = Registry::from_config(&config, &token);
+    let requested = config::workspace_name_from_process()?;
+    let workspace = Workspace::claim(&volatile_dir, requested.as_deref())?;
+    let registry =
+        Registry::from_config_with_exchange(&config, &token, Some(workspace.exchange_dir()));
     let server = build_server(HubContext {
         config,
         registry,
@@ -316,6 +325,7 @@ pub fn prepare_server(paths: &Paths) -> Result<HubServer, ServeError> {
         token,
         clock: Arc::new(SystemTime::now),
         volatile_dir,
+        workspace,
         home_dir: config::home_dir_from_process(),
     });
     server.context().purge();

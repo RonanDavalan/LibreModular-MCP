@@ -23,7 +23,7 @@ import traceback
 # variable d'environnement ou clé de configuration ne peut la changer.
 LISTEN_ADDRESS = "127.0.0.1"
 PROTOCOL_VERSION = 1
-BRIDGE_VERSION = "1"
+BRIDGE_VERSION = "2"
 # Une ligne plus longue que cela, en octets et sans son saut de ligne, ferme la connexion.
 MAX_LINE_BYTES = 8 * 1024 * 1024
 # Combien de temps une nouvelle connexion peut rester silencieuse avant sa première ligne.
@@ -40,6 +40,9 @@ TOKEN_READ_CAP = 4096
 _READ_CHUNK = 64 * 1024
 _ACCEPT_POLL_S = 0.2
 _LISTEN_BACKLOG = 8
+# Combien de connexions de trop peuvent attendre en même temps leur réponse `busy` ; les suivantes
+# sont fermées sans être lues.
+_MAX_TURNED_AWAY = 8
 # Ce qu'un script peut afficher, par flux, avant que le reste soit jeté.
 _CAPTURE_LIMIT = MAX_LINE_BYTES // 16
 # Chaque texte d'une réponse qui ne tiendrait pas dans une ligne est coupé à cette longueur.
@@ -442,7 +445,7 @@ def _script_result(namespace):
         )
 
 
-def _run_script(adapter, script, work_dir, extra=()):
+def _run_script(adapter, script, work_dir, extra=(), shared_dir=None):
     """Compile et exécute un script dans un espace de noms neuf ; ne lève jamais pour ce que fait
     le script, SystemExit compris. `extra` contient les arguments qu'un adaptateur qui sert
     plusieurs familles prend après les arguments habituels. Un adaptateur qui a une méthode
@@ -450,6 +453,8 @@ def _run_script(adapter, script, work_dir, extra=()):
     namespace = {"__name__": "__main__"}
     namespace.update(adapter.namespace(*extra))
     namespace["LMM_WORK_DIR"] = work_dir
+    if shared_dir is not None:
+        namespace["LMM_SHARED_DIR"] = shared_dir
     stdout, stderr = _Capture(), _Capture()
     outcome = {}
     scope = getattr(adapter, "script_scope", None)
@@ -518,7 +523,8 @@ def _families_of(adapter):
 
 
 class _Bridge:
-    """Une socket d'écoute et au plus une connexion servie à la fois."""
+    """Une socket d'écoute et au plus une connexion servie à la fois ; une connexion de trop
+    qui présente le jeton apprend que le pont est occupé."""
 
     def __init__(self, adapter, port, token, hello_timeout):
         app = getattr(adapter, "app", None)
@@ -535,6 +541,7 @@ class _Bridge:
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._active = None
+        self._turned_away = set()
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             # Sous Windows SO_REUSEADDR laisserait un autre processus lier le même port.
@@ -561,10 +568,12 @@ class _Bridge:
         self._stop.set()
         _discard(self._listener)
         with self._lock:
-            active = self._active
-        if active is not None:
+            open_connections = [self._active, *self._turned_away]
+        for connection in open_connections:
+            if connection is None:
+                continue
             try:
-                active.shutdown(socket.SHUT_RDWR)
+                connection.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
         if self._thread.is_alive() and self._thread is not threading.current_thread():
@@ -589,7 +598,7 @@ class _Bridge:
                 if not taken:
                     self._active = connection
             if taken:
-                _discard(connection)
+                self._turn_away(connection)
                 continue
             worker = threading.Thread(
                 target=self._serve,
@@ -598,6 +607,42 @@ class _Bridge:
                 daemon=True,
             )
             worker.start()
+
+    def _turn_away(self, connection):
+        """Répond `busy` à une connexion de trop, dans un fil à elle pour que l'écoute continue."""
+        with self._lock:
+            crowded = len(self._turned_away) >= _MAX_TURNED_AWAY
+            if not crowded:
+                self._turned_away.add(connection)
+        if crowded:
+            _discard(connection)
+            return
+        threading.Thread(
+            target=self._tell_busy,
+            args=(connection,),
+            name="libremodular-bridge-busy",
+            daemon=True,
+        ).start()
+
+    def _tell_busy(self, connection):
+        """Contrôle le hello comme pour toute connexion, puis répond `busy` à la première requête.
+        Rien n'est demandé à l'application : son fil exécute peut-être le script d'un autre."""
+        try:
+            reader = _LineReader(connection)
+            greeting = reader.read_line(time.monotonic() + self._hello_timeout)
+            if greeting is None or not self._hello_is_valid(greeting):
+                return
+            _send(connection, self._greeting(self._app_version))
+            line = reader.read_line(time.monotonic() + self._hello_timeout)
+            request = None if line is None else _parse_object(line)
+            if request is not None:
+                _send(connection, {"id": request.get("id"), "ok": False, "busy": True})
+        except OSError:
+            pass
+        finally:
+            _discard(connection)
+            with self._lock:
+                self._turned_away.discard(connection)
 
     def _serve(self, connection):
         try:
@@ -638,23 +683,23 @@ class _Bridge:
             return False
         return hmac.compare_digest(given, self._token)
 
+    def _greeting(self, app_version):
+        return {
+            "type": "hello",
+            "ok": True,
+            "protocol": PROTOCOL_VERSION,
+            "app": self._app,
+            "app_version": app_version,
+            "bridge_version": BRIDGE_VERSION,
+        }
+
     def _converse(self, connection):
         reader = _LineReader(connection)
         first = reader.read_line(time.monotonic() + self._hello_timeout)
         if first is None or not self._hello_is_valid(first):
             return
         connection.settimeout(None)
-        _send(
-            connection,
-            {
-                "type": "hello",
-                "ok": True,
-                "protocol": PROTOCOL_VERSION,
-                "app": self._app,
-                "app_version": self._current_version(),
-                "bridge_version": BRIDGE_VERSION,
-            },
-        )
+        _send(connection, self._greeting(self._current_version()))
         while not self._stop.is_set():
             line = reader.read_line(None)
             if line is None:
@@ -700,6 +745,9 @@ class _Bridge:
     def _execute(self, request):
         script = request.get("script")
         work_dir = request.get("work_dir")
+        shared_dir = request.get("shared_dir")
+        if shared_dir is not None and not isinstance(shared_dir, str):
+            return _failure("InvalidRequest", "shared_dir must be text when it is given")
         if not isinstance(script, str) or not isinstance(work_dir, str):
             return _failure(
                 "InvalidRequest", "an execute request needs a script and a work_dir as text"
@@ -712,7 +760,9 @@ class _Bridge:
         started = time.monotonic()
         adapter = self._adapter
         try:
-            answer = adapter.run_on_main(lambda: _run_script(adapter, script, work_dir, extra))
+            answer = adapter.run_on_main(
+                lambda: _run_script(adapter, script, work_dir, extra, shared_dir)
+            )
         except Exception as error:
             answer = _failure(
                 type(error).__name__,

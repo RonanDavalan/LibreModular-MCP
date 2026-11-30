@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
-use crate::protocol::{BridgeClient, BridgeConnector, BridgeError};
+use crate::protocol::{BridgeClient, BridgeConnector, BridgeError, Hello};
 
 pub mod inkscape;
 pub mod libreoffice;
@@ -172,10 +172,12 @@ fn is_busy(object: &Map<String, Value>) -> bool {
 /// Le module générique du mode `tcp` : un pont chargé dans l'application, qui écoute sur un port
 /// de bouclage.
 ///
-/// La connexion est ouverte au premier usage. `health` et `state` peuvent se reconnecter une fois
-/// quand la connexion a été perdue ; `execute` ne le fait que si rien du script n'a été écrit, et
-/// n'envoie jamais un script une seconde fois dès qu'il a pu atteindre le pont. Toute seconde
-/// tentative attend d'abord [`RECONNECT_DELAY`].
+/// Chaque requête ouvre sa connexion et la libère dès la réponse, pour qu'un Hub inactif ne tienne
+/// pas l'application d'un autre ; seule une requête expirée garde la sienne, jusqu'à la réponse
+/// tardive. `health` et `state` peuvent se reconnecter une fois quand la connexion a été perdue ;
+/// `execute` ne le fait que si rien du script n'a été écrit, et n'envoie jamais un script une
+/// seconde fois dès qu'il a pu atteindre le pont. Toute seconde tentative attend d'abord
+/// [`RECONNECT_DELAY`].
 pub struct TcpModule {
     connector: BridgeConnector,
     state_timeout: Duration,
@@ -183,10 +185,13 @@ pub struct TcpModule {
     /// La famille nommée dans chaque requête, pour un pont qui en sert plusieurs.
     family: Option<&'static str>,
     slot: SharedConnection,
+    exchange_dir: Option<PathBuf>,
+    /// Ce que le pont a dit de lui à la dernière connexion.
+    greeted: Mutex<Option<Hello>>,
 }
 
-/// L'unique connexion à un pont. Un pont n'accepte qu'une connexion : les modules de plusieurs
-/// cibles qu'un même pont sert tiennent donc le même emplacement.
+/// L'unique connexion ouverte vers un pont. Un pont ne sert qu'une connexion à la fois : les
+/// modules de plusieurs cibles qu'un même pont sert tiennent donc le même emplacement.
 pub type SharedConnection = Arc<Mutex<Option<Arc<BridgeClient>>>>;
 
 /// Un emplacement sans connexion pour l'instant.
@@ -206,7 +211,17 @@ impl TcpModule {
             reconnect_delay: RECONNECT_DELAY,
             family: None,
             slot: new_connection_slot(),
+            exchange_dir: None,
+            greeted: Mutex::new(None),
         }
+    }
+
+    /// Le même module, qui nomme ce répertoire d'échange dans chaque `execute`. Un pont de la
+    /// version 1 ignore le champ.
+    #[must_use]
+    pub fn with_exchange_dir(mut self, dir: Option<PathBuf>) -> Self {
+        self.exchange_dir = dir;
+        self
     }
 
     /// Le même module pour une famille d'un pont qui en sert plusieurs : chaque requête `execute` et
@@ -250,6 +265,9 @@ impl TcpModule {
             return Ok(Arc::clone(client));
         }
         let fresh = Arc::new(self.connector.connect()?);
+        if let Ok(mut greeted) = self.greeted.lock() {
+            *greeted = Some(fresh.hello().clone());
+        }
         *slot = Some(Arc::clone(&fresh));
         Ok(fresh)
     }
@@ -261,6 +279,22 @@ impl TcpModule {
         {
             *slot = None;
         }
+    }
+
+    /// Une requête sur `client`, libéré ensuite. Après un délai dépassé, un fil attend la réponse
+    /// tardive pour libérer le pont sans attendre l'appel suivant.
+    fn request(
+        &self,
+        client: &Arc<BridgeClient>,
+        payload: &Value,
+        timeout: Duration,
+    ) -> Result<Value, BridgeError> {
+        let outcome = client.request_and_release(payload.clone(), timeout);
+        if matches!(outcome, Err(BridgeError::Timeout)) {
+            let waiting = Arc::clone(client);
+            std::thread::spawn(move || waiting.release_when_answered());
+        }
+        outcome
     }
 
     /// Envoie une requête sans danger à répéter ; se reconnecte une fois si la connexion a été perdue.
@@ -281,7 +315,7 @@ impl TcpModule {
                     continue;
                 }
             };
-            match client.request(payload.clone(), timeout) {
+            match self.request(&client, payload, timeout) {
                 Ok(answer) => return Ok((answer, client)),
                 Err(error @ (BridgeError::Busy | BridgeError::Timeout)) => return Err(error),
                 Err(error) => {
@@ -309,23 +343,17 @@ fn module_error(app: &str, error: BridgeError) -> ModuleError {
 
 impl Module for TcpModule {
     fn health(&self) -> Health {
-        match self.idempotent(&json!({"type": "ping"}), HEALTH_TIMEOUT) {
-            Ok((_, client)) => Health {
-                connected: true,
-                app_version: Some(client.hello().app_version.clone()),
-                bridge_version: Some(client.hello().bridge_version.clone()),
-            },
+        let hello = match self.idempotent(&json!({"type": "ping"}), HEALTH_TIMEOUT) {
+            Ok((_, client)) => Some(client.hello().clone()),
             // Occupé signifie qu'un script tourne : le pont est là.
-            Err(BridgeError::Busy) => match self.slot.lock().ok().and_then(|slot| slot.clone()) {
-                Some(client) => Health {
-                    connected: true,
-                    app_version: Some(client.hello().app_version.clone()),
-                    bridge_version: Some(client.hello().bridge_version.clone()),
-                },
-                None => Health::default(),
-            },
-            Err(_) => Health::default(),
-        }
+            Err(BridgeError::Busy) => self.greeted.lock().ok().and_then(|hello| hello.clone()),
+            Err(_) => None,
+        };
+        hello.map_or_else(Health::default, |hello| Health {
+            connected: true,
+            app_version: Some(hello.app_version),
+            bridge_version: Some(hello.bridge_version),
+        })
     }
 
     fn execute(
@@ -334,12 +362,19 @@ impl Module for TcpModule {
         timeout_s: u32,
         work_dir: &Path,
     ) -> Result<ExecReply, ModuleError> {
-        let payload = self.request_payload(json!({
+        let mut payload = json!({
             "type": "execute",
             "script": script,
             "timeout_s": timeout_s,
             "work_dir": work_dir.to_string_lossy(),
-        }));
+        });
+        if let (Some(dir), Value::Object(entries)) = (&self.exchange_dir, &mut payload) {
+            entries.insert(
+                "shared_dir".to_owned(),
+                Value::String(dir.to_string_lossy().into_owned()),
+            );
+        }
+        let payload = self.request_payload(payload);
         let timeout = Duration::from_secs(u64::from(timeout_s));
         let mut attempt = 0;
         let (answer, client) = loop {
@@ -349,10 +384,14 @@ impl Module for TcpModule {
                 // une tentative immédiate serait refusée.
                 std::thread::sleep(self.reconnect_delay);
             }
-            let client = self
-                .client()
-                .map_err(|error| module_error(self.connector.app(), error))?;
-            match client.request(payload.clone(), timeout) {
+            let client = match self.client() {
+                Ok(client) => client,
+                // Un pont de la version 1 ferme sans un mot la connexion de trop : rien du script
+                // n'est parti, une seconde tentative n'est pas un rejeu.
+                Err(BridgeError::Handshake(_)) if attempt < 2 => continue,
+                Err(error) => return Err(module_error(self.connector.app(), error)),
+            };
+            match self.request(&client, &payload, timeout) {
                 Ok(answer) => break (answer, client),
                 // Rien n'a été écrit : essayer sur une connexion neuve n'est pas un rejeu.
                 Err(BridgeError::Disconnected { sent: false }) if attempt < 2 => {
