@@ -13,7 +13,7 @@
 
 ## Universal MCP server written in Rust, with a Hub that exposes only two tools
 
-One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
+One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today, and Python scripts run on their own, in a sandbox; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
 
 <p align="center">
   <img src="docs/images/chaine-cinq-applications-v2.png" srcset="docs/images/chaine-cinq-applications-v2.png 1x, docs/images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="A strip showing the model as a spark of light, the two tools execute_script and get_state, then five thumbnails in one line: a 3D scene for Blender, a spark on a checkerboard for GIMP, a painted dusk landscape for Krita, a drawing of orbits for Inkscape and a letter for LibreOffice.">
@@ -49,6 +49,8 @@ The RPM packages and the Arch package are not signed: `zypper` needs `--allow-un
 libremodular-mcp init
 ```
 
+The package depends on `bubblewrap`, which builds the sandbox of the `inkscape` and `python` targets (see *The sandbox of the process engines*); they need version 0.8 or later, so on Ubuntu 22.04, which ships 0.6, they answer `unavailable`.
+
 The package also installs the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German and Spanish.
 
 On Windows 11 (x64), download `libremodular-mcp-0.1.0-windows.zip` from the same page. It holds one installer, built on Windows and tried without a screen: silent installation, `init`, a started Hub that answers `initialize`, removal, in an account whose name has accents. Its level is **built on Windows, tried without a screen**; nobody has tried it on their own machine yet, so it is not called tested. The installer is not signed, so Windows may warn before running it. In PowerShell:
@@ -60,7 +62,7 @@ tar -xf libremodular-mcp-0.1.0-windows.zip
 
 It needs no administrator rights: it installs the Hub, `libremodular-launch` (which refuses to run on Windows), the bridges as text files, the licence and the guides in `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, and adds that folder to the `PATH` of your account (open a new terminal). Then run `libremodular-mcp init`; the configuration and the token go to `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, in the install folder, removes the program and leaves the configuration, the token and the audit journal.
 
-To build the Hub from the sources instead, install a C compiler and linker (on Debian, `sudo apt install build-essential`) and Rust 1.97 or later (with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), then:
+To build the Hub from the sources instead, install a C compiler and linker and `bubblewrap` (on Debian, `sudo apt install build-essential bubblewrap`) and Rust 1.97 or later (with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), then:
 
 ```sh
 cd /home/alice/LibreModular-MCP
@@ -106,7 +108,7 @@ library and the application's own Python interface.
 ## The two tools
 
 `execute_script(target_app: str, script_content: str) -> str` runs a complete Python script in the
-application named by `target_app`. It returns the text of a JSON object with `status` (`ok`,
+application named by `target_app`, or in the engine of that name. It returns the text of a JSON object with `status` (`ok`,
 `error`, `timeout`, `busy`, `refused` or `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`,
 `result`, `error` (`null`, or `type`, `message` and `traceback`, the application's own),
 `truncated`, and `reason` when the Hub itself refused the script or could not run it.
@@ -139,7 +141,7 @@ under *Updating the bridge*.
 
 ## Applications
 
-The target platform is Debian 13, and the Calc example below also ran on Ubuntu 24.04. On Windows 11, only the Inkscape module was tried (Inkscape 1.4.2 and 1.4.4): the bridges of GIMP, Krita, Blender and LibreOffice were tried there against a stand-in host, not in the real applications, and `libremodular-launch` refuses to run. The Hub installs from a native package (Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, see Quick start) or builds from the sources (Quick start). The versions are those the
+The target platform is Debian 13, and the Calc example below also ran on Ubuntu 24.04. On Windows 11, only the Inkscape module was tried (Inkscape 1.4.2 and 1.4.4; the `python` target is not available there): the bridges of GIMP, Krita, Blender and LibreOffice were tried there against a stand-in host, not in the real applications, and `libremodular-launch` refuses to run. The Hub installs from a native package (Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, see Quick start) or builds from the sources (Quick start). The versions are those the
 guides report as tried; the guide of each application says under which conditions, and what was not
 part of the run.
 
@@ -150,16 +152,58 @@ part of the run.
 | `blender` | Blender | `tcp` | 4.3.2 | [docs/modules/blender.md](docs/modules/blender.md) |
 | `inkscape` | Inkscape | `cli` | 1.4 | [docs/modules/inkscape.md](docs/modules/inkscape.md) |
 | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | LibreOffice | `uno` | 24.2.7.2 and 25.2.3.2 | [docs/modules/libreoffice.md](docs/modules/libreoffice.md) |
+| `python` | Python 3 | `cli` | 3.13.5 | [docs/modules/python.md](docs/modules/python.md) |
 
 The modes: `tcp`, a bridge loaded in the application listens on a local port; `uno`, a stand-alone
-bridge connects to the UNO port LibreOffice listens on; `cli`, one process runs each script.
+bridge connects to the UNO port LibreOffice listens on; `cli`, one process runs each script, inside a sandbox.
+
+Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guide of the `python` engine.
 
 In the `tcp` and `uno` modes the Hub never starts, closes or stops an application on the model's
 request: bridges and applications start on an explicit gesture of the operator, described in each
 guide, and `libremodular-launch libreoffice` starts LibreOffice and its bridge (the other
 applications are started by hand). In the `cli` mode the Hub starts one Python process per script,
-and runs `inkscape` once to export a capture; it never touches an Inkscape window the operator
+and for Inkscape runs `inkscape` once to export a capture; it never touches an Inkscape window the operator
 opened.
+
+## The sandbox of the process engines
+
+Every process of the `inkscape` and `python` targets runs in a sandbox built by
+[bubblewrap](https://github.com/containers/bubblewrap), with a second barrier (Landlock, when the
+kernel has it, and a system call filter) inside it. A script there sees:
+
+- the system files it needs, read-only;
+- the work directory (`LMM_WORK_DIR`) and the exchange directory (`LMM_SHARED_DIR`), read and write;
+- the directories you declare, and nothing else of yours;
+- an empty home directory and `/tmp`, in memory, gone when the script ends;
+- no network at all, no local socket of the machine, not even a server on `127.0.0.1`;
+- never the token, the configuration or the audit journal, even under a directory you declare.
+
+Two lists in the configuration open your files to these engines, both empty by default:
+
+```toml
+[security]
+read_roots = ["/home/alice/pictures"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+`read_roots` is read-only; `extra_write_roots` is read and write, and also lets the bridge scripts write
+there, as before. The root directory itself and the
+kernel's file systems (`/proc`, `/sys`, `/dev`) are never mounted, even if declared. What to adapt: the directories are yours. Do not declare your home directory for
+writing: a script could then change your shell start-up files.
+
+Nothing a script starts outlives the call, or the Hub. There is no setting that runs one of these
+engines outside the sandbox: when it cannot be set up (no `bubblewrap`, a distribution or a container
+that forbids user namespaces, a Hub run as `root`, Windows for `python`), the target answers
+`unavailable` with the reason. In a `podman` or `docker` container, the sandbox needs the container to
+be started with options that allow it (`podman run --security-opt seccomp=unconfined --security-opt
+unmask=all` was enough for Debian 13).
+
+**What changed for Inkscape.** A script now reads only the directories listed above: a file in your
+home is invisible unless you declare its directory, as are your fonts, your Inkscape extensions and
+the Python packages installed there. The script guard no longer applies to it, since the sandbox does
+its job. On Windows, which has no such sandbox, Inkscape behaves as before: no sandbox, and the
+guard applies.
 
 ## Example
 
@@ -217,14 +261,18 @@ for any other (`cargo test --locked --test invariants`).
 
 ## Limits
 
-- The Hub is not a sandbox. A script runs with the rights of the user, inside an application
-  whose Python can do whatever the user can.
-- The script guard stops a clumsy script, not a determined one. It reads the text of a script
-  before it is sent; it does not see `runpy`, `pickle`, `http.server`, the save functions of the
-  applications, or a path passed to a function as a parameter.
+- For the applications joined by a bridge (GIMP, Krita, Blender and LibreOffice), and for
+  Inkscape on Windows, the Hub is not a sandbox. A script runs with the rights of the user, inside
+  an application whose Python can do whatever the user can.
+- For those targets, the script guard stops a clumsy script, not a determined one. It reads the
+  text of a script before it is sent; it does not see `runpy`, `pickle`, `http.server`, the save
+  functions of the applications, or a path passed to a function as a parameter.
+- The sandbox of the process engines limits each process (memory, processor time, open files,
+  number of processes), not the memory of all of them together, nor the disk they fill in a
+  directory they may write.
 - LibreOffice's UNO port has no authentication: any process that can reach it on this machine
   drives LibreOffice without the token, the guard or the audit journal.
-- Another process of the same user can read the token file.
+- Another process of the same user can read the token file; a script of a process engine cannot.
 - In the `tcp` and `uno` modes, a script that loops keeps the application (for LibreOffice, its
   bridge) busy until it is closed: the Hub answers `timeout`, then `busy`, to every client, and
   does not stop it.
@@ -234,6 +282,8 @@ for any other (`cargo test --locked --test invariants`).
   mode 644 are accepted; the bridge files of the packages belong to root with mode 644.
 
 ## Tests
+
+The tests of the process engines need `bubblewrap` and unprivileged user namespaces.
 
 ```sh
 cargo test --locked

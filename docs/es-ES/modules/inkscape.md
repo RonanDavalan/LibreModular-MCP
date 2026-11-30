@@ -3,9 +3,11 @@
 **Situación: probado en Inkscape 1.4 (paquete de Debian 13), dirigido por el Hub mediante MCP por stdio.**
 Con `/usr/bin/python3` (3.13.5) y `/usr/share/inkscape/extensions` en `PYTHONPATH`, el ejemplo siguiente se ejecutó y devolvió `{"layers": ["Layer 1", "Notes"]}` en 141 ms; `get_state` enumeró después las dos capas y una captura PNG (RGBA, modo 600); un script que lanzó una excepción devolvió su traza de error con la línea correcta; un segundo script encontró el documento como lo había dejado el primero. Esa ejecución sacó a la luz un defecto, ya corregido: `import inkex` importa numpy, y en una máquina con muchos núcleos su biblioteca BLAS iniciaba un hilo por núcleo, y esos hilos nunca terminaban de iniciar bajo el límite de 2 GiB de espacio de direcciones (la llamada terminó en `timeout` tras 30 s). El módulo fija ahora `OPENBLAS_NUM_THREADS=1` y `OMP_NUM_THREADS=1`.
 
+En Linux cada proceso de este módulo se ejecuta en un entorno aislado. Probado en Debian 13 con bubblewrap 0.12.0: la captura de un documento con dos fuentes es idéntica byte a byte a la que produce el mismo Inkscape fuera del entorno aislado; se enumeran las 157 extensiones del sistema, `inkex` se importa desde el sistema, una extensión del sistema y el comando `inkscape` se ejecutan desde un script; las fuentes, extensiones y módulos de Python del directorio personal solo aparecen cuando se declara su directorio.
+
 ## Qué hace
 
-El Hub llega a Inkscape en modo `cli`: no hay puente ni proceso de larga duración. Cada `execute_script` inicia un proceso de Python que ejecuta el script y termina; cada `get_state` inicia un proceso de Python que lee el documento de trabajo y después ejecuta `inkscape` una vez para exportar una captura.
+El Hub llega a Inkscape en modo `cli`: no hay puente ni proceso de larga duración. Cada `execute_script` inicia un proceso de Python que ejecuta el script y termina; cada `get_state` inicia un proceso de Python que lee el documento de trabajo y después ejecuta `inkscape` una vez para exportar una captura. En Linux cada uno de esos procesos se ejecuta en un entorno aislado (véase *El entorno aislado*).
 
 El documento de trabajo es `current.svg` en el directorio de trabajo privado del Hub para Inkscape, Para un solo cliente es `<runtime>/libremodular-mcp/work/inkscape/`; cuando varios clientes funcionan a la vez, cada uno
 tiene el suyo, en `<runtime>/libremodular-mcp/workspaces/<name>/work/inkscape/` (véase *Varios clientes a la vez* en el
@@ -19,6 +21,14 @@ enabled = true
 mode = "cli"
 ```
 
+```toml
+[security]
+read_roots = ["/home/alice/drawings"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+Las dos listas están vacías por defecto y abren directorios al script; que adaptar: las rutas son las suyas.
+
 No hay ningún puerto. Los programas que inicia el módulo quedan fijados cuando se inicia el Hub, y
 ni un script ni la configuración pueden cambiarlos:
 
@@ -27,6 +37,7 @@ ni un script ni la configuración pueden cambiarlos:
 | Intérprete de Python | `/usr/bin/python3` |
 | Extensiones de Inkscape, puestas en `PYTHONPATH` para que funcione `import inkex` | `/usr/share/inkscape/extensions` |
 | Inkscape, para su versión y para las capturas | `/usr/bin/inkscape` |
+| bubblewrap, que construye el entorno aislado (versión 0.8 o posterior) | `/usr/bin/bwrap` |
 
 En un Debian 13 recién instalado, el paquete `inkscape` no instala `python3-tinycss2`, que `import inkex` necesita: instale ambos con `sudo apt install inkscape python3-tinycss2`. Sin él, un script que importa `inkex` termina con `ModuleNotFoundError: No module named 'tinycss2'`.
 
@@ -38,12 +49,12 @@ sin intérprete de comandos: `python3 -c <fixed bootstrap> <script file> <limits
 aplica los límites siguientes, y compila después el script con el nombre `<libremodular>`, por lo que
 los números de línea de una traza de error son las líneas del script.
 
-El proceso se inicia en el directorio de trabajo, en un grupo de procesos propio, con exactamente
+El proceso se inicia en el directorio de trabajo, en el entorno aislado, con exactamente
 este entorno y nada más del Hub (en particular nunca el token):
 
 | Variable | Valor |
 |---|---|
-| `PATH`, `HOME`, `LANG`, `LC_ALL` | Los valores del Hub, cuando el Hub los tiene |
+| `PATH`, `HOME`, `LANG`, `LC_ALL` | Los valores del Hub, cuando el Hub los tiene; `HOME` es un directorio vacío en esa ruta |
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | La ruta de `current.svg` |
 | `LMM_WORK_DIR` | El directorio de trabajo |
@@ -53,6 +64,39 @@ este entorno y nada más del Hub (en particular nunca el token):
 Los archivos que crea el script siguen la máscara de creación del Hub, `077`: son privados. Un
 script que sustituye `current.svg` por un archivo nuevo deja por tanto un archivo privado que el
 siguiente script puede usar; uno que escribe un archivo legible por otros hace que el Hub lo rechace.
+
+## El entorno aislado
+
+[bubblewrap](https://github.com/containers/bubblewrap) construye un espacio de nombres donde solo existen estos;
+dentro se añaden Landlock (cuando el núcleo lo tiene) y un filtro de llamadas al sistema.
+
+| Contenido | Script | Estado y captura |
+|---|---|---|
+| `/usr`, la configuración y la caché de las fuentes, algunos archivos de `/etc` | Lectura | Lectura |
+| El directorio de trabajo | Lectura y escritura | Lectura y escritura |
+| El directorio de intercambio | Lectura y escritura | Lectura |
+| `read_roots` | Lectura | Lectura |
+| `extra_write_roots` | Lectura y escritura | Lectura |
+| El directorio personal y `/tmp` | Vacíos, en memoria, 256 MiB cada uno | Los mismos |
+| El token, la configuración y el diario de auditoría | Nada, ni siquiera bajo un directorio declarado | Nada |
+| La red y los sockets locales | Nada | Nada |
+
+La captura recibe además el único archivo que escribe. No existe nada más: un archivo de su directorio personal, sus
+fuentes (`~/.local/share/fonts`), sus extensiones de Inkscape (`~/.config/inkscape/extensions`) y los paquetes de
+Python de `~/.local` son invisibles mientras no se declare su directorio; las extensiones de su directorio personal se
+pueden importar una vez declaradas, pero el Hub no las añade a `PYTHONPATH`. El propio directorio raíz y los sistemas de archivos
+del núcleo (`/proc`, `/sys`, `/dev`) no se montan nunca, aunque se declaren. Las preferencias de su Inkscape no se
+leen. Un archivo montado conserva su ruta real.
+
+La compuerta de scripts del Hub no se aplica a un script aislado: el diario de auditoría registra `"guard": "isolated"`.
+
+Si el entorno aislado no se puede montar (falta `bwrap` o es anterior a 0.8, la distribución o un contenedor prohíben
+los espacios de nombres de usuario, el Hub se ejecuta como `root`, o un directorio de escritura declarado contiene un
+enlace simbólico en el camino hacia otro directorio declarado o hacia la configuración del Hub), la respuesta es `unavailable` con el motivo y no se
+ejecuta nada. Ningún ajuste ejecuta Inkscape fuera del entorno aislado.
+
+En Windows, que no tiene ese entorno aislado, nada de esto se aplica: Inkscape se ejecuta con los derechos del usuario,
+bajo los límites de un objeto de trabajo, y la compuerta de scripts se aplica.
 
 ## Resultado y errores
 
@@ -73,18 +117,18 @@ siguiente script puede usar; uno que escribe un archivo legible por otros hace q
 
 | Límite | Valor |
 |---|---|
-| Tiempo real transcurrido | `default_timeout_s` del Hub (30 s por defecto). Cuando se agota, todos los procesos del grupo, hijos incluidos, se matan con `SIGKILL` y la respuesta es `timeout`. |
+| Tiempo real transcurrido | `default_timeout_s` del Hub (30 s por defecto). Cuando se agota, todos los procesos del entorno aislado, hijos incluidos, se matan con `SIGKILL` y la respuesta es `timeout`. |
 | `RLIMIT_CPU` | El mismo número de segundos |
 | `RLIMIT_AS` (espacio de direcciones) | 2 GiB: una asignación mayor falla con `MemoryError` o termina el proceso |
 | `RLIMIT_NOFILE` | 256 archivos abiertos |
 | `RLIMIT_CORE` | 0: ningún volcado de memoria |
+| Procesos e hilos a la vez | 256 (Inkscape 1.4 empleó hasta 38 hilos para exportar con 32 procesadores) |
 | Salida | `max_output_bytes` por flujo; el resto se lee y se descarta, para que el proceso nunca se bloquee en una tubería llena |
 
 La captura que toma `get_state` renderiza el documento bajo los mismos límites de espacio de direcciones, archivos
 abiertos y volcado de memoria, y se detiene a los 30 segundos.
 
-Después de que termina un proceso, todo lo que siga en ejecución en su grupo también se mata, y el Hub responde cuando el grupo ha desaparecido (dos segundos como máximo). Un proceso
-que abandona su grupo a propósito (con `setsid`, por ejemplo) no se sigue. Solo se ejecuta un script
+Después de que termina un proceso, todo lo que siga en ejecución en su entorno aislado muere con él, incluido un proceso que haya abandonado su grupo (con `setsid`, por ejemplo), y lo mismo ocurre cuando muere el propio Hub. Solo se ejecuta un script
 a la vez: una segunda solicitud mientras tanto responde `busy`.
 
 ## Estado
@@ -112,9 +156,9 @@ script le asigne uno, y se enumera con `id: null`.
 ## Captura
 
 `inkscape --export-type=png --export-filename=<path chosen by the Hub> current.svg`, con
-el mismo entorno y su propio grupo de procesos, y 30 s para terminar. Los límites
-de recursos de los scripts no se aplican al propio Inkscape. Si falta Inkscape o falla,
-`screenshot` es `null` y una advertencia indica el motivo. El Hub comprueba entonces el archivo antes
+el mismo entorno, en el mismo tipo de entorno aislado y con 30 s para terminar, bajo los límites de los scripts. Una
+imagen a la que remite el documento solo se dibuja si su directorio es visible en el entorno aislado. Si falta Inkscape
+o falla, `screenshot` es `null` y una advertencia indica el motivo. El Hub comprueba entonces el archivo antes
 de devolver su ruta.
 
 ## Conexión y versión
@@ -162,6 +206,9 @@ Observado en Inkscape 1.4.
 
 ## Límites de la protección
 
-- La compuerta de scripts del Hub no ve los medios propios de `inkex` para escribir o ejecutar nada. La
-  compuerta es una red de seguridad contra accidentes, no un entorno aislado.
-- Un script se ejecuta con los derechos del usuario.
+- El entorno aislado limita lo que un script alcanza, no lo que hace con lo que alcanza: un script puede sobrescribir o
+  eliminar cualquier cosa de un directorio de `extra_write_roots`.
+- Los límites son por proceso: ni la memoria de todos los procesos juntos, ni el disco que un script llena en un
+  directorio donde puede escribir.
+- En Windows un script se ejecuta con los derechos del usuario; allí la compuerta es una red de seguridad contra
+  accidentes, no un entorno aislado.

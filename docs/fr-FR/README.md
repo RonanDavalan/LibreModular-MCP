@@ -6,14 +6,14 @@
 
 <p align="center">
   <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="Version v0.1.0"></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Licence : MIT"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Licence : MIT"></a>
   <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Intégration continue"></a>
   <a href="#démarrage-rapide"><img src="https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg" alt="Paquets pour Debian, Ubuntu, Fedora, openSUSE Leap et Arch Linux, et installeur pour Windows 11"></a>
 </p>
 
 ## MCP universel écrit en Rust, avec un Hub qui n'expose que deux outils
 
-Un seul serveur MCP, le Hub, qui permet à un modèle de langage de piloter des applications de bureau en y exécutant des scripts. Une application se branche sur le Hub par un module et un pont ; GIMP, Krita, Blender, Inkscape et LibreOffice fonctionnent aujourd'hui ; le Hub est conçu pour brancher le plus grand nombre possible d'applications dans un seul serveur ([CONTRIBUTING.md](../../CONTRIBUTING.md), en anglais, dit comment en ajouter une).
+Un seul serveur MCP, le Hub, qui permet à un modèle de langage de piloter des applications de bureau en y exécutant des scripts. Une application se branche sur le Hub par un module et un pont ; GIMP, Krita, Blender, Inkscape et LibreOffice fonctionnent aujourd'hui, et des scripts Python s'exécutent aussi seuls, dans un bac à sable ; le Hub est conçu pour brancher le plus grand nombre possible d'applications dans un seul serveur ([CONTRIBUTING.md](../../CONTRIBUTING.md), en anglais, dit comment en ajouter une).
 
 <p align="center">
   <img src="../images/chaine-cinq-applications-v2.png" srcset="../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="Une frise : l'étincelle du modèle, les deux outils execute_script et get_state, puis cinq vignettes sur une même ligne : une scène 3D pour Blender, une étincelle sur un damier pour GIMP, un paysage peint au crépuscule pour Krita, un dessin d'orbites pour Inkscape et une lettre pour LibreOffice.">
@@ -28,7 +28,7 @@ Le site [libremodular.davalan.fr](https://libremodular.davalan.fr/fr/) propose d
 - [Architecture](https://libremodular.davalan.fr/fr/architecture/)
 - [Sécurité](https://libremodular.davalan.fr/fr/security/)
 
-Ce dépôt se suffit à lui-même : tout ce qu'il faut pour installer, lancer et vérifier le Hub s'y trouve.
+Ce dépôt se suffit à lui-même : tout ce qu'il faut pour installer, lancer et vérifier le Hub s'y trouve.
 
 ## Démarrage rapide
 
@@ -38,7 +38,7 @@ Sous Debian, Ubuntu, Fedora, openSUSE Leap ou Arch Linux, installez le paquet na
 
 | Famille | Versions | Paquet | Commande |
 |---|---|---|---|
-| Debian, Ubuntu | Debian 12 et 13 ; Ubuntu 22.04, 24.04 et 26.04 (amd64) | `libremodular-mcp_*_amd64.deb` | `sudo apt install ./libremodular-mcp_*_amd64.deb` |
+| Debian, Ubuntu | Debian 12 et 13 ; Ubuntu 22.04, 24.04 et 26.04 (amd64) | `libremodular-mcp_*_amd64.deb` | `sudo apt install ./libremodular-mcp_*_amd64.deb` |
 | Fedora | 43, 44 et 45 (x86_64) | `libremodular-mcp-*.fc*.x86_64.rpm` | `sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm` |
 | openSUSE Leap | 16.0 et 16.1 (x86_64) | `libremodular-mcp-*.leap*.x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm` |
 | Arch Linux | continu (x86_64) | `libremodular-mcp-*-x86_64.pkg.tar.zst` | `sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst` |
@@ -48,6 +48,8 @@ Les paquets RPM et le paquet Arch ne sont pas signés : `zypper` exige `--allow
 ```sh
 libremodular-mcp init
 ```
+
+Le paquet dépend de `bubblewrap`, qui construit le bac à sable des cibles `inkscape` et `python` (voir *Le bac à sable des moteurs en processus*) ; il leur faut la version 0.8 ou plus récente : sous Ubuntu 22.04, qui livre la 0.6, elles répondent `unavailable`.
 
 Le paquet installe aussi les guides dans `/usr/share/doc/libremodular-mcp/` et les pages de manuel (`man libremodular-mcp`, `man libremodular-launch`) en anglais, en français, en allemand et en espagnol.
 
@@ -60,7 +62,7 @@ tar -xf libremodular-mcp-0.1.0-windows.zip
 
 Il ne demande aucun droit d'administrateur : il installe le Hub, `libremodular-launch` (qui refuse de s'exécuter sous Windows), les ponts en fichiers texte, la licence et les guides dans `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, et ajoute ce dossier au `PATH` de votre compte (ouvrez un nouveau terminal). Lancez ensuite `libremodular-mcp init` ; la configuration et le jeton vont dans `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, dans le dossier d'installation, retire le programme et laisse la configuration, le jeton et le journal d'audit.
 
-Pour construire plutôt le Hub depuis les sources, installez un compilateur et un éditeur de liens C (sous Debian, `sudo apt install build-essential`) et Rust 1.97 ou plus récent (avec [rustup](https://rustup.rs) : `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), puis :
+Pour construire plutôt le Hub depuis les sources, installez un compilateur et un éditeur de liens C ainsi que `bubblewrap` (sous Debian, `sudo apt install build-essential bubblewrap`) et Rust 1.97 ou plus récent (avec [rustup](https://rustup.rs) : `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), puis :
 
 ```sh
 cd /home/alice/LibreModular-MCP
@@ -81,10 +83,10 @@ L'entrée du client MCP lance le binaire avec l'argument `serve` :
 }
 ```
 
-À adapter : `/home/alice/LibreModular-MCP/` est le chemin absolu de votre clone ; avec un paquet, la commande est `/usr/bin/libremodular-mcp` ; sous Windows, c'est le chemin complet de `libremodular-mcp.exe` dans le dossier d'installation. Le fichier où cette
+À adapter : `/home/alice/LibreModular-MCP/` est le chemin absolu de votre clone ; avec un paquet, la commande est `/usr/bin/libremodular-mcp` ; sous Windows, c'est le chemin complet de `libremodular-mcp.exe` dans le dossier d'installation. Le fichier où cette
 entrée se place, et le nom de ses clés, dépendent de votre client : la forme ci-dessus est courante, et le
 Hub a été essayé avec un client écrit pour ses tests (des lignes JSON-RPC sur son entrée et sa sortie
-standard) ; dans Claude Code 2.1.312 et dans opencode 2.2.0 il a répondu à `get_state` sur `hub`, sans aucun appel d'`execute_script` depuis l'un ni l'autre. Aucun autre client MCP n'a été essayé. Le Hub parle le Model Context Protocol sur son entrée et sa sortie standard : un objet JSON par ligne, `initialize` d'abord, puis `tools/list` et `tools/call` avec un `name` et un objet `arguments` ; le texte de chaque réponse est dans `result.content[0].text`. Sous Linux, le Hub a besoin de la variable `XDG_RUNTIME_DIR`, que définit une
+standard) ; dans Claude Code 2.1.312 et dans opencode 2.2.0 il a répondu à `get_state` sur `hub`, sans aucun appel d'`execute_script` depuis l'un ni l'autre. Aucun autre client MCP n'a été essayé. Le Hub parle le Model Context Protocol sur son entrée et sa sortie standard : un objet JSON par ligne, `initialize` d'abord, puis `tools/list` et `tools/call` avec un `name` et un objet `arguments` ; le texte de chaque réponse est dans `result.content[0].text`. Sous Linux, le Hub a besoin de la variable `XDG_RUNTIME_DIR`, que définit une
 session de bureau ; sans elle, il refuse de démarrer. Un client lancé hors d'une session de bureau, un service par exemple, doit transmettre cette variable au Hub.
 
 `init` crée `~/.config/libremodular-mcp/config.toml` et le fichier de jeton à côté, tous deux en mode 600. Il
@@ -104,7 +106,7 @@ seules dépendances sont la bibliothèque standard et l'interface Python de l'ap
 ## Les deux outils
 
 `execute_script(target_app: str, script_content: str) -> str` exécute un script Python complet dans
-l'application nommée par `target_app`. Il rend le texte d'un objet JSON avec `status` (`ok`, `error`,
+l'application nommée par `target_app`, ou dans le moteur de ce nom. Il rend le texte d'un objet JSON avec `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` ou `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
 (`null`, ou `type`, `message` et `traceback`, ceux de l'application), `truncated`, et `reason` quand le Hub
 lui-même a refusé le script ou n'a pas pu l'exécuter.
@@ -124,19 +126,19 @@ Un modèle qui pilote les outils lit d'abord [docs/fr-FR/GUIDE_LLM.md](GUIDE_LLM
 ## Plusieurs clients à la fois
 
 Chaque client MCP lance son propre Hub, et plusieurs peuvent travailler en même temps. Chaque Hub prend sous verrou le
-premier espace de travail libre et le garde tant qu'il vit : ses propres répertoires de travail (`LMM_WORK_DIR`), son
+premier espace de travail libre et le garde tant qu'il vit : ses propres répertoires de travail (`LMM_WORK_DIR`), son
 répertoire d'échange (`LMM_SHARED_DIR`), ses captures et son document de travail Inkscape. Un client seul reçoit toujours
-le premier espace de travail : il retrouve donc ses documents. La variable d'environnement `LIBREMODULAR_WORKSPACE`
-(lettres, chiffres, `-` et `_`, 32 au plus) donne à un client un espace de travail par son nom ; un Hub refuse de démarrer
+le premier espace de travail : il retrouve donc ses documents. La variable d'environnement `LIBREMODULAR_WORKSPACE`
+(lettres, chiffres, `-` et `_`, 32 au plus) donne à un client un espace de travail par son nom ; un Hub refuse de démarrer
 tant qu'un autre Hub en cours le tient.
 
 Une application pilotée par un pont exécute un script à la fois, et ses documents sont les mêmes pour tous les clients.
-Le Hub libère le pont après chaque requête ; un client qui arrive pendant qu'un script tourne reçoit `busy`. Après une mise
+Le Hub libère le pont après chaque requête ; un client qui arrive pendant qu'un script tourne reçoit `busy`. Après une mise
 à jour, redémarrez les ponts comme leurs guides le disent sous *Mise à jour du pont*.
 
 ## Applications
 
-La plateforme visée est Debian 13, et l'exemple Calc ci-dessous a aussi tourné sous Ubuntu 24.04. Sous Windows 11, seul le module Inkscape a été essayé (Inkscape 1.4.2 et 1.4.4) : les ponts de GIMP, Krita, Blender et LibreOffice y ont été essayés contre un faux hôte, pas dans les vraies applications, et `libremodular-launch` refuse de s'exécuter. Le Hub s'installe depuis un paquet natif (Debian, Ubuntu, Fedora, openSUSE Leap ou Arch Linux, voir Démarrage rapide) ou se construit depuis les sources (Démarrage rapide). Les
+La plateforme visée est Debian 13, et l'exemple Calc ci-dessous a aussi tourné sous Ubuntu 24.04. Sous Windows 11, seul le module Inkscape a été essayé (Inkscape 1.4.2 et 1.4.4 ; la cible `python` n'y est pas disponible) : les ponts de GIMP, Krita, Blender et LibreOffice y ont été essayés contre un faux hôte, pas dans les vraies applications, et `libremodular-launch` refuse de s'exécuter. Le Hub s'installe depuis un paquet natif (Debian, Ubuntu, Fedora, openSUSE Leap ou Arch Linux, voir Démarrage rapide) ou se construit depuis les sources (Démarrage rapide). Les
 versions sont celles que les guides rapportent comme essayées ; le guide de chaque application dit dans quelles
 conditions, et ce qui n'a pas fait partie de l'essai.
 
@@ -147,15 +149,56 @@ conditions, et ce qui n'a pas fait partie de l'essai.
 | `blender` | Blender | `tcp` | 4.3.2 | [docs/fr-FR/modules/blender.md](modules/blender.md) |
 | `inkscape` | Inkscape | `cli` | 1.4 | [docs/fr-FR/modules/inkscape.md](modules/inkscape.md) |
 | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | LibreOffice | `uno` | 24.2.7.2 et 25.2.3.2 | [docs/fr-FR/modules/libreoffice.md](modules/libreoffice.md) |
+| `python` | Python 3 | `cli` | 3.13.5 | [docs/modules/python.md](../modules/python.md) |
 
 Les modes : `tcp`, un pont chargé dans l'application écoute sur un port local ; `uno`, un pont autonome se
-connecte au port UNO sur lequel écoute LibreOffice ; `cli`, un processus exécute chaque script.
+connecte au port UNO sur lequel écoute LibreOffice ; `cli`, un processus exécute chaque script, dans un bac à sable.
+
+La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour le guide du moteur `python`.
 
 Dans les modes `tcp` et `uno`, le Hub ne démarre, ne ferme ni n'arrête jamais une application à la demande du
 modèle : les ponts et les applications démarrent sur un geste explicite de l'opérateur, décrit dans chaque
 guide, et `libremodular-launch libreoffice` démarre LibreOffice et son pont (les autres applications se
-démarrent à la main). Dans le mode `cli`, le Hub démarre un processus Python par script, et lance `inkscape`
+démarrent à la main). Dans le mode `cli`, le Hub démarre un processus Python par script et, pour Inkscape, lance `inkscape`
 une fois pour exporter une capture ; il ne touche jamais une fenêtre Inkscape que l'opérateur a ouverte.
+
+## Le bac à sable des moteurs en processus
+
+Chaque processus des cibles `inkscape` et `python` tourne dans un bac à sable construit par
+[bubblewrap](https://github.com/containers/bubblewrap), avec à l'intérieur une seconde barrière (Landlock, quand
+le noyau l'a, et un filtre des appels système). Un script y voit :
+
+- les fichiers du système dont il a besoin, en lecture seule ;
+- le répertoire de travail (`LMM_WORK_DIR`) et le répertoire d'échange (`LMM_SHARED_DIR`), en lecture et écriture ;
+- les répertoires que vous déclarez, et rien d'autre de ce qui est à vous ;
+- un répertoire personnel et un `/tmp` vides, en mémoire, qui disparaissent à la fin du script ;
+- aucun réseau, aucune prise locale de la machine, pas même un serveur sur `127.0.0.1` ;
+- jamais le jeton, la configuration ni le journal d'audit, même sous un répertoire que vous déclarez.
+
+Deux listes de la configuration ouvrent vos fichiers à ces moteurs, vides par défaut :
+
+```toml
+[security]
+read_roots = ["/home/alice/pictures"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+`read_roots` est en lecture seule ; `extra_write_roots` est en lecture et écriture, et laisse aussi les scripts des
+ponts y écrire, comme avant. La racine elle-même et les
+systèmes de fichiers du noyau (`/proc`, `/sys`, `/dev`) ne sont jamais montés, même déclarés. À adapter : les répertoires sont les vôtres. Ne déclarez pas votre répertoire personnel
+en écriture : un script pourrait alors modifier les fichiers de démarrage de votre shell.
+
+Rien de ce qu'un script lance ne survit à l'appel, ni au Hub. Aucun réglage ne lance l'un de ces moteurs hors du bac :
+quand le bac ne peut pas être monté (pas de `bubblewrap`, une distribution ou un conteneur qui interdit les espaces de
+noms utilisateur, un Hub lancé par `root`, Windows pour `python`), la cible répond `unavailable` avec la raison. Dans
+un conteneur `podman` ou `docker`, le bac demande que le conteneur soit lancé avec des options qui le permettent
+(`podman run --security-opt seccomp=unconfined --security-opt unmask=all` a suffi pour Debian 13).
+
+**Ce qui change pour Inkscape.** Un script ne lit plus que les répertoires énumérés ci-dessus : un fichier de votre
+répertoire personnel est invisible tant que vous ne déclarez pas son répertoire, comme le sont vos polices, vos
+extensions d'Inkscape et les paquets Python qui y sont installés. Le garde-fou de script ne s'applique plus à lui, le
+bac faisant son travail. Sous Windows, qui n'a pas ce bac, Inkscape se comporte comme avant : pas de bac, et le
+garde-fou s'applique.
 
 ## Exemple
 
@@ -208,26 +251,32 @@ Tout ce que le Hub rend va au modèle de langage, donc à celui qui l'exécute.
 Un utilisateur qui ouvre un document confidentiel dans une application connectée sait que son contenu peut
 être lu par le modèle.
 
-Le Hub ne se connecte qu'aux ponts sur `127.0.0.1` : un test lit le code source
+Le Hub ne se connecte qu'aux ponts sur `127.0.0.1` : un test lit le code source
 à la recherche de toute autre (`cargo test --locked --test invariants`).
 
 ## Limites
 
-- Le Hub n'est pas un bac à sable. Un script s'exécute avec les droits de l'utilisateur, dans une application
-  dont le Python peut faire tout ce que fait l'utilisateur.
-- Le garde-fou de script arrête un script maladroit, pas un script déterminé. Il lit le texte d'un script
-  avant son envoi ; il ne voit pas `runpy`, `pickle`, `http.server`, les fonctions d'enregistrement des
+- Pour les applications jointes par un pont (GIMP, Krita, Blender et LibreOffice), et pour Inkscape sous Windows, le
+  Hub n'est pas un bac à sable. Un script s'exécute avec les droits de l'utilisateur, dans une application dont le
+  Python peut faire tout ce que fait l'utilisateur.
+- Pour ces cibles, le garde-fou de script arrête un script maladroit, pas un script déterminé. Il lit le texte d'un
+  script avant son envoi ; il ne voit pas `runpy`, `pickle`, `http.server`, les fonctions d'enregistrement des
   applications, ni un chemin passé en paramètre à une fonction.
+- Le bac des moteurs en processus borne chaque processus (mémoire, temps processeur, fichiers ouverts, nombre de
+  processus), pas la mémoire de tous ensemble, ni le disque qu'ils remplissent dans un répertoire où ils peuvent
+  écrire.
 - Le port UNO de LibreOffice n'a aucune authentification : tout processus qui peut l'atteindre sur cette
   machine pilote LibreOffice sans le jeton, sans le garde-fou ni le journal d'audit.
-- Un autre processus du même utilisateur peut lire le fichier de jeton.
-- Dans les modes `tcp` et `uno`, un script qui boucle garde l'application (pour LibreOffice, son pont)  occupée jusqu'à sa fermeture : le Hub répond `timeout`, puis `busy`, à tous les clients, et ne l'arrête pas. Seul le
+- Un autre processus du même utilisateur peut lire le fichier de jeton ; un script d'un moteur en processus ne le peut pas.
+- Dans les modes `tcp` et `uno`, un script qui boucle garde l'application (pour LibreOffice, son pont)  occupée jusqu'à sa fermeture : le Hub répond `timeout`, puis `busy`, à tous les clients, et ne l'arrête pas. Seul le
   mode `cli` tue un script qui dépasse son délai.
 - `libremodular-launch` refuse un fichier de pont que le groupe ou les autres peuvent écrire, ou qui appartient à un autre utilisateur que vous et root. Un clone fait
   avec un `umask` de `002` donne le mode 664 : lancez `chmod 600` sur le fichier de pont une fois. Les modes
   600 et 644 sont acceptés ; les fichiers de pont des paquets appartiennent à root avec le mode 644.
 
 ## Tests
+
+Les tests des moteurs en processus demandent `bubblewrap` et les espaces de noms utilisateur sans privilège.
 
 ```sh
 cargo test --locked
@@ -250,7 +299,7 @@ ont été réellement tenus ; la liste complète est dans [CONTRIBUTORS.md](../
 - **Claude Cloud (Anthropic)** : a écrit le code sur des branches à partir de consignes, relu avant chaque fusion.
 - **Gemini (Google)** : conseiller d'architecture et synthétiseur ; a écrit la note fondatrice et proposé le nom du projet.
 - **Muse Spark 1.3 (Meta)** : graphiste ; a dessiné le logo et les favicons.
-- **DeepSeek V4.1 Flash et MiMo V2.6 Flash (modèles gratuits, par opencode)** : modèles pilotes de l'essai Windows et visiteurs sans contexte du test de première prise en main ; les frictions qu'ils ont rapportées sont corrigées dans ce README et dans les guides.
+- **DeepSeek V4.1 Flash et MiMo V2.6 Flash (modèles gratuits, par opencode)** : modèles pilotes de l'essai Windows et visiteurs sans contexte du test de première prise en main ; les frictions qu'ils ont rapportées sont corrigées dans ce README et dans les guides.
 
 ## Sécurité et licence
 

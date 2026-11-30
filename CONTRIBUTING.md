@@ -9,6 +9,7 @@ your clone before opening a pull request.
 - Rust 1.97 or later, with `rustfmt` and `clippy` (`rustup toolchain install 1.97 --profile minimal --component rustfmt --component clippy`).
 - A C compiler and linker (on Debian, `sudo apt install build-essential`).
 - Python 3, for the bridge tests and the bridge generator.
+- `bubblewrap` 0.8 or later and unprivileged user namespaces, for the tests of the process engines.
 
 The tests need no GIMP, Krita, Blender, Inkscape or LibreOffice: they run the Hub against test
 bridges. The tests that drive a real application are marked `#[ignore]` with their reason and run
@@ -39,12 +40,13 @@ Added, Fixed, Documentation or Tests; any other first word files it under Change
 Every target the Hub knows is described by one file, `engines/<name>.toml`, embedded in the binary
 when it is built. The file gives the name of the target, its family, domain and language, and how it
 is reached; the files in `engines/` are the examples, and a key the format does not have is refused.
-Python is the only language accepted: the script guard analyses no other.
+Python is the only language accepted so far.
 
 - A program that runs once per script (`mode = "cli"`) needs its description and the files the
   description names: a state script and a preview command when the model has to see a document. No
-  code of the Hub changes. `engines/inkscape.toml` is the example, and `tests/engines.rs` runs an
-  engine that exists only as a description.
+  code of the Hub changes. Its `[cli.sandbox]` table names the system paths it reads and how many
+  processes it may hold: every process of such an engine runs in the sandbox. `engines/inkscape.toml`
+  is the example, and `tests/engines.rs` runs an engine that exists only as a description.
 - An application that stays open (`mode = "tcp"`) needs its description and a bridge on the
   application's side, made from an adapter in `bridges/adapters/`.
 

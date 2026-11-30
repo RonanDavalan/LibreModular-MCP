@@ -10,11 +10,18 @@ Kernen startete dessen BLAS-Bibliothek einen Thread je Kern, der unter der Adres
 gestartet wurde (der Aufruf endete nach 30 s mit `timeout`). Das Modul setzt jetzt `OPENBLAS_NUM_THREADS=1` und
 `OMP_NUM_THREADS=1`.
 
+Unter Linux läuft jeder Prozess dieses Moduls in einer Sandbox. Ausprobiert unter Debian 13 mit bubblewrap 0.12.0: Die
+Aufnahme eines Dokuments mit zwei Schriften ist Byte für Byte dieselbe wie die, die dasselbe Inkscape außerhalb der
+Sandbox erzeugt; die 157 Systemerweiterungen sind aufgeführt, `inkex` wird aus dem System importiert, eine
+Systemerweiterung und der Befehl `inkscape` laufen aus einem Skript; Schriften, Erweiterungen und Python-Module des
+Home-Verzeichnisses erscheinen nur, wenn ihr Verzeichnis angegeben ist.
+
 ## Was es tut
 
 Der Hub erreicht Inkscape im Modus `cli`: Es gibt keine Brücke und keinen dauerhaft laufenden Prozess. Jedes
 `execute_script` startet einen Python-Prozess, der das Skript ausführt und endet; jedes `get_state` startet einen
 Python-Prozess, der das Arbeitsdokument liest und danach einmal `inkscape` ausführt, um eine Aufnahme zu exportieren.
+Unter Linux läuft jeder dieser Prozesse in einer Sandbox (siehe *Die Sandbox*).
 
 Das Arbeitsdokument ist `current.svg` im privaten Arbeitsverzeichnis des Hubs für Inkscape,
 Bei einem einzelnen Client ist das `<runtime>/libremodular-mcp/work/inkscape/`; laufen mehrere Clients gleichzeitig, hat
@@ -33,6 +40,14 @@ enabled = true
 mode = "cli"
 ```
 
+```toml
+[security]
+read_roots = ["/home/alice/drawings"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+Beide Listen sind standardmäßig leer und öffnen dem Skript Verzeichnisse; anzupassen: Die Pfade sind Ihre.
+
 Es gibt keinen Port. Die Programme, die das Modul startet, stehen beim Start des Hubs fest, und weder ein Skript noch
 die Konfiguration kann sie ändern:
 
@@ -41,6 +56,7 @@ die Konfiguration kann sie ändern:
 | Python-Interpreter | `/usr/bin/python3` |
 | Erweiterungen von Inkscape, auf `PYTHONPATH` gelegt, damit `import inkex` funktioniert | `/usr/share/inkscape/extensions` |
 | Inkscape, für seine Version und für Aufnahmen | `/usr/bin/inkscape` |
+| bubblewrap, das die Sandbox baut (Version 0.8 oder neuer) | `/usr/bin/bwrap` |
 
 Auf einem frischen Debian 13 zieht das Paket `inkscape` `python3-tinycss2` nicht nach, das `import inkex` braucht: Installieren Sie beide mit `sudo apt install inkscape python3-tinycss2`. Ohne es endet ein Skript, das `inkex` importiert, mit `ModuleNotFoundError: No module named 'tinycss2'`.
 
@@ -52,12 +68,12 @@ entfernt, sobald der Prozess beendet ist. Der Befehl ist eine Argumentliste ohne
 kompiliert das Skript dann unter dem Namen `<libremodular>`; die Zeilennummern in einer Fehlerspur sind deshalb die
 Zeilen des Skripts.
 
-Der Prozess startet im Arbeitsverzeichnis, in einer eigenen Prozessgruppe, und zwar mit genau dieser Umgebung und
+Der Prozess startet im Arbeitsverzeichnis, in der Sandbox, und zwar mit genau dieser Umgebung und
 sonst nichts vom Hub (insbesondere nie mit dem Token):
 
 | Variable | Wert |
 |---|---|
-| `PATH`, `HOME`, `LANG`, `LC_ALL` | Die Werte des Hubs, sofern der Hub sie hat |
+| `PATH`, `HOME`, `LANG`, `LC_ALL` | Die Werte des Hubs, sofern der Hub sie hat; `HOME` ist ein leeres Verzeichnis unter diesem Pfad |
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | Der Pfad von `current.svg` |
 | `LMM_WORK_DIR` | Das Arbeitsverzeichnis |
@@ -67,6 +83,39 @@ sonst nichts vom Hub (insbesondere nie mit dem Token):
 Dateien, die das Skript anlegt, folgen der Erstellungsmaske des Hubs, `077`: Sie sind privat. Ein Skript, das
 `current.svg` durch eine neue Datei ersetzt, hinterlässt deshalb eine private Datei, die das nächste Skript verwenden
 kann; schreibt eines eine Datei, die andere lesen können, lehnt der Hub sie ab.
+
+## Die Sandbox
+
+[bubblewrap](https://github.com/containers/bubblewrap) baut einen Namensraum, in dem es nur diese gibt; Landlock
+(wenn der Kernel es hat) und ein Filter für Systemaufrufe kommen darin hinzu.
+
+| Inhalt | Skript | Zustand und Aufnahme |
+|---|---|---|
+| `/usr`, die Konfiguration und der Cache der Schriften, einige Dateien aus `/etc` | Lesen | Lesen |
+| Das Arbeitsverzeichnis | Lesen und Schreiben | Lesen und Schreiben |
+| Das Austauschverzeichnis | Lesen und Schreiben | Lesen |
+| `read_roots` | Lesen | Lesen |
+| `extra_write_roots` | Lesen und Schreiben | Lesen |
+| Das Home-Verzeichnis und `/tmp` | Leer, im Arbeitsspeicher, je 256 MiB | Dieselben |
+| Das Token, die Konfiguration und das Audit-Journal | Nichts, auch nicht unter einem angegebenen Verzeichnis | Nichts |
+| Das Netzwerk und lokale Sockets | Nichts | Nichts |
+
+Die Aufnahme bekommt auch die eine Datei, die sie schreibt. Sonst gibt es nichts: Eine Datei Ihres Home-Verzeichnisses,
+Ihre Schriften (`~/.local/share/fonts`), Ihre Inkscape-Erweiterungen (`~/.config/inkscape/extensions`) und die
+Python-Pakete in `~/.local` sind unsichtbar, solange ihr Verzeichnis nicht angegeben ist; die Erweiterungen Ihres
+Home-Verzeichnisses lassen sich nach der Angabe importieren, doch der Hub fügt sie nicht zu `PYTHONPATH` hinzu. Das Wurzelverzeichnis selbst und die Dateisysteme
+des Kernels (`/proc`, `/sys`, `/dev`) werden nie eingehängt, auch wenn sie angegeben sind. Die
+Einstellungen Ihres Inkscape werden nicht gelesen. Eine eingehängte Datei behält ihren echten Pfad.
+
+Die Skriptsperre des Hubs gilt nicht für ein Skript in der Sandbox: Das Audit-Journal vermerkt `"guard": "isolated"`.
+
+Lässt sich die Sandbox nicht aufbauen (`bwrap` fehlt oder ist älter als 0.8, Benutzer-Namensräume sind von der
+Distribution oder einem Container verboten, der Hub läuft als `root`, oder ein angegebenes Schreibverzeichnis enthält
+einen symbolischen Link auf dem Weg zu einem anderen angegebenen Verzeichnis oder zur Konfiguration des Hubs), lautet die Antwort `unavailable` mit dem Grund, und
+nichts läuft. Keine Einstellung startet Inkscape außerhalb der Sandbox.
+
+Unter Windows, das diese Sandbox nicht hat, gilt nichts davon: Inkscape läuft mit den Rechten des Benutzers, unter den
+Grenzen eines Job-Objekts, und die Skriptsperre gilt.
 
 ## Ergebnis und Fehler
 
@@ -85,18 +134,18 @@ kann; schreibt eines eine Datei, die andere lesen können, lehnt der Hub sie ab.
 
 | Grenzwert | Wert |
 |---|---|
-| Tatsächliche Laufzeit | `default_timeout_s` des Hubs (standardmäßig 30 s). Läuft sie ab, wird jeder Prozess der Gruppe, Kindprozesse eingeschlossen, mit `SIGKILL` beendet, und die Antwort lautet `timeout`. |
+| Tatsächliche Laufzeit | `default_timeout_s` des Hubs (standardmäßig 30 s). Läuft sie ab, wird jeder Prozess der Sandbox, Kindprozesse eingeschlossen, mit `SIGKILL` beendet, und die Antwort lautet `timeout`. |
 | `RLIMIT_CPU` | Dieselbe Anzahl Sekunden |
 | `RLIMIT_AS` (Adressraum) | 2 GiB: Eine größere Speicheranforderung schlägt mit `MemoryError` fehl oder beendet den Prozess |
 | `RLIMIT_NOFILE` | 256 offene Dateien |
 | `RLIMIT_CORE` | 0: kein Core-Dump |
+| Prozesse und Threads zugleich | 256 (Inkscape 1.4 brauchte zum Export auf 32 Prozessoren bis zu 38 Threads) |
 | Ausgabe | `max_output_bytes` je Datenstrom; der Rest wird gelesen und verworfen, sodass der Prozess nie an einer vollen Pipe blockiert |
 
 Die Aufnahme, die `get_state` erstellt, rendert das Dokument unter denselben Grenzen für Adressraum, offene Dateien
 und Core-Dump und bricht nach 30 Sekunden ab.
 
-Wenn ein Prozess endet, wird auch alles beendet, was in seiner Gruppe noch läuft, und der Hub antwortet erst, wenn die Gruppe verschwunden ist (höchstens zwei Sekunden). Ein Prozess, der seine Gruppe mit
-Absicht verlässt (z. B. mit `setsid`), wird nicht weiterverfolgt. Es läuft jeweils nur ein Skript: Eine zweite Anfrage
+Wenn ein Prozess endet, wird alles, was noch in seiner Sandbox läuft, mit beendet, auch ein Prozess, der seine Gruppe verlassen hat (z. B. mit `setsid`), und ebenso, wenn der Hub selbst stirbt. Es läuft jeweils nur ein Skript: Eine zweite Anfrage
 in der Zwischenzeit erhält die Antwort `busy`.
 
 ## Zustand
@@ -123,10 +172,11 @@ aufgeführt.
 
 ## Aufnahme
 
-`inkscape --export-type=png --export-filename=<path chosen by the Hub> current.svg`, mit derselben Umgebung und einer
-eigenen Prozessgruppe und mit 30 Sekunden, um fertig zu werden. Die Ressourcengrenzen der Skripte gelten nicht für
-Inkscape selbst. Fehlt Inkscape oder schlägt es fehl, ist `screenshot` gleich `null`, und eine Warnung nennt den
-Grund. Der Hub prüft die Datei dann, bevor er ihren Pfad zurückgibt.
+`inkscape --export-type=png --export-filename=<path chosen by the Hub> current.svg`, mit derselben Umgebung, in
+derselben Art Sandbox und mit 30 Sekunden, um fertig zu werden, unter den Grenzwerten der Skripte. Ein Bild, auf das
+das Dokument verweist, wird nur gezeichnet, wenn sein Verzeichnis in der Sandbox sichtbar ist. Fehlt Inkscape oder
+schlägt es fehl, ist `screenshot` gleich `null`, und eine Warnung nennt den Grund. Der
+Hub prüft die Datei dann, bevor er ihren Pfad zurückgibt.
 
 ## Verbindung und Version
 
@@ -171,6 +221,9 @@ Beobachtet in Inkscape 1.4.
 
 ## Grenzen des Schutzes
 
-- Die Skriptsperre des Hubs sieht die eigenen Wege von `inkex` nicht, etwas zu schreiben oder auszuführen. Die Sperre
-  ist ein Sicherheitsnetz gegen Versehen, keine Sandbox.
-- Ein Skript läuft mit den Rechten des Benutzers.
+- Die Sandbox begrenzt, was ein Skript erreicht, nicht, was es mit dem Erreichten tut: Ein Skript kann alles in einem
+  Verzeichnis von `extra_write_roots` überschreiben oder löschen.
+- Die Grenzen gelten je Prozess: weder für den Speicher aller Prozesse zusammen noch für den Plattenplatz, den ein Skript
+  in einem beschreibbaren Verzeichnis füllt.
+- Unter Windows läuft ein Skript mit den Rechten des Benutzers; die Sperre ist dort ein Sicherheitsnetz gegen
+  Versehen, keine Sandbox.

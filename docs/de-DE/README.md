@@ -4,22 +4,22 @@
 
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
-<p align="center">
-  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="Version v0.1.0"></a>
-  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Lizenz: MIT"></a>
-  <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Kontinuierliche Integration"></a>
-  <a href="#schnellstart"><img src="https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg" alt="Pakete für Debian, Ubuntu, Fedora, openSUSE Leap und Arch Linux sowie ein Installationsprogramm für Windows 11"></a>
+<p align=„center“>
+  <a href=„https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0“><img src=„https://img.shields.io/badge/version-v0.1.0-brightgreen.svg“ alt=„Version v0.1.0“></a>
+  <a href=„../../LICENSE“><img src=„https://img.shields.io/badge/License-MIT-blue.svg“ alt=„Lizenz: MIT“></a>
+  <a href=„https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml“><img src=„https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg“ alt=„Kontinuierliche Integration“></a>
+  <a href=„#schnellstart“><img src=„https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg“ alt=„Pakete für Debian, Ubuntu, Fedora, openSUSE Leap und Arch Linux sowie ein Installationsprogramm für Windows 11“></a>
 </p>
 
 ## Universeller, in Rust geschriebener MCP-Server mit einem Hub, der nur zwei Werkzeuge bereitstellt
 
-Ein einziger MCP-Server, der Hub, mit dem ein Sprachmodell Desktop-Anwendungen steuern kann, indem es Skripte in ihnen ausführt. Eine Anwendung wird über ein Modul und eine Brücke an den Hub angeschlossen; GIMP, Krita, Blender, Inkscape und LibreOffice funktionieren heute; der Hub ist darauf ausgelegt, möglichst viele Anwendungen in einem einzigen Server zu verbinden ([CONTRIBUTING.md](../../CONTRIBUTING.md), auf Englisch, sagt, wie man eine weitere hinzufügt).
+Ein einziger MCP-Server, der Hub, mit dem ein Sprachmodell Desktop-Anwendungen steuern kann, indem es Skripte in ihnen ausführt. Eine Anwendung wird über ein Modul und eine Brücke an den Hub angeschlossen; GIMP, Krita, Blender, Inkscape und LibreOffice funktionieren heute, und Python-Skripte laufen auch für sich, in einer Sandbox; der Hub ist darauf ausgelegt, möglichst viele Anwendungen in einem einzigen Server zu verbinden ([CONTRIBUTING.md](../../CONTRIBUTING.md), auf Englisch, sagt, wie man eine weitere hinzufügt).
 
-<p align="center">
-  <img src="../images/chaine-cinq-applications-v2.png" srcset="../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="Ein Fries: der Funke des Modells, die beiden Werkzeuge execute_script und get_state, dann fünf Vorschaubilder in einer Reihe: eine 3D-Szene für Blender, ein Funke auf einem Schachbrettmuster für GIMP, eine gemalte Abendlandschaft für Krita, eine Zeichnung von Umlaufbahnen für Inkscape und ein Brief für LibreOffice.">
+<p align=„center“>
+  <img src=„../images/chaine-cinq-applications-v2.png“ srcset=„../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x“ width=„1120“ height=„232“ alt=„Ein Fries: der Funke des Modells, die beiden Werkzeuge execute_script und get_state, dann fünf Vorschaubilder in einer Reihe: eine 3D-Szene für Blender, ein Funke auf einem Schachbrettmuster für GIMP, eine gemalte Abendlandschaft für Krita, eine Zeichnung von Umlaufbahnen für Inkscape und ein Brief für LibreOffice.“>
 </p>
 
-<p align="center"><em>Ein Modell, zwei Werkzeuge, fünf Anwendungen: Jedes Vorschaubild zeigt, was der Hub in seiner Anwendung gemacht hat.</em></p>
+<p align=„center“><em>Ein Modell, zwei Werkzeuge, fünf Anwendungen: Jedes Vorschaubild zeigt, was der Hub in seiner Anwendung gemacht hat.</em></p>
 
 Die Website [libremodular.davalan.fr](https://libremodular.davalan.fr/de/) bietet Seiten zum Online-Lesen zu denselben Themen:
 
@@ -49,6 +49,8 @@ Die RPM-Pakete und das Arch-Paket sind nicht signiert: `zypper` verlangt `--allo
 libremodular-mcp init
 ```
 
+Das Paket hängt von `bubblewrap` ab, das die Sandbox der Ziele `inkscape` und `python` baut (siehe *Die Sandbox der Prozess-Engines*); sie brauchen Version 0.8 oder neuer: Unter Ubuntu 22.04, das 0.6 liefert, antworten sie mit `unavailable`.
+
 Das Paket installiert außerdem die Leitfäden in `/usr/share/doc/libremodular-mcp/` und die Handbuchseiten (`man libremodular-mcp`, `man libremodular-launch`) auf Englisch, Französisch, Deutsch und Spanisch.
 
 Unter Windows 11 (x64) laden Sie von derselben Seite `libremodular-mcp-0.1.0-windows.zip` herunter. Es enthält ein einziges Installationsprogramm, auf Windows gebaut und ohne Bildschirm erprobt: stille Installation, `init`, ein gestarteter Hub, der `initialize` beantwortet, Deinstallation, in einem Konto, dessen Name Akzente enthält. Seine Stufe lautet **auf Windows gebaut, ohne Bildschirm erprobt**; noch niemand hat es auf einem eigenen Rechner ausprobiert, daher heißt es nicht getestet. Das Installationsprogramm ist nicht signiert: Windows kann vor dem Start warnen. In PowerShell:
@@ -60,7 +62,7 @@ tar -xf libremodular-mcp-0.1.0-windows.zip
 
 Es braucht keine Administratorrechte: Es installiert den Hub, `libremodular-launch` (das sich unter Windows weigert zu laufen), die Brücken als Textdateien, die Lizenz und die Leitfäden nach `%LOCALAPPDATA%\Programs\LibreModular-MCP\` und fügt diesen Ordner dem `PATH` Ihres Kontos hinzu (öffnen Sie ein neues Terminal). Führen Sie danach `libremodular-mcp init` aus; Konfiguration und Token liegen in `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe` im Installationsordner entfernt das Programm und lässt Konfiguration, Token und Audit-Journal zurück.
 
-Um den Hub stattdessen aus den Quellen zu bauen, installieren Sie einen C-Compiler und -Linker (unter Debian `sudo apt install build-essential`) und Rust 1.97 oder neuer (mit [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`) und führen Sie dann aus:
+Um den Hub stattdessen aus den Quellen zu bauen, installieren Sie einen C-Compiler und -Linker sowie `bubblewrap` (unter Debian `sudo apt install build-essential bubblewrap`) und Rust 1.97 oder neuer (mit [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`) und führen Sie dann aus:
 
 ```sh
 cd /home/alice/LibreModular-MCP
@@ -105,7 +107,7 @@ Anwendung sind.
 ## Die zwei Werkzeuge
 
 `execute_script(target_app: str, script_content: str) -> str` führt ein vollständiges Python-Skript in der von
-`target_app` benannten Anwendung aus. Es liefert den Text eines JSON-Objekts mit `status` (`ok`, `error`,
+`target_app` benannten Anwendung aus, oder in der Engine dieses Namens. Es liefert den Text eines JSON-Objekts mit `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` oder `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
 (`null`, oder `type`, `message` und `traceback`, die der Anwendung), `truncated` und `reason`, wenn der Hub selbst
 das Skript abgelehnt hat oder es nicht ausführen konnte.
@@ -137,7 +139,7 @@ dieselben. Der Hub gibt die Brücke nach jeder Anfrage frei; ein Client, der ein
 
 ## Anwendungen
 
-Die Zielplattform ist Debian 13, und das Calc-Beispiel unten lief auch unter Ubuntu 24.04. Unter Windows 11 wurde nur das Inkscape-Modul ausprobiert (Inkscape 1.4.2 und 1.4.4): Die Brücken für GIMP, Krita, Blender und LibreOffice wurden dort gegen einen nachgebildeten Host ausprobiert, nicht in den echten Anwendungen, und `libremodular-launch` weigert sich zu laufen. Der Hub wird aus einem nativen Paket installiert (Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux, siehe Schnellstart) oder aus den Quellen gebaut (Schnellstart). Die Versionen sind die, die die
+Die Zielplattform ist Debian 13, und das Calc-Beispiel unten lief auch unter Ubuntu 24.04. Unter Windows 11 wurde nur das Inkscape-Modul ausprobiert (Inkscape 1.4.2 und 1.4.4; das Ziel `python` gibt es dort nicht): Die Brücken für GIMP, Krita, Blender und LibreOffice wurden dort gegen einen nachgebildeten Host ausprobiert, nicht in den echten Anwendungen, und `libremodular-launch` weigert sich zu laufen. Der Hub wird aus einem nativen Paket installiert (Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux, siehe Schnellstart) oder aus den Quellen gebaut (Schnellstart). Die Versionen sind die, die die
 Leitfäden als ausprobiert nennen; der Leitfaden jeder Anwendung sagt, unter welchen Bedingungen und was nicht Teil
 des Laufs war.
 
@@ -148,15 +150,57 @@ des Laufs war.
 | `blender` | Blender | `tcp` | 4.3.2 | [docs/de-DE/modules/blender.md](modules/blender.md) |
 | `inkscape` | Inkscape | `cli` | 1.4 | [docs/de-DE/modules/inkscape.md](modules/inkscape.md) |
 | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | LibreOffice | `uno` | 24.2.7.2 und 25.2.3.2 | [docs/de-DE/modules/libreoffice.md](modules/libreoffice.md) |
+| `python` | Python 3 | `cli` | 3.13.5 | [docs/modules/python.md](../modules/python.md) |
 
 Die Modi: `tcp`, eine in die Anwendung geladene Brücke lauscht an einem lokalen Port; `uno`, eine eigenständige
-Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein Prozess führt jedes Skript aus.
+Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein Prozess führt jedes Skript aus, in einer Sandbox.
+
+Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für den Leitfaden der Engine `python`.
 
 In den Modi `tcp` und `uno` startet, schließt oder beendet der Hub nie eine Anwendung auf Wunsch des Modells:
 Brücken und Anwendungen starten auf eine ausdrückliche Geste des Bedieners, die in jedem Leitfaden beschrieben
 ist, und `libremodular-launch libreoffice` startet LibreOffice und seine Brücke (die anderen Anwendungen werden von
-Hand gestartet). Im Modus `cli` startet der Hub einen Python-Prozess je Skript und ruft `inkscape` einmal auf, um
+Hand gestartet). Im Modus `cli` startet der Hub einen Python-Prozess je Skript und ruft für Inkscape einmal `inkscape` auf, um
 eine Aufnahme zu exportieren; ein vom Bediener geöffnetes Inkscape-Fenster berührt er nie.
+
+## Die Sandbox der Prozess-Engines
+
+Jeder Prozess der Ziele `inkscape` und `python` läuft in einer Sandbox, die
+[bubblewrap](https://github.com/containers/bubblewrap) baut, mit einer zweiten Schranke (Landlock, wenn der
+Kernel es hat, und einem Filter für Systemaufrufe) darin. Ein Skript sieht dort:
+
+- die Systemdateien, die es braucht, nur lesend;
+- das Arbeitsverzeichnis (`LMM_WORK_DIR`) und das Austauschverzeichnis (`LMM_SHARED_DIR`), lesend und schreibend;
+- die Verzeichnisse, die Sie angeben, und sonst nichts von Ihnen;
+- ein leeres Home-Verzeichnis und `/tmp`, im Arbeitsspeicher, die mit dem Ende des Skripts verschwinden;
+- gar kein Netzwerk, keinen lokalen Socket der Maschine, nicht einmal einen Server auf `127.0.0.1`;
+- nie das Token, die Konfiguration oder das Audit-Journal, auch nicht unter einem Verzeichnis, das Sie angeben.
+
+Zwei Listen der Konfiguration öffnen Ihre Dateien für diese Engines, beide sind standardmäßig leer:
+
+```toml
+[security]
+read_roots = ["/home/alice/pictures"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+`read_roots` ist nur lesend; `extra_write_roots` ist lesend und schreibend und lässt wie bisher auch die Skripte der
+Brücken dort schreiben. Das Wurzelverzeichnis selbst und die
+Dateisysteme des Kernels (`/proc`, `/sys`, `/dev`) werden nie eingehängt, auch wenn sie angegeben sind. Anzupassen: Die Verzeichnisse sind Ihre. Geben Sie nicht Ihr Home-Verzeichnis zum Schreiben
+frei: Ein Skript könnte dann die Startdateien Ihrer Shell ändern.
+
+Nichts, was ein Skript startet, überlebt den Aufruf oder den Hub. Keine Einstellung startet eine dieser Engines
+außerhalb der Sandbox: Lässt sie sich nicht aufbauen (kein `bubblewrap`, eine Distribution oder ein Container, der
+Benutzer-Namensräume verbietet, ein Hub, der als `root` läuft, Windows für `python`), antwortet das Ziel mit
+`unavailable` und dem Grund. In einem Container von `podman` oder `docker` braucht die Sandbox, dass der Container mit
+Optionen gestartet wird, die sie zulassen (`podman run --security-opt seccomp=unconfined --security-opt unmask=all`
+genügte für Debian 13).
+
+**Was sich für Inkscape ändert.** Ein Skript liest nur noch die oben genannten Verzeichnisse: Eine Datei in Ihrem
+Home-Verzeichnis ist unsichtbar, solange Sie ihr Verzeichnis nicht angeben, ebenso Ihre Schriften, Ihre
+Inkscape-Erweiterungen und die dort installierten Python-Pakete. Die Skriptsperre gilt für Inkscape nicht mehr, da die
+Sandbox ihre Aufgabe erfüllt. Unter Windows, das diese Sandbox nicht hat, verhält sich Inkscape wie bisher: keine
+Sandbox, und die Sperre gilt.
 
 ## Beispiel
 
@@ -214,14 +258,18 @@ jeder anderen (`cargo test --locked --test invariants`).
 
 ## Grenzen
 
-- Der Hub ist keine Sandbox. Ein Skript läuft mit den Rechten des Benutzers, in einer Anwendung, deren Python alles
-  tun kann, was der Benutzer kann.
-- Die Skriptsperre hält ein ungeschicktes Skript auf, kein entschlossenes. Sie liest den Text eines Skripts vor dem
-  Senden; sie sieht weder `runpy`, `pickle`, `http.server`, die Speicherfunktionen der Anwendungen noch einen als
-  Parameter an eine Funktion übergebenen Pfad.
+- Für die Anwendungen, die über eine Brücke angeschlossen sind (GIMP, Krita, Blender und LibreOffice), und für Inkscape
+  unter Windows ist der Hub keine Sandbox. Ein Skript läuft mit den Rechten des Benutzers, in einer Anwendung, deren
+  Python alles tun kann, was der Benutzer kann.
+- Für diese Ziele hält die Skriptsperre ein ungeschicktes Skript auf, kein entschlossenes. Sie liest den Text eines
+  Skripts vor dem Senden; sie sieht weder `runpy`, `pickle`, `http.server`, die Speicherfunktionen der Anwendungen
+  noch einen als Parameter an eine Funktion übergebenen Pfad.
+- Die Sandbox der Prozess-Engines begrenzt jeden Prozess (Speicher, Prozessorzeit, offene Dateien, Anzahl der
+  Prozesse), nicht den Speicher aller zusammen und nicht den Plattenplatz, den sie in einem beschreibbaren Verzeichnis
+  füllen.
 - Der UNO-Port von LibreOffice hat keine Authentifizierung: Jeder Prozess, der ihn auf dieser Maschine erreicht,
   steuert LibreOffice ohne Token, Sperre und Audit-Journal.
-- Ein anderer Prozess desselben Benutzers kann die Token-Datei lesen.
+- Ein anderer Prozess desselben Benutzers kann die Token-Datei lesen; ein Skript einer Prozess-Engine kann es nicht.
 - In den Modi `tcp` und `uno` hält ein Skript, das in einer Schleife läuft, die Anwendung (bei LibreOffice ihre  Brücke) beschäftigt, bis sie geschlossen wird: Der Hub antwortet allen Clients `timeout`, dann `busy`, und hält es nicht
   an. Nur der Modus `cli` beendet ein Skript, das seine Zeit überschreitet.
 - `libremodular-launch` lehnt eine Brückendatei ab, die die Gruppe oder andere beschreiben können oder die einem anderen Benutzer als Ihnen und root gehört. Ein Klon mit
@@ -229,6 +277,8 @@ jeder anderen (`cargo test --locked --test invariants`).
   Modus 644 werden akzeptiert; die Brückendateien der Pakete gehören root mit dem Modus 644.
 
 ## Tests
+
+Die Tests der Prozess-Engines brauchen `bubblewrap` und Benutzer-Namensräume ohne Privilegien.
 
 ```sh
 cargo test --locked

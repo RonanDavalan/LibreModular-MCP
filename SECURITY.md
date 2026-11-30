@@ -32,7 +32,10 @@ In scope: the Hub (`libremodular-mcp` and `libremodular-launch`) and the bridges
 For example: the token reaching an output, a log or a process argument; a bridge answering
 someone who does not hold the token, or listening on an address other than `127.0.0.1`; the
 Hub opening a connection to anything but a local bridge; a file the Hub creates with
-permissions wider than its owner's; a capture or a path escaping its directory.
+permissions wider than its owner's; a capture or a path escaping its directory; a script of a
+process engine (`inkscape`, `python`) that leaves its sandbox: reads or writes a file it was not
+given, reaches the token, the configuration or the journal, opens a connection, or leaves a process
+behind.
 
 Not in scope:
 
@@ -40,6 +43,8 @@ Not in scope:
   interfaces. This includes the UNO port of LibreOffice, which has no authentication: the
   README lists it under *Limits*.
 - A script that gets past the script guard. The guard is a safety net against accidents, not a
-  sandbox, and a script already runs with the rights of the user inside the application.
+  sandbox, and a script of an application joined by a bridge already runs with the rights of the
+  user inside the application.
+- A write or a read that the operator allows through `read_roots` or `extra_write_roots`.
 - Anything that needs the attacker to already run code as the same user: that user can read the
   token file.

@@ -10,12 +10,19 @@ a machine with many cores its BLAS library started one thread per core, which ne
 finished starting under the 2 GiB address-space limit (the call ended in `timeout` after
 30 s). The module now sets `OPENBLAS_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 
+On Linux every process of this module runs in a sandbox. Tried on Debian 13 with bubblewrap
+0.12.0: the capture of a document with two fonts is byte for byte the one the same Inkscape makes
+outside the sandbox; the 157 system extensions are listed, `inkex` imports from the system, a
+system extension and the `inkscape` command run from a script; fonts, extensions and Python modules
+of the home directory appear only when their directory is declared.
+
 ## What it does
 
 The Hub reaches Inkscape in the `cli` mode: there is no bridge and no long-running
 process. Each `execute_script` starts one Python process that runs the script and ends;
 each `get_state` starts one Python process that reads the working document, then runs
-`inkscape` once to export a capture.
+`inkscape` once to export a capture. On Linux each of these processes runs in a sandbox (see
+*The sandbox*).
 
 The working document is `current.svg` in the Hub's private work directory for Inkscape. For
 a single client it is `<runtime>/libremodular-mcp/work/inkscape/`; when several clients run
@@ -34,6 +41,15 @@ enabled = true
 mode = "cli"
 ```
 
+```toml
+[security]
+read_roots = ["/home/alice/drawings"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+Both lists are empty by default, and open directories to the script; what to adapt: the paths are
+yours.
+
 There is no port. The programs the module starts are fixed when the Hub starts, and
 neither a script nor the configuration can change them:
 
@@ -42,6 +58,7 @@ neither a script nor the configuration can change them:
 | Python interpreter | `/usr/bin/python3` |
 | Inkscape extensions, put on `PYTHONPATH` so that `import inkex` works | `/usr/share/inkscape/extensions` |
 | Inkscape, for its version and for captures | `/usr/bin/inkscape` |
+| bubblewrap, which builds the sandbox (version 0.8 or later) | `/usr/bin/bwrap` |
 
 On a clean Debian 13, the `inkscape` package does not pull in `python3-tinycss2`, which `import inkex` needs: install both with `sudo apt install inkscape python3-tinycss2`. Without it, a script that imports `inkex` ends with `ModuleNotFoundError: No module named 'tinycss2'`.
 
@@ -53,12 +70,12 @@ without a shell: `python3 -c <fixed bootstrap> <script file> <limits>`. The boot
 applies the limits below, then compiles the script under the name `<libremodular>`, so
 line numbers in a traceback are the lines of the script.
 
-The process starts in the work directory, in a process group of its own, with exactly
+The process starts in the work directory, in the sandbox, with exactly
 this environment and nothing else from the Hub (in particular never the token):
 
 | Variable | Value |
 |---|---|
-| `PATH`, `HOME`, `LANG`, `LC_ALL` | The Hub's values, when the Hub has them |
+| `PATH`, `HOME`, `LANG`, `LC_ALL` | The Hub's values, when the Hub has them; `HOME` is an empty directory at that path |
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | The path of `current.svg` |
 | `LMM_WORK_DIR` | The work directory |
@@ -68,6 +85,40 @@ this environment and nothing else from the Hub (in particular never the token):
 Files the script creates follow the Hub's creation mask, `077`: they are private. A
 script that replaces `current.svg` with a new file therefore leaves a private file the
 next script can use; one that writes a file readable by others makes the Hub refuse it.
+
+## The sandbox
+
+[bubblewrap](https://github.com/containers/bubblewrap) builds a namespace where only these exist;
+Landlock (when the kernel has it) and a system call filter are added inside it.
+
+| Content | Script | State and capture |
+|---|---|---|
+| `/usr`, the fonts configuration and cache, a few files of `/etc` | Read | Read |
+| The work directory | Read and write | Read and write |
+| The exchange directory | Read and write | Read |
+| `read_roots` | Read | Read |
+| `extra_write_roots` | Read and write | Read |
+| The home directory and `/tmp` | Empty, in memory, 256 MiB each | The same |
+| The token, the configuration and the audit journal | None, even under a declared directory | None |
+| The network and local sockets | None | None |
+
+The capture also gets the one file it writes. Nothing else exists: a file of your home, your fonts
+(`~/.local/share/fonts`), your Inkscape extensions (`~/.config/inkscape/extensions`) and the Python
+packages of `~/.local` are invisible unless their directory is declared; the extensions of your home
+are importable once declared, but the Hub does not add them to `PYTHONPATH`. The root directory itself and the
+kernel's file systems (`/proc`, `/sys`, `/dev`) are never mounted, even if declared. The preferences of your
+Inkscape are not read. A mounted file keeps its real path.
+
+The script guard of the Hub does not apply to a sandboxed script: the audit journal records
+`"guard": "isolated"`.
+
+If the sandbox cannot be set up (`bwrap` missing or older than 0.8, user namespaces forbidden by
+the distribution or a container, the Hub run as `root`, or a declared write directory that holds a
+symbolic link on the way to another declared directory or to the Hub's configuration), the answer is `unavailable` with the reason and
+nothing runs. No setting runs Inkscape outside the sandbox.
+
+On Windows, which has no such sandbox, none of this applies: Inkscape runs with the user's rights,
+under the limits of a job object, and the script guard applies.
 
 ## Result and errors
 
@@ -88,18 +139,18 @@ next script can use; one that writes a file readable by others makes the Hub ref
 
 | Limit | Value |
 |---|---|
-| Wall-clock time | The Hub's `default_timeout_s` (30 s by default). When it runs out, every process of the group, children included, is killed with `SIGKILL`, and the answer is `timeout`. |
+| Wall-clock time | The Hub's `default_timeout_s` (30 s by default). When it runs out, every process of the sandbox, children included, is killed with `SIGKILL`, and the answer is `timeout`. |
 | `RLIMIT_CPU` | The same number of seconds |
 | `RLIMIT_AS` (address space) | 2 GiB: a larger allocation fails with `MemoryError` or ends the process |
 | `RLIMIT_NOFILE` | 256 open files |
 | `RLIMIT_CORE` | 0: no core dump |
+| Processes and threads at once | 256 (Inkscape 1.4 used up to 38 threads to export on 32 processors) |
 | Output | `max_output_bytes` per stream; the rest is read and dropped, so the process never blocks on a full pipe |
 
 The capture that `get_state` takes renders the document under the same address-space, open-file and core-dump
 limits, and stops after 30 seconds.
 
-After a process ends, anything still running in its group is killed as well, and the Hub answers once the group has gone (two seconds at most). A process
-that leaves its group on purpose (with `setsid`, for example) is not followed. One script
+After a process ends, anything still running in its sandbox is killed with it, a process that left its group (with `setsid`, for example) included, and the same happens when the Hub itself dies. One script
 runs at a time: a second request meanwhile answers `busy`.
 
 ## State
@@ -127,8 +178,9 @@ script sets one, and is listed with `id: null`.
 ## Capture
 
 `inkscape --export-type=png --export-filename=<path chosen by the Hub> current.svg`, with
-the same environment and its own process group, and 30 seconds to finish. The resource
-limits of scripts are not applied to Inkscape itself. If Inkscape is missing or fails,
+the same environment, in the same kind of sandbox, and 30 seconds to finish, under the limits of
+scripts. A picture the document refers to is drawn only if its directory is visible in the sandbox.
+If Inkscape is missing or fails,
 `screenshot` is `null` and a warning says why. The Hub then checks the file before
 returning its path.
 
@@ -177,6 +229,9 @@ Observed in Inkscape 1.4.
 
 ## Limits of the protection
 
-- The Hub's script guard does not see `inkex`'s own ways to write or run things. The
-  guard is a safety net against accidents, not a sandbox.
-- A script runs with the user's rights.
+- The sandbox limits what a script reaches, not what it does with what it reaches: a script may
+  overwrite or delete anything in a directory of `extra_write_roots`.
+- The limits are per process: not the memory of all processes together, nor the disk a script
+  fills in a directory it may write.
+- On Windows a script runs with the user's rights; the guard there is a safety net against
+  accidents, not a sandbox.

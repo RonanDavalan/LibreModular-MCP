@@ -19,8 +19,10 @@ libremodular-mcp - servidor MCP que permite a un modelo de lenguaje manejar apli
 # DESCRIPCIÓN
 
 **libremodular-mcp** es el Hub: un único binario que habla el Model Context Protocol por su entrada y su salida estándar, y da al modelo dos herramientas, **execute_script** y **get_state**. El Hub envía un
-script al puente de la aplicación que nombra *target_app*, y devuelve lo que el script ha impreso, su resultado o la traza de error de la propia aplicación. Un puente es un archivo Python que se ejecuta dentro
+script al puente de la aplicación que nombra *target_app*, o lo ejecuta como un proceso del motor de ese nombre, y devuelve lo que el script ha impreso, su resultado o la traza de error de la propia aplicación. Un puente es un archivo Python que se ejecuta dentro
 de la aplicación o a su lado; el Hub no inicia ninguno, salvo el puente de LibreOffice, que **libremodular-launch**(1) inicia a petición.
+
+Cada proceso de los motores (los destinos **inkscape** y **python**) se ejecuta en un entorno aislado que construye **bwrap**(1), versión 0.8 o posterior: ve los archivos del sistema que necesita, sus directorios de trabajo y de intercambio, y los directorios de **read_roots** (lectura) y **extra_write_roots** (lectura y escritura) de la configuración; no tiene red y su directorio personal está vacío; nunca se le muestran el token, la configuración ni el diario de auditoría. Cuando el entorno aislado no se puede montar, el destino responde **unavailable** con el motivo. En Windows, que no tiene ese entorno aislado, **inkscape** se ejecuta sin él y **python** no está disponible.
 
 Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación está activada mientras usted no ponga **enabled = true** para ella en el archivo de configuración.
 
@@ -48,7 +50,7 @@ Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación est
 # ARCHIVOS
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   La configuración, modo 600. La ubicación por defecto es *~/.config/libremodular-mcp/config.toml*.
+:   La configuración, modo 600. La ubicación por defecto es *~/.config/libremodular-mcp/config.toml*. Su sección **[security]** contiene **read_roots**, los directorios absolutos que los motores aislados pueden leer, vacía por defecto, y **extra_write_roots**, los que pueden escribir.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   El token de los puentes, modo 600. Nunca se muestra.
@@ -135,4 +137,4 @@ tar -xf libremodular-mcp-0.1.0-windows.zip
 
 # VÉASE TAMBIÉN
 
-**libremodular-launch**(1)
+**libremodular-launch**(1), **bwrap**(1)

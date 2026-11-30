@@ -19,8 +19,10 @@ libremodular-mcp - MCP server that lets a language model drive desktop applicati
 # DESCRIPTION
 
 **libremodular-mcp** is the Hub: one binary that speaks the Model Context Protocol on its standard input and standard output, and gives the model two tools, **execute_script** and **get_state**. The
-Hub sends a script to the bridge of the application named by *target_app*, and returns what the script printed, its result, or the application's own error trace. A bridge is a Python file
+Hub sends a script to the bridge of the application named by *target_app*, or runs it as one process of the engine of that name, and returns what the script printed, its result, or the application's own error trace. A bridge is a Python file
 that runs inside the application or next to it; the Hub starts none of them, apart from the LibreOffice bridge that **libremodular-launch**(1) starts on request.
+
+Every process of the engines (the targets **inkscape** and **python**) runs in a sandbox made by **bwrap**(1), version 0.8 or later: it sees the system files it needs, its work and exchange directories and the directories of **read_roots** (read) and **extra_write_roots** (read and write) of the configuration; it has no network and an empty home directory; the token, the configuration and the audit journal are never shown to it. When the sandbox cannot be set up, the target answers **unavailable** with the reason. On Windows, which has no such sandbox, **inkscape** runs without it and **python** is unavailable.
 
 An MCP client starts the Hub with the argument **serve**. No application is enabled until you set **enabled = true** for it in the configuration file.
 
@@ -48,7 +50,7 @@ An MCP client starts the Hub with the argument **serve**. No application is enab
 # FILES
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   The configuration, mode 600. The default location is *~/.config/libremodular-mcp/config.toml*.
+:   The configuration, mode 600. The default location is *~/.config/libremodular-mcp/config.toml*. Its section **[security]** holds **read_roots**, the absolute directories the sandboxed engines may read, empty by default, and **extra_write_roots**, those they may write.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   The token of the bridges, mode 600. It is never printed.
@@ -135,4 +137,4 @@ tar -xf libremodular-mcp-0.1.0-windows.zip
 
 # SEE ALSO
 
-**libremodular-launch**(1)
+**libremodular-launch**(1), **bwrap**(1)

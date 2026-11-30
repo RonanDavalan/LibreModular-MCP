@@ -9,11 +9,18 @@ importe numpy, et sur une machine à nombreux cœurs sa bibliothèque BLAS lanç
 finissait jamais de démarrer sous la limite de 2 Gio d'espace d'adressage (l'appel se terminait en `timeout` après 30 s).
 Le module définit désormais `OPENBLAS_NUM_THREADS=1` et `OMP_NUM_THREADS=1`.
 
+Sous Linux chaque processus de ce module tourne dans un bac à sable. Essayé sous Debian 13 avec bubblewrap
+0.12.0 : la capture d'un document à deux polices est identique octet pour octet à celle que le même Inkscape fait
+hors du bac ; les 157 extensions du système sont listées, `inkex` s'importe depuis le système, une extension du
+système et la commande `inkscape` tournent depuis un script ; polices, extensions et modules Python du répertoire
+personnel n'apparaissent que si leur répertoire est déclaré.
+
 ## Ce que fait le module
 
 Le Hub joint Inkscape en mode `cli` : il n'y a ni pont ni processus de longue durée. Chaque `execute_script` lance un
 processus Python qui exécute le script puis s'achève ; chaque `get_state` lance un processus Python qui lit le document de
-travail, puis exécute `inkscape` une fois pour exporter une capture.
+travail, puis exécute `inkscape` une fois pour exporter une capture. Sous Linux chacun de ces processus tourne dans un bac à sable (voir
+*Le bac à sable*).
 
 Le document de travail est `current.svg`, dans le répertoire de travail privé que le Hub réserve à Inkscape,
 Pour un client seul, c'est `<runtime>/libremodular-mcp/work/inkscape/` ; quand plusieurs clients tournent à la fois,
@@ -30,6 +37,14 @@ enabled = true
 mode = "cli"
 ```
 
+```toml
+[security]
+read_roots = ["/home/alice/drawings"]
+extra_write_roots = ["/home/alice/exports"]
+```
+
+Les deux listes sont vides par défaut et ouvrent des répertoires au script ; à adapter : les chemins sont les vôtres.
+
 Il n'y a pas de port. Les programmes que le module lance sont déterminés au démarrage du Hub, et ni un script ni la
 configuration ne peuvent les changer :
 
@@ -38,6 +53,7 @@ configuration ne peuvent les changer :
 | Interpréteur Python | `/usr/bin/python3` |
 | Extensions d'Inkscape, placées sur `PYTHONPATH` pour que `import inkex` fonctionne | `/usr/share/inkscape/extensions` |
 | Inkscape, pour sa version et pour les captures | `/usr/bin/inkscape` |
+| bubblewrap, qui construit le bac à sable (version 0.8 ou plus récente) | `/usr/bin/bwrap` |
 
 Sur une Debian 13 vierge, le paquet `inkscape` n'installe pas `python3-tinycss2`, dont `import inkex` a besoin : installez les deux par `sudo apt install inkscape python3-tinycss2`. Sans lui, un script qui importe `inkex` se termine par `ModuleNotFoundError: No module named 'tinycss2'`.
 
@@ -48,12 +64,12 @@ quand le processus s'est achevé. La commande est une liste d'arguments, sans sh
 Le programme d'amorçage applique les limites ci-dessous, puis compile le script sous le nom `<libremodular>` : les numéros
 de ligne d'une trace d'erreur sont donc ceux du script.
 
-Le processus démarre dans le répertoire de travail, dans son propre groupe de processus, avec exactement cet environnement et
+Le processus démarre dans le répertoire de travail, dans le bac à sable, avec exactement cet environnement et
 rien d'autre venant du Hub (en particulier jamais le jeton) :
 
 | Variable | Valeur |
 |---|---|
-| `PATH`, `HOME`, `LANG`, `LC_ALL` | Les valeurs du Hub, quand le Hub les a |
+| `PATH`, `HOME`, `LANG`, `LC_ALL` | Les valeurs du Hub, quand le Hub les a ; `HOME` est un répertoire vide à ce chemin |
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | Le chemin de `current.svg` |
 | `LMM_WORK_DIR` | Le répertoire de travail |
@@ -63,6 +79,40 @@ rien d'autre venant du Hub (en particulier jamais le jeton) :
 Les fichiers que le script crée suivent le masque de création du Hub, `077` : ils sont privés. Un script qui remplace
 `current.svg` par un nouveau fichier laisse donc un fichier privé que le script suivant peut utiliser ; celui qui écrit un
 fichier lisible par d'autres oblige le Hub à le refuser.
+
+## Le bac à sable
+
+[bubblewrap](https://github.com/containers/bubblewrap) construit un espace de noms où seuls ceux-ci existent ;
+Landlock (quand le noyau l'a) et un filtre des appels système sont ajoutés à l'intérieur.
+
+| Contenu | Script | État et capture |
+|---|---|---|
+| `/usr`, la configuration et le cache des polices, quelques fichiers de `/etc` | Lecture | Lecture |
+| Le répertoire de travail | Lecture et écriture | Lecture et écriture |
+| Le répertoire d'échange | Lecture et écriture | Lecture |
+| `read_roots` | Lecture | Lecture |
+| `extra_write_roots` | Lecture et écriture | Lecture |
+| Le répertoire personnel et `/tmp` | Vides, en mémoire, 256 Mio chacun | Les mêmes |
+| Le jeton, la configuration et le journal d'audit | Rien, même sous un répertoire déclaré | Rien |
+| Le réseau et les prises locales | Rien | Rien |
+
+La capture reçoit aussi le seul fichier qu'elle écrit. Rien d'autre n'existe : un fichier de votre répertoire personnel,
+vos polices (`~/.local/share/fonts`), vos extensions d'Inkscape (`~/.config/inkscape/extensions`) et les paquets Python
+de `~/.local` sont invisibles tant que leur répertoire n'est pas déclaré ; les extensions de votre répertoire personnel
+sont importables une fois déclarées, mais le Hub ne les ajoute pas à `PYTHONPATH`. La racine elle-même et les systèmes de fichiers
+du noyau (`/proc`, `/sys`, `/dev`) ne sont jamais montés, même déclarés. Les préférences de votre Inkscape ne
+sont pas lues. Un fichier monté garde son chemin réel.
+
+Le garde-fou de script du Hub ne s'applique pas à un script en bac à sable : le journal d'audit écrit
+`"guard": "isolated"`.
+
+Si le bac ne peut pas être monté (`bwrap` absent ou plus ancien que 0.8, espaces de noms utilisateur interdits par la
+distribution ou un conteneur, Hub lancé par `root`, ou répertoire d'écriture déclaré qui contient un lien symbolique
+sur le chemin d'un autre répertoire déclaré ou de la configuration du Hub), la réponse est `unavailable` avec la raison et rien ne s'exécute. Aucun
+réglage ne lance Inkscape hors du bac.
+
+Sous Windows, qui n'a pas ce bac, rien de cela ne s'applique : Inkscape tourne avec les droits de l'utilisateur, sous
+les limites d'un objet de tâche, et le garde-fou de script s'applique.
 
 ## Résultat et erreurs
 
@@ -81,18 +131,18 @@ fichier lisible par d'autres oblige le Hub à le refuser.
 
 | Limite | Valeur |
 |---|---|
-| Durée réelle | `default_timeout_s` du Hub (30 s par défaut). Une fois écoulée, tous les processus du groupe, enfants compris, sont tués par `SIGKILL`, et la réponse est `timeout`. |
+| Durée réelle | `default_timeout_s` du Hub (30 s par défaut). Une fois écoulée, tous les processus du bac, enfants compris, sont tués par `SIGKILL`, et la réponse est `timeout`. |
 | `RLIMIT_CPU` | Le même nombre de secondes |
 | `RLIMIT_AS` (espace d'adressage) | 2 Gio : une allocation plus grande échoue avec `MemoryError` ou met fin au processus |
 | `RLIMIT_NOFILE` | 256 fichiers ouverts |
 | `RLIMIT_CORE` | 0 : aucun vidage mémoire |
+| Processus et fils d'exécution à la fois | 256 (Inkscape 1.4 a employé jusqu'à 38 fils pour exporter sur 32 processeurs) |
 | Sortie | `max_output_bytes` par flux ; le reste est lu puis abandonné, si bien que le processus ne reste jamais bloqué sur un tube plein |
 
 La capture que prend `get_state` rend le document sous les mêmes limites d'espace d'adressage, de fichiers ouverts
 et de vidage mémoire, et s'arrête au bout de 30 secondes.
 
-Quand un processus s'achève, tout ce qui tourne encore dans son groupe est tué aussi, et le Hub répond une fois le groupe disparu (deux secondes au plus). Un processus qui quitte son groupe
-volontairement (avec `setsid`, par exemple) n'est pas suivi. Un seul script tourne à la fois : une seconde requête
+Quand un processus s'achève, tout ce qui tourne encore dans son bac est tué avec lui, un processus qui a quitté son groupe (avec `setsid`, par exemple) compris, et de même quand le Hub meurt. Un seul script tourne à la fois : une seconde requête
 pendant ce temps reçoit `busy`.
 
 ## État
@@ -118,9 +168,10 @@ disent. Un calque créé avec `inkex.Layer.new` n'a pas de `id` tant que le scri
 
 ## Capture
 
-`inkscape --export-type=png --export-filename=<path chosen by the Hub> current.svg`, avec le même environnement, dans son
-propre groupe de processus, et 30 secondes pour s'achever. Les limites de ressources des scripts ne s'appliquent pas à
-Inkscape lui-même. Si Inkscape est absent ou échoue, `screenshot` vaut `null` et un avertissement en donne la raison. Le
+`inkscape --export-type=png --export-filename=<path chosen by the Hub> current.svg`, avec le même environnement, dans
+le même genre de bac, et 30 secondes pour s'achever, sous les limites des scripts. Une image à laquelle le document
+renvoie n'est dessinée que si son répertoire est visible dans le bac. Si Inkscape est absent ou échoue, `screenshot`
+vaut `null` et un avertissement en donne la raison. Le
 Hub vérifie ensuite le fichier avant d'en rendre le chemin.
 
 ## Connexion et version
@@ -163,6 +214,9 @@ Observé dans Inkscape 1.4.
 
 ## Limites de la protection
 
-- Le garde-fou de script du Hub ne voit pas les moyens propres à `inkex` d'écrire ou d'exécuter quoi que ce soit. Le
-  garde-fou est un filet de sécurité contre les accidents, pas un bac à sable.
-- Un script s'exécute avec les droits de l'utilisateur.
+- Le bac borne ce qu'un script atteint, pas ce qu'il fait de ce qu'il atteint : un script peut écraser ou supprimer
+  tout ce qui est dans un répertoire d'`extra_write_roots`.
+- Les limites sont par processus : ni la mémoire de tous les processus ensemble, ni le disque qu'un script remplit dans
+  un répertoire où il peut écrire.
+- Sous Windows un script s'exécute avec les droits de l'utilisateur ; le garde-fou y est un filet de sécurité contre les
+  accidents, pas un bac à sable.

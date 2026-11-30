@@ -19,8 +19,10 @@ libremodular-mcp – MCP-Server, mit dem ein Sprachmodell Desktop-Anwendungen st
 # BESCHREIBUNG
 
 **libremodular-mcp** ist der Hub: ein einziges Programm, das das Model Context Protocol über seine Standardeingabe und Standardausgabe spricht und dem Modell zwei Werkzeuge gibt, **execute_script** und
-**get_state**. Der Hub schickt ein Skript an die Brücke der Anwendung, die *target_app* nennt, und liefert zurück, was das Skript ausgegeben hat, sein Ergebnis oder die Fehlerspur der Anwendung selbst. Eine
+**get_state**. Der Hub schickt ein Skript an die Brücke der Anwendung, die *target_app* nennt, oder führt es als einen Prozess der Engine dieses Namens aus, und liefert zurück, was das Skript ausgegeben hat, sein Ergebnis oder die Fehlerspur der Anwendung selbst. Eine
 Brücke ist eine Python-Datei, die in der Anwendung oder neben ihr läuft; der Hub startet keine davon, außer der Brücke von LibreOffice, die **libremodular-launch**(1) auf Anforderung startet.
+
+Jeder Prozess der Engines (die Ziele **inkscape** und **python**) läuft in einer Sandbox, die **bwrap**(1), Version 0.8 oder neuer, baut: Er sieht die Systemdateien, die er braucht, seine Arbeits- und Austauschverzeichnisse und die Verzeichnisse von **read_roots** (lesend) und **extra_write_roots** (lesend und schreibend) der Konfiguration; er hat kein Netzwerk und ein leeres Home-Verzeichnis; das Token, die Konfiguration und das Audit-Journal werden ihm nie gezeigt. Lässt sich die Sandbox nicht aufbauen, antwortet das Ziel mit **unavailable** und dem Grund. Unter Windows, das diese Sandbox nicht hat, läuft **inkscape** ohne sie, und **python** ist nicht verfügbar.
 
 Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist aktiviert, solange Sie für sie in der Konfigurationsdatei nicht **enabled = true** setzen.
 
@@ -48,7 +50,7 @@ Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist a
 # DATEIEN
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   Die Konfiguration, Modus 600. Der Standardort ist *~/.config/libremodular-mcp/config.toml*.
+:   Die Konfiguration, Modus 600. Der Standardort ist *~/.config/libremodular-mcp/config.toml*. Ihr Abschnitt **[security]** enthält **read_roots**, die absoluten Verzeichnisse, die die Engines in der Sandbox lesen dürfen, standardmäßig leer, und **extra_write_roots**, die sie beschreiben dürfen.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   Das Token der Brücken, Modus 600. Es wird nie ausgegeben.
@@ -135,4 +137,4 @@ tar -xf libremodular-mcp-0.1.0-windows.zip
 
 # SIEHE AUCH
 
-**libremodular-launch**(1)
+**libremodular-launch**(1), **bwrap**(1)
