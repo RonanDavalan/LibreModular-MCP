@@ -2,20 +2,21 @@
 //!
 //! Pourquoi ce module existe
 //! Le modèle désigne une cible par un texte ; seul le nom exact d'une application que
-//! l'opérateur a activée peut atteindre un module. Garder ici la table des applications
-//! connues fait qu'en ajouter une ne touche jamais le serveur ni le protocole.
+//! l'opérateur a activée peut atteindre un module. Le module se construit d'après la description
+//! de la cible : en ajouter une ne touche ni ce fichier, ni le serveur, ni le protocole.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use std::path::{Path, PathBuf};
 
 use crate::config::{self, AppSettings, Config, Limits, Mode};
-use crate::modules::inkscape::{INHERITED_VARIABLES, InkscapeModule, InkscapePaths, WorkFiles};
-use crate::modules::libreoffice::{self, LibreOfficeModule};
-use crate::modules::{
-    Module, NOT_IN_BUILD, SharedConnection, TcpModule, UnavailableModule, new_connection_slot,
+use crate::engines::{Catalog, CliSpec, Connection, Engine};
+use crate::modules::inkscape::{
+    INHERITED_VARIABLES, InkscapeModule, ProgramPaths, WorkFiles, default_paths,
 };
+use crate::modules::libreoffice::{self, LibreOfficeModule};
+use crate::modules::{Module, SharedConnection, TcpModule, UnavailableModule, new_connection_slot};
 use crate::protocol::BridgeConnector;
 use crate::security::{self, Token};
 
@@ -40,16 +41,26 @@ impl SharedLinks {
     }
 }
 
-/// Comment une application connue est jointe et comment son module est construit.
+/// Une application connue et la manière dont elle est jointe.
 pub struct KnownApp {
     pub name: &'static str,
     pub mode: Mode,
-    build: fn(&'static str, &AppSettings, &Token, &Limits, &mut SharedLinks) -> Arc<dyn Module>,
 }
 
-/// `app` est le nom de [`KNOWN_APPS`] : le seul nom que son pont peut annoncer.
+/// Les applications dont ce binaire porte la description.
+pub static KNOWN_APPS: LazyLock<Vec<KnownApp>> = LazyLock::new(|| {
+    Catalog::embedded()
+        .engines()
+        .iter()
+        .map(|engine| KnownApp {
+            name: &engine.name,
+            mode: engine.mode(),
+        })
+        .collect()
+});
+
+/// Le seul nom que le pont d'une cible `tcp` peut annoncer est celui de la cible.
 fn build_tcp(
-    app: &'static str,
     settings: &AppSettings,
     token: &Token,
     limits: &Limits,
@@ -58,7 +69,7 @@ fn build_tcp(
     match settings.port {
         Some(port) => Arc::new(
             TcpModule::new(
-                BridgeConnector::new(app, port, token.clone(), *limits),
+                BridgeConnector::new(settings.name, port, token.clone(), *limits),
                 Duration::from_secs(u64::from(limits.default_timeout_s)),
             )
             .with_exchange_dir(shared.exchange_dir.clone()),
@@ -85,18 +96,20 @@ impl WorkFiles for HubWorkFiles {
     }
 }
 
-/// Inkscape exécute un processus par script, avec des chemins de programme fixes et les
-/// contrôles de fichiers du Hub ; il ne reçoit jamais le jeton.
-fn build_inkscape(
-    _app: &'static str,
-    _settings: &AppSettings,
-    _token: &Token,
+/// Un moteur en processus exécute un processus par script, avec les chemins de sa description et
+/// les contrôles de fichiers du Hub ; il ne reçoit jamais le jeton.
+fn build_cli(
+    engine: &'static Engine,
+    cli: &'static CliSpec,
     limits: &Limits,
     shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
+    let paths: ProgramPaths = default_paths(cli);
     Arc::new(
-        InkscapeModule::new(
-            InkscapePaths::default(),
+        InkscapeModule::from_engine(
+            &engine.name,
+            cli,
+            paths,
             *limits,
             config::environment_values(&INHERITED_VARIABLES),
             Arc::new(HubWorkFiles),
@@ -105,18 +118,15 @@ fn build_inkscape(
     )
 }
 
-/// Les trois cibles de LibreOffice atteignent un seul pont, que le Hub désigne par
+/// Les cibles de LibreOffice atteignent un seul pont, que le Hub désigne par
 /// `bridge_port` : il ne parle jamais UNO lui-même, c'est le pont qui le fait.
 fn build_libreoffice(
-    app: &'static str,
+    family: &'static str,
     settings: &AppSettings,
     token: &Token,
     limits: &Limits,
     shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
-    let Some(family) = libreoffice::family_of(app) else {
-        return Arc::new(UnavailableModule::new(NOT_IN_BUILD));
-    };
     let Some(port) = settings.bridge_port else {
         return Arc::new(UnavailableModule::new(format!(
             "apps.{}.bridge_port is not set",
@@ -134,48 +144,10 @@ fn build_libreoffice(
     )
 }
 
-/// Les applications qui ont un module dans cette construction.
-pub const KNOWN_APPS: [KnownApp; 7] = [
-    KnownApp {
-        name: "gimp",
-        mode: Mode::Tcp,
-        build: build_tcp,
-    },
-    KnownApp {
-        name: "krita",
-        mode: Mode::Tcp,
-        build: build_tcp,
-    },
-    KnownApp {
-        name: "blender",
-        mode: Mode::Tcp,
-        build: build_tcp,
-    },
-    KnownApp {
-        name: "inkscape",
-        mode: Mode::Cli,
-        build: build_inkscape,
-    },
-    KnownApp {
-        name: "libreoffice-writer",
-        mode: Mode::Uno,
-        build: build_libreoffice,
-    },
-    KnownApp {
-        name: "libreoffice-calc",
-        mode: Mode::Uno,
-        build: build_libreoffice,
-    },
-    KnownApp {
-        name: "libreoffice-impress",
-        mode: Mode::Uno,
-        build: build_libreoffice,
-    },
-];
-
 struct Entry {
     name: &'static str,
     mode: Mode,
+    engine: &'static Engine,
     module: Arc<dyn Module>,
 }
 
@@ -234,6 +206,7 @@ impl Registry {
             entries.push(Entry {
                 name: settings.name,
                 mode: settings.mode,
+                engine: settings.engine,
                 module,
             });
         }
@@ -253,6 +226,15 @@ impl Registry {
             .iter()
             .find(|entry| entry.name == name)
             .map(|entry| Arc::clone(&entry.module))
+    }
+
+    /// La description d'une application activée, par son nom exact.
+    #[must_use]
+    pub fn engine(&self, name: &str) -> Option<&'static Engine> {
+        self.entries
+            .iter()
+            .find(|entry| entry.name == name)
+            .map(|entry| entry.engine)
     }
 
     /// Les applications activées avec leur mode et leur module.
@@ -276,16 +258,20 @@ fn build(
     limits: &Limits,
     shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
-    let known = KNOWN_APPS.iter().find(|known| known.name == settings.name);
-    let supported = known.is_some_and(|known| known.mode == settings.mode);
-    match known {
-        Some(known) if supported => (known.build)(known.name, settings, token, limits, shared),
-        Some(known) => Arc::new(UnavailableModule::new(format!(
+    let engine = settings.engine;
+    if settings.mode != engine.mode() {
+        return Arc::new(UnavailableModule::new(format!(
             "mode {} is not supported for {}; use mode {}",
             settings.mode.as_str(),
             settings.name,
-            known.mode.as_str()
-        ))),
-        None => Arc::new(UnavailableModule::new(NOT_IN_BUILD)),
+            engine.mode().as_str()
+        )));
+    }
+    match &engine.connection {
+        Connection::Tcp { .. } => build_tcp(settings, token, limits, shared),
+        Connection::Uno {
+            document_family, ..
+        } => build_libreoffice(document_family, settings, token, limits, shared),
+        Connection::Cli(cli) => build_cli(engine, cli, limits, shared),
     }
 }

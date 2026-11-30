@@ -1,0 +1,13 @@
+schema = 1
+name = "blender"
+order = 30
+family = "application"
+domain = "3d"
+language = "python"
+description = "Blender, joined through a bridge loaded in the running application."
+package = "blender"
+tried = ["4.3.2"]
+mode = "tcp"
+
+[tcp]
+port = 9303

@@ -10,9 +10,11 @@ use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use serde::Deserialize;
 
+use crate::engines::{Catalog, Connection, Engine};
 use crate::security::{self, SecurityError};
 
 /// La variable par laquelle l'opérateur nomme l'atelier d'un client.
@@ -68,50 +70,42 @@ pub struct AppDefaults {
     pub bridge_port: Option<u16>,
 }
 
-const fn app(
-    name: &'static str,
-    mode: Mode,
-    port: Option<u16>,
-    uno_port: Option<u16>,
-    bridge_port: Option<u16>,
-) -> AppDefaults {
-    AppDefaults {
-        name,
-        mode,
-        port,
-        uno_port,
-        bridge_port,
+impl AppDefaults {
+    fn of(engine: &'static Engine) -> AppDefaults {
+        let (port, uno_port, bridge_port) = match engine.connection {
+            Connection::Tcp { port } => (Some(port), None, None),
+            Connection::Uno {
+                uno_port,
+                bridge_port,
+                ..
+            } => (None, Some(uno_port), Some(bridge_port)),
+            Connection::Cli(_) => (None, None, None),
+        };
+        AppDefaults {
+            name: &engine.name,
+            mode: engine.mode(),
+            port,
+            uno_port,
+            bridge_port,
+        }
     }
 }
 
-/// Toutes les applications que le Hub connaît, avec leur branchement par défaut. Aucune
-/// n'est activée tant que l'opérateur ne le dit pas.
-pub const APP_DEFAULTS: [AppDefaults; 7] = [
-    app("gimp", Mode::Tcp, Some(9301), None, None),
-    app("krita", Mode::Tcp, Some(9302), None, None),
-    app("blender", Mode::Tcp, Some(9303), None, None),
-    app("inkscape", Mode::Cli, None, None, None),
-    app(
-        "libreoffice-writer",
-        Mode::Uno,
-        None,
-        Some(2002),
-        Some(9304),
-    ),
-    app("libreoffice-calc", Mode::Uno, None, Some(2002), Some(9304)),
-    app(
-        "libreoffice-impress",
-        Mode::Uno,
-        None,
-        Some(2002),
-        Some(9304),
-    ),
-];
-
-fn known_applications() -> String {
-    APP_DEFAULTS
+/// Toutes les applications que le Hub connaît, avec leur branchement par défaut, telles que leurs
+/// descriptions les donnent. Aucune n'est activée tant que l'opérateur ne le dit pas.
+pub static APP_DEFAULTS: LazyLock<Vec<AppDefaults>> = LazyLock::new(|| {
+    Catalog::embedded()
+        .engines()
         .iter()
-        .map(|defaults| defaults.name)
+        .map(AppDefaults::of)
+        .collect()
+});
+
+fn known_applications(catalog: &Catalog) -> String {
+    catalog
+        .engines()
+        .iter()
+        .map(|engine| engine.name.as_str())
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -231,6 +225,24 @@ pub struct AppSettings {
     pub port: Option<u16>,
     pub uno_port: Option<u16>,
     pub bridge_port: Option<u16>,
+    /// La description de la cible.
+    pub engine: &'static Engine,
+}
+
+impl AppSettings {
+    /// La cible telle qu'un fichier qui n'en dit rien la laisse : désactivée.
+    fn of(engine: &'static Engine) -> AppSettings {
+        let defaults = AppDefaults::of(engine);
+        AppSettings {
+            name: defaults.name,
+            enabled: false,
+            mode: defaults.mode,
+            port: defaults.port,
+            uno_port: defaults.uno_port,
+            bridge_port: defaults.bridge_port,
+            engine,
+        }
+    }
 }
 
 /// Une configuration validée. Elle ne peut plus être modifiée une fois construite.
@@ -255,21 +267,14 @@ impl Config {
     /// La configuration d'un fichier absent : les valeurs les plus strictes, rien d'activé.
     #[must_use]
     pub fn strict_defaults() -> Config {
-        let apps = APP_DEFAULTS
-            .iter()
-            .map(|defaults| AppSettings {
-                name: defaults.name,
-                enabled: false,
-                mode: defaults.mode,
-                port: defaults.port,
-                uno_port: defaults.uno_port,
-                bridge_port: defaults.bridge_port,
-            })
-            .collect();
         Config {
             limits: Limits::default(),
             security: SecuritySettings::default(),
-            apps,
+            apps: Catalog::embedded()
+                .engines()
+                .iter()
+                .map(AppSettings::of)
+                .collect(),
         }
     }
 
@@ -308,9 +313,17 @@ impl Config {
     /// # Erreurs
     /// Chaque violation est une erreur qui nomme la clé ou la position, jamais une valeur.
     pub fn from_bytes(bytes: &[u8]) -> Result<Config, ConfigError> {
+        Config::from_bytes_with(Catalog::embedded(), bytes)
+    }
+
+    /// Comme [`Config::from_bytes`], pour les cibles de `catalog`.
+    ///
+    /// # Erreurs
+    /// Voir [`Config::from_bytes`].
+    pub fn from_bytes_with(catalog: &'static Catalog, bytes: &[u8]) -> Result<Config, ConfigError> {
         let text = std::str::from_utf8(bytes).map_err(|_| ConfigError::NotUtf8)?;
         let raw: RawConfig = toml::from_str(text).map_err(|error| reject(text, &error))?;
-        raw.validate()
+        raw.validate(catalog)
     }
 }
 
@@ -439,11 +452,11 @@ fn port(value: Option<i64>, default: Option<u16>, key: &str) -> Result<Option<u1
 }
 
 impl RawConfig {
-    fn validate(self) -> Result<Config, ConfigError> {
+    fn validate(self, catalog: &'static Catalog) -> Result<Config, ConfigError> {
         Ok(Config {
             limits: validate_limits(self.hub)?,
             security: validate_security(self.security)?,
-            apps: validate_apps(self.apps.unwrap_or_default())?,
+            apps: validate_apps(catalog, self.apps.unwrap_or_default())?,
         })
     }
 }
@@ -506,18 +519,19 @@ fn validate_security(raw: Option<RawSecurity>) -> Result<SecuritySettings, Confi
     })
 }
 
-fn validate_apps(mut raw: BTreeMap<String, RawApp>) -> Result<Vec<AppSettings>, ConfigError> {
-    if raw
-        .keys()
-        .any(|name| !APP_DEFAULTS.iter().any(|known| known.name == name))
-    {
+fn validate_apps(
+    catalog: &'static Catalog,
+    mut raw: BTreeMap<String, RawApp>,
+) -> Result<Vec<AppSettings>, ConfigError> {
+    if raw.keys().any(|name| catalog.get(name).is_none()) {
         return Err(invalid(format!(
             "unknown application in [apps]; known applications: {}",
-            known_applications()
+            known_applications(catalog)
         )));
     }
     let mut apps = Vec::new();
-    for defaults in APP_DEFAULTS {
+    for engine in catalog.engines() {
+        let defaults = AppSettings::of(engine);
         let name = defaults.name;
         let given = raw.remove(name);
         let (enabled, mode, port_value, uno_value, bridge_value) = match given {
@@ -537,7 +551,6 @@ fn validate_apps(mut raw: BTreeMap<String, RawApp>) -> Result<Vec<AppSettings>, 
             })?,
         };
         apps.push(AppSettings {
-            name,
             enabled: enabled.unwrap_or(false),
             mode,
             port: port(port_value, defaults.port, &format!("apps.{name}.port"))?,
@@ -551,6 +564,7 @@ fn validate_apps(mut raw: BTreeMap<String, RawApp>) -> Result<Vec<AppSettings>, 
                 defaults.bridge_port,
                 &format!("apps.{name}.bridge_port"),
             )?,
+            ..defaults
         });
     }
     Ok(apps)

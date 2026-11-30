@@ -22,8 +22,6 @@ pub const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
 /// un pont libère sa place unique un instant après la fermeture de la connexion précédente, et
 /// une tentative immédiate serait refusée.
 pub const RECONNECT_DELAY: Duration = Duration::from_millis(100);
-/// La raison donnée pour une application activée qui n'a pas de module dans cette construction.
-pub const NOT_IN_BUILD: &str = "module not available in this build";
 
 /// Dit si une application peut être jointe, pour autant qu'une sonde puisse le dire.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

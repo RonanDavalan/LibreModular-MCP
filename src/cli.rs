@@ -82,7 +82,7 @@ pub fn example_config_text() -> String {
         "# extra_write_roots = []".to_owned(),
         String::new(),
     ];
-    for defaults in APP_DEFAULTS {
+    for defaults in APP_DEFAULTS.iter() {
         lines.push(format!("[apps.{}]", defaults.name));
         lines.push("enabled = false".to_owned());
         lines.push(format!("mode = \"{}\"", defaults.mode.as_str()));

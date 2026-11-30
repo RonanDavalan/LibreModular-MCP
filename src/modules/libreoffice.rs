@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::engines::{Catalog, Connection};
 use crate::modules::{
     ExecReply, Health, Module, ModuleError, SharedConnection, StateReply, TcpModule,
 };
@@ -20,16 +21,13 @@ use crate::protocol::BridgeConnector;
 /// Le nom que le pont de LibreOffice annonce dans son `hello`, quelle que soit la cible.
 pub const BRIDGE_APP: &str = "libreoffice";
 
-/// Le préfixe des noms des trois cibles.
-const TARGET_PREFIX: &str = "libreoffice-";
-
-/// La famille qu'une requête au pont nomme pour `target` : `writer`, `calc` ou `impress`.
+/// La famille qu'une requête au pont nomme pour `target`, d'après sa description.
 #[must_use]
 pub fn family_of(target: &str) -> Option<&'static str> {
-    match target.strip_prefix(TARGET_PREFIX)? {
-        "writer" => Some("writer"),
-        "calc" => Some("calc"),
-        "impress" => Some("impress"),
+    match &Catalog::embedded().get(target)?.connection {
+        Connection::Uno {
+            document_family, ..
+        } => Some(document_family),
         _ => None,
     }
 }

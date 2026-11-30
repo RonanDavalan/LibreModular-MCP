@@ -1,0 +1,68 @@
+schema = 1
+name = "inkscape"
+order = 40
+family = "interpreter"
+domain = "2d"
+language = "python"
+description = "Python scripts with inkex on one SVG document, rendered by Inkscape; one process per script."
+package = "inkscape"
+tried = ["1.4"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+extensions = "/usr/share/inkscape/extensions"
+application = "/usr/bin/inkscape"
+
+[cli.env]
+PYTHONPATH = "{path:extensions}"
+# `inkex` importe numpy, dont la bibliothèque BLAS démarre un fil par cœur : sous la limite d'espace
+# d'adressage, l'import ne finit pas avant le délai.
+OPENBLAS_NUM_THREADS = "1"
+OMP_NUM_THREADS = "1"
+
+[cli.document]
+name = "current.svg"
+initial = "inkscape.document.svg"
+
+[cli.run]
+program = "interpreter"
+args = ["-c", "{file:python.run.py}", "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}"]
+
+[cli.state]
+program = "interpreter"
+args = ["-c", "{file:inkscape.state.py}", "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}"]
+
+[cli.preview]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:application}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "--export-type=png", "--export-filename={output}", "{document}",
+]
+
+[cli.version]
+program = "application"
+args = ["--version"]
+prefix = "Inkscape"
+
+# Sous Windows, l'installation d'Inkscape porte son propre Python, ses extensions et l'exécutable en ligne
+# de commande ; les limites d'un processus sont celles de son objet de tâche.
+[cli.windows]
+install_dirs = [
+    { variable = "ProgramFiles", tail = "Inkscape" },
+    { variable = "LOCALAPPDATA", tail = "Programs\\Inkscape" },
+]
+fallback_dir = "C:\\Program Files\\Inkscape"
+marker = "application"
+
+[cli.windows.paths]
+interpreter = "bin\\python.exe"
+extensions = "share\\inkscape\\extensions"
+application = "bin\\inkscape.com"
+
+[cli.windows.preview]
+program = "application"
+args = ["--export-type=png", "--export-filename={output}", "{document}"]

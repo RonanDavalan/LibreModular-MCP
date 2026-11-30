@@ -1,0 +1,2 @@
+# Les amorces et documents embarqués sont comparés octet à octet.
+engines/* text eol=lf

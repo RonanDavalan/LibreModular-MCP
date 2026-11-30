@@ -1,0 +1,13 @@
+schema = 1
+name = "krita"
+order = 20
+family = "application"
+domain = "2d"
+language = "python"
+description = "Krita, joined through a bridge loaded in the running application."
+package = "krita"
+tried = ["5.2.9"]
+mode = "tcp"
+
+[tcp]
+port = 9302

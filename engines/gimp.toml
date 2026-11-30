@@ -1,0 +1,13 @@
+schema = 1
+name = "gimp"
+order = 10
+family = "application"
+domain = "image"
+language = "python"
+description = "GIMP 3, joined through a bridge loaded in the running application."
+package = "gimp"
+tried = ["3.0.4"]
+mode = "tcp"
+
+[tcp]
+port = 9301

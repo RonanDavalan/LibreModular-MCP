@@ -1,0 +1,15 @@
+schema = 1
+name = "libreoffice-calc"
+order = 60
+family = "application"
+domain = "data"
+language = "python"
+description = "LibreOffice Calc, joined through the UNO bridge that runs beside LibreOffice."
+package = "libreoffice-calc"
+tried = ["24.2.7.2", "25.2.3.2"]
+mode = "uno"
+
+[uno]
+uno_port = 2002
+bridge_port = 9304
+document_family = "calc"

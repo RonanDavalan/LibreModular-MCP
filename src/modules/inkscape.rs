@@ -1,10 +1,16 @@
-//! Le module `cli` d'Inkscape : un processus Python par script, démarré avec une liste d'arguments fixe.
+//! Le module `cli` : un processus par requête, démarré avec la liste d'arguments de la description
+//! du moteur.
 //!
 //! Pourquoi ce module existe
-//! Inkscape ne garde aucune session de script à rejoindre : chaque script s'exécute donc dans un
-//! processus à lui. Ce processus ne doit hériter ni de l'environnement ni du jeton du Hub, ne doit
-//! pas passer par un interpréteur de commandes, et doit finir avec tous ses enfants quand son temps est écoulé.
+//! Un moteur en processus ne garde aucune session de script à rejoindre : chaque script s'exécute
+//! donc dans un processus à lui. Ce processus ne doit hériter ni de l'environnement ni du jeton du
+//! Hub, ne doit pas passer par un interpréteur de commandes, et doit finir avec tous ses enfants
+//! quand son temps est écoulé. Les programmes, les arguments, l'environnement, le document, le
+//! script d'état et l'aperçu viennent de `engines/<nom>.toml`. Le fichier, le type et les fonctions
+//! qui portent le nom d'Inkscape sont l'interface que ses appelants emploient : le module sert tout
+//! moteur `cli`, et ces fonctions donnent les commandes de la description d'Inkscape.
 
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read};
@@ -29,33 +35,14 @@ use serde_json::{Map, Value, json};
 #[cfg(windows)]
 use crate::config;
 use crate::config::Limits;
+use crate::engines::{Argument, Catalog, CliSpec, CommandSpec, Connection, Piece};
 use crate::modules::{ExecReply, Health, Module, ModuleError, StateReply};
 #[cfg(windows)]
 use crate::windows_api::Job;
 
-/// L'interpréteur qui exécute les scripts, sauf si le constructeur en reçoit un autre.
-#[cfg(unix)]
-pub const DEFAULT_PYTHON: &str = "/usr/bin/python3";
-/// Où vit `inkex` sous Debian, posé sur `PYTHONPATH`.
-#[cfg(unix)]
-pub const DEFAULT_EXTENSIONS: &str = "/usr/share/inkscape/extensions";
-/// L'exécutable Inkscape, employé pour sa version et pour les captures.
-#[cfg(unix)]
-pub const DEFAULT_INKSCAPE: &str = "/usr/bin/inkscape";
-/// Sous Windows, l'installation d'Inkscape porte son propre Python, ses extensions et l'exécutable en
-/// ligne de commande ; chemins relatifs à son dossier d'installation.
-#[cfg(windows)]
-pub const WINDOWS_PYTHON: &str = "bin\\python.exe";
-#[cfg(windows)]
-pub const WINDOWS_EXTENSIONS: &str = "share\\inkscape\\extensions";
-#[cfg(windows)]
-pub const WINDOWS_INKSCAPE: &str = "bin\\inkscape.com";
-/// Le document de travail, dans le répertoire de travail.
-pub const DOCUMENT_NAME: &str = "current.svg";
-/// La fin du nom du fichier où un script est écrit, dans le répertoire de travail ; le début est
-/// propre à chaque appel.
-pub const SCRIPT_NAME: &str = "script.py";
-/// Le début de ce nom, qui distingue les fichiers du Hub de ceux qu'un script crée.
+/// Le début du nom du fichier où un script est écrit, dans le répertoire de travail : il distingue les
+/// fichiers du Hub de ceux qu'un script crée. La suite est propre à l'appel, puis vient le nom que
+/// donne la description.
 const SCRIPT_PREFIX: &str = "lmm-call-";
 /// Les seules variables qu'un processus démarré hérite du Hub.
 #[cfg(unix)]
@@ -88,8 +75,6 @@ fn is_inherited(name: &OsString) -> bool {
     })
 }
 
-/// Posé à `1` dans chaque processus : empêche le BLAS de numpy de démarrer un fil par cœur.
-pub const THREAD_VARIABLES: [&str; 2] = ["OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"];
 /// L'espace d'adressage d'un processus de script, par défaut.
 pub const DEFAULT_MEMORY_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Les fichiers ouverts qu'un processus de script peut tenir.
@@ -111,178 +96,94 @@ const GROUP_GRACE: Duration = Duration::from_secs(2);
 const OUTPUT_GRACE: Duration = Duration::from_secs(2);
 const READ_CHUNK: usize = 64 * 1024;
 
-/// Le document créé au premier usage : un SVG valide avec un calque vide.
-pub const EMPTY_DOCUMENT: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="210mm" height="297mm" viewBox="0 0 210 297">
-  <g inkscape:groupmode="layer" id="layer1" inkscape:label="Layer 1"/>
-</svg>
-"#;
-
-/// Exécute un script : applique les limites, puis compile le script sous le nom
+/// Le document de travail d'Inkscape à sa création.
+pub const EMPTY_DOCUMENT: &str = include_str!("../../engines/inkscape.document.svg");
+/// L'amorce qui exécute un script Python : elle applique les limites, compile le script sous le nom
 /// `<libremodular>` et signale une exception sur la dernière ligne du flux d'erreur.
 /// Arguments : fichier du script, secondes de processeur, octets d'espace d'adressage, fichiers ouverts.
-pub const SCRIPT_BOOTSTRAP: &str = r#"import sys
-sys.path[:] = [entry for entry in sys.path if entry not in ("", ".")]
-import json
-import traceback
-
-try:
-    import resource
-except ImportError:
-    resource = None
-
-
-def report(kind, message, trace):
-    sys.stdout.flush()
-    line = json.dumps({"type": kind, "message": message, "traceback": trace})
-    sys.stderr.write("\nLMM_ERROR: " + line + "\n")
-    sys.stderr.flush()
-
-
-def cap(limit, value):
-    if resource is None:
-        return
-    soft, hard = resource.getrlimit(limit)
-    if hard != resource.RLIM_INFINITY:
-        value = min(value, hard)
-    resource.setrlimit(limit, (value, value))
-
-
-try:
-    target = sys.argv[1]
-    if resource is not None:
-        cap(resource.RLIMIT_CORE, 0)
-        cap(resource.RLIMIT_CPU, int(sys.argv[2]))
-        cap(resource.RLIMIT_AS, int(sys.argv[3]))
-        cap(resource.RLIMIT_NOFILE, int(sys.argv[4]))
-    with open(target, encoding="utf-8") as handle:
-        source = handle.read()
-except Exception as error:
-    report("LimitError", "the process could not be prepared: %s" % error, "")
-    sys.exit(3)
-sys.argv = [target]
-namespace = {"__name__": "__main__"}
-try:
-    exec(compile(source, "<libremodular>", "exec", dont_inherit=True), namespace)
-except BaseException as error:
-    frames = error.__traceback__
-    while frames is not None and frames.tb_frame.f_code.co_filename != "<libremodular>":
-        frames = frames.tb_next
-    try:
-        message = str(error)
-    except Exception:
-        message = "<the exception could not be shown>"
-    trace = "".join(traceback.format_exception(type(error), error, frames))
-    report(type(error).__name__, message, trace)
-    sys.exit(1)
-"#;
-
-/// Lit le document de travail : applique les limites, refuse toute déclaration d'entité, ne
+pub const SCRIPT_BOOTSTRAP: &str = include_str!("../../engines/python.run.py");
+/// Le script d'état d'Inkscape : il applique les limites, refuse toute déclaration d'entité, ne
 /// résout ni ne récupère jamais rien, et affiche l'état.
 /// Arguments : document, secondes de processeur, octets d'espace d'adressage, fichiers ouverts.
-pub const STATE_BOOTSTRAP: &str = r#"import sys
-sys.path[:] = [entry for entry in sys.path if entry not in ("", ".")]
-import json
-from xml.etree import ElementTree
-from xml.parsers import expat
-
-try:
-    import resource
-except ImportError:
-    resource = None
-
-SVG = "{http://www.w3.org/2000/svg}"
-INKSCAPE = "{http://www.inkscape.org/namespaces/inkscape}"
-
-
-def report(kind, message):
-    line = json.dumps({"type": kind, "message": message, "traceback": ""})
-    sys.stderr.write("\nLMM_ERROR: " + line + "\n")
-    sys.stderr.flush()
-
-
-def cap(limit, value):
-    if resource is None:
-        return
-    soft, hard = resource.getrlimit(limit)
-    if hard != resource.RLIM_INFINITY:
-        value = min(value, hard)
-    resource.setrlimit(limit, (value, value))
-
-
-class Refused(Exception):
-    pass
-
-
-def refuse(*arguments):
-    raise Refused("the document declares entities")
-
-
-try:
-    document = sys.argv[1]
-    if resource is not None:
-        cap(resource.RLIMIT_CORE, 0)
-        cap(resource.RLIMIT_CPU, int(sys.argv[2]))
-        cap(resource.RLIMIT_AS, int(sys.argv[3]))
-        cap(resource.RLIMIT_NOFILE, int(sys.argv[4]))
-    with open(document, "rb") as handle:
-        data = handle.read()
-except Exception as error:
-    report("LimitError", "the process could not be prepared: %s" % error)
-    sys.exit(3)
-try:
-    scanner = expat.ParserCreate()
-    scanner.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
-    scanner.EntityDeclHandler = refuse
-    scanner.UnparsedEntityDeclHandler = refuse
-    scanner.ExternalEntityRefHandler = refuse
-    scanner.Parse(data, True)
-    root = ElementTree.fromstring(data)
-except Refused as error:
-    report("DocumentRefused", str(error))
-    sys.exit(1)
-except Exception as error:
-    report(type(error).__name__, str(error))
-    sys.exit(1)
-layers = [
-    {"id": node.get("id"), "label": node.get(INKSCAPE + "label")}
-    for node in root.iter(SVG + "g")
-    if node.get(INKSCAPE + "groupmode") == "layer"
-]
-state = {
-    "width": root.get("width"),
-    "height": root.get("height"),
-    "element_count": sum(1 for _ in root.iter()),
-    "layers": layers,
-}
-print(json.dumps(state))
-"#;
-
-/// Pose les mêmes limites que pour un script, puis remplace le processus par Inkscape : le
-/// document rendu vient d'un script, son rendu ne doit pas épuiser la machine.
+pub const STATE_BOOTSTRAP: &str = include_str!("../../engines/inkscape.state.py");
+/// L'amorce qui pose les mêmes limites que pour un script puis remplace le processus par un
+/// programme : le document rendu vient d'un script, son rendu ne doit pas épuiser la machine.
 /// Arguments : programme, secondes de processeur, octets d'espace d'adressage, fichiers ouverts,
 /// puis les arguments du programme.
 #[cfg(unix)]
-pub const CAPTURE_BOOTSTRAP: &str = r#"import sys
-sys.path[:] = [entry for entry in sys.path if entry not in ("", ".")]
-import os
-import resource
+pub const CAPTURE_BOOTSTRAP: &str = include_str!("../../engines/python.exec.py");
 
+/// Les chemins nommés d'un moteur, tels que ses commandes les désignent.
+pub type ProgramPaths = BTreeMap<String, PathBuf>;
 
-def cap(limit, value):
-    soft, hard = resource.getrlimit(limit)
-    if hard != resource.RLIM_INFINITY:
-        value = min(value, hard)
-    resource.setrlimit(limit, (value, value))
+/// Le nom des chemins qu'une description donne à son interpréteur, à ses extensions et à son
+/// application, tels que [`InkscapePaths`] les remplace.
+const INTERPRETER: &str = "interpreter";
+const EXTENSIONS: &str = "extensions";
+const APPLICATION: &str = "application";
 
+/// Le dossier d'installation que la description fait chercher : le premier qui contient le repère,
+/// sinon le premier, sinon le repli, même absent (le module le dira).
+#[cfg(windows)]
+fn windows_install_dir(windows: &crate::engines::WindowsSpec) -> PathBuf {
+    let candidates: Vec<PathBuf> = windows
+        .install_dirs
+        .iter()
+        .filter_map(|dir| {
+            config::environment_values(&[dir.variable.as_str()])
+                .pop()
+                .map(|(_, value)| PathBuf::from(value))
+                .filter(|base| base.is_absolute())
+                .map(|base| base.join(&dir.tail))
+        })
+        .collect();
+    let marker = windows.paths.get(&windows.marker);
+    candidates
+        .iter()
+        .find(|dir| marker.is_some_and(|marker| dir.join(marker).is_file()))
+        .or(candidates.first())
+        .cloned()
+        .unwrap_or_else(|| PathBuf::from(&windows.fallback_dir))
+}
 
-program = sys.argv[1]
-cap(resource.RLIMIT_CORE, 0)
-cap(resource.RLIMIT_CPU, int(sys.argv[2]))
-cap(resource.RLIMIT_AS, int(sys.argv[3]))
-cap(resource.RLIMIT_NOFILE, int(sys.argv[4]))
-os.execv(program, [program] + sys.argv[5:])
-"#;
+/// Les chemins de la description sur ce système. Ni un script ni la configuration ne les changent.
+#[cfg(unix)]
+#[must_use]
+pub fn default_paths(cli: &CliSpec) -> ProgramPaths {
+    cli.paths
+        .iter()
+        .map(|(name, path)| (name.clone(), PathBuf::from(path)))
+        .collect()
+}
+
+/// Les chemins de la description sur ce système. Ni un script ni la configuration ne les changent.
+/// Un moteur sans section Windows garde des chemins absents : il se dira injoignable.
+#[cfg(windows)]
+#[must_use]
+pub fn default_paths(cli: &CliSpec) -> ProgramPaths {
+    let Some(windows) = &cli.windows else {
+        return ProgramPaths::new();
+    };
+    let root = windows_install_dir(windows);
+    windows
+        .paths
+        .iter()
+        .map(|(name, tail)| (name.clone(), root.join(tail)))
+        .collect()
+}
+
+/// La description d'Inkscape, que le binaire porte toujours.
+#[allow(clippy::panic)]
+fn inkscape_spec() -> &'static CliSpec {
+    match Catalog::embedded()
+        .get("inkscape")
+        .map(|engine| &engine.connection)
+    {
+        Some(Connection::Cli(cli)) => cli,
+        // `engines.rs` lit les descriptions à chaque test : leur absence est un binaire mal construit.
+        _ => panic!("engines/inkscape.toml does not describe a cli engine"),
+    }
+}
 
 /// Où le module trouve les programmes qu'il démarre. Fixé à la construction : ni un script ni la
 /// configuration ne peuvent les changer.
@@ -293,50 +194,25 @@ pub struct InkscapePaths {
     pub inkscape: PathBuf,
 }
 
-#[cfg(unix)]
 impl Default for InkscapePaths {
     fn default() -> Self {
+        let mut paths = default_paths(inkscape_spec());
+        let mut take = |name: &str| paths.remove(name).unwrap_or_default();
         InkscapePaths {
-            python: PathBuf::from(DEFAULT_PYTHON),
-            extensions: PathBuf::from(DEFAULT_EXTENSIONS),
-            inkscape: PathBuf::from(DEFAULT_INKSCAPE),
+            python: take(INTERPRETER),
+            extensions: take(EXTENSIONS),
+            inkscape: take(APPLICATION),
         }
     }
 }
 
-/// Le dossier d'installation d'Inkscape : sous `%ProgramFiles%`, sinon sous
-/// `%LOCALAPPDATA%\\Programs`, sinon le premier, même absent (le module le dira).
-#[cfg(windows)]
-fn windows_install_dir() -> PathBuf {
-    let under = |variable: &str, tail: &str| {
-        config::environment_values(&[variable])
-            .pop()
-            .map(|(_, value)| PathBuf::from(value))
-            .filter(|base| base.is_absolute())
-            .map(|base| base.join(tail))
-    };
-    let candidates = [
-        under("ProgramFiles", "Inkscape"),
-        under("LOCALAPPDATA", "Programs\\Inkscape"),
-    ];
-    candidates
-        .iter()
-        .flatten()
-        .find(|dir| dir.join(WINDOWS_INKSCAPE).is_file())
-        .or(candidates.iter().flatten().next())
-        .cloned()
-        .unwrap_or_else(|| PathBuf::from("C:\\Program Files\\Inkscape"))
-}
-
-#[cfg(windows)]
-impl Default for InkscapePaths {
-    fn default() -> Self {
-        let root = windows_install_dir();
-        InkscapePaths {
-            python: root.join(WINDOWS_PYTHON),
-            extensions: root.join(WINDOWS_EXTENSIONS),
-            inkscape: root.join(WINDOWS_INKSCAPE),
-        }
+impl InkscapePaths {
+    fn named(&self) -> ProgramPaths {
+        ProgramPaths::from([
+            (INTERPRETER.to_owned(), self.python.clone()),
+            (EXTENSIONS.to_owned(), self.extensions.clone()),
+            (APPLICATION.to_owned(), self.inkscape.clone()),
+        ])
     }
 }
 
@@ -398,43 +274,110 @@ impl fmt::Display for RunError {
 
 impl std::error::Error for RunError {}
 
-/// L'environnement de chaque processus que le module démarre : les variables héritées qui
-/// appartiennent à [`INHERITED_VARIABLES`], puis celles que le module pose.
-#[must_use]
-pub fn process_environment(
+/// Les valeurs qu'une commande peut recevoir ; une absente donne un texte vide, que la lecture de la
+/// description a déjà exclu.
+#[derive(Default, Clone, Copy)]
+struct Values<'a> {
+    script: Option<&'a Path>,
+    document: Option<&'a Path>,
+    work_dir: Option<&'a Path>,
+    output: Option<&'a Path>,
+    cpu_seconds: u32,
+    memory_bytes: u64,
+}
+
+fn expand(argument: &Argument, paths: &ProgramPaths, values: &Values<'_>) -> OsString {
+    let mut text = OsString::new();
+    let path = |text: &mut OsString, value: Option<&Path>| {
+        if let Some(value) = value {
+            text.push(value);
+        }
+    };
+    for piece in argument {
+        match piece {
+            Piece::Text(literal) => text.push(literal),
+            Piece::Script => path(&mut text, values.script),
+            Piece::Document => path(&mut text, values.document),
+            Piece::WorkDir => path(&mut text, values.work_dir),
+            Piece::Output => path(&mut text, values.output),
+            Piece::CpuSeconds => text.push(values.cpu_seconds.max(1).to_string()),
+            Piece::MemoryBytes => text.push(values.memory_bytes.to_string()),
+            Piece::OpenFiles => text.push(OPEN_FILES_LIMIT.to_string()),
+            Piece::File(content) => text.push(content),
+            Piece::Path(name) => path(&mut text, paths.get(name).map(PathBuf::as_path)),
+        }
+    }
+    text
+}
+
+/// Le processus d'une commande de la description, depuis le répertoire de travail ou, sans lui, la
+/// racine.
+fn spec_of(
+    command: &CommandSpec,
+    paths: &ProgramPaths,
+    env: Vec<(OsString, OsString)>,
+    values: &Values<'_>,
+) -> ProcessSpec {
+    ProcessSpec {
+        program: paths.get(&command.program).cloned().unwrap_or_default(),
+        args: command
+            .args
+            .iter()
+            .map(|argument| expand(argument, paths, values))
+            .collect(),
+        current_dir: values
+            .work_dir
+            .map_or_else(|| PathBuf::from("/"), Path::to_path_buf),
+        env,
+    }
+}
+
+/// L'environnement d'un processus : les variables héritées qui appartiennent à
+/// [`INHERITED_VARIABLES`], celles de la description, puis le document et le répertoire de travail.
+fn environment_of(
+    cli: &CliSpec,
+    paths: &ProgramPaths,
     inherited: &[(OsString, OsString)],
-    extensions: &Path,
-    document: Option<(&Path, &Path)>,
+    document: Option<&Path>,
+    work_dir: Option<&Path>,
 ) -> Vec<(OsString, OsString)> {
     let mut env: Vec<(OsString, OsString)> = inherited
         .iter()
         .filter(|(name, _)| is_inherited(name))
         .cloned()
         .collect();
-    env.push(("PYTHONPATH".into(), extensions.as_os_str().to_owned()));
-    // `inkex` importe numpy, dont la bibliothèque BLAS démarre un fil par cœur. Sous la limite d'espace
-    // d'adressage, trente-deux fils qui réservent chacun leur pile ne finissent jamais de démarrer et
-    // l'import se bloque jusqu'au délai.
-    for name in THREAD_VARIABLES {
-        env.push((name.into(), "1".into()));
+    for (name, value) in &cli.env {
+        env.push((name.into(), expand(value, paths, &Values::default())));
     }
-    if let Some((document, work_dir)) = document {
+    if let Some(document) = document {
         env.push(("LMM_DOCUMENT".into(), document.as_os_str().to_owned()));
+    }
+    if let Some(work_dir) = work_dir {
         env.push(("LMM_WORK_DIR".into(), work_dir.as_os_str().to_owned()));
     }
     env
 }
 
-fn limit_arguments(cpu_seconds: u32, memory_bytes: u64) -> [OsString; 3] {
-    [
-        cpu_seconds.max(1).to_string().into(),
-        memory_bytes.to_string().into(),
-        OPEN_FILES_LIMIT.to_string().into(),
-    ]
+/// L'environnement des processus d'Inkscape ; `document` donne le document de travail et son
+/// répertoire.
+#[must_use]
+pub fn process_environment(
+    inherited: &[(OsString, OsString)],
+    extensions: &Path,
+    document: Option<(&Path, &Path)>,
+) -> Vec<(OsString, OsString)> {
+    let paths = ProgramPaths::from([(EXTENSIONS.to_owned(), extensions.to_path_buf())]);
+    environment_of(
+        inkscape_spec(),
+        &paths,
+        inherited,
+        document.map(|(document, _)| document),
+        document.map(|(_, work_dir)| work_dir),
+    )
 }
 
-/// `python3 -c <amorce> <fichier du script> <limites>` : le texte du script n'est jamais sur la
-/// ligne de commande.
+/// La commande qui exécute un script d'Inkscape : le texte du script n'est jamais sur la ligne de
+/// commande.
 #[must_use]
 pub fn script_command(
     paths: &InkscapePaths,
@@ -444,21 +387,17 @@ pub fn script_command(
     cpu_seconds: u32,
     memory_bytes: u64,
 ) -> ProcessSpec {
-    let mut args: Vec<OsString> = vec![
-        "-c".into(),
-        SCRIPT_BOOTSTRAP.into(),
-        script_file.as_os_str().to_owned(),
-    ];
-    args.extend(limit_arguments(cpu_seconds, memory_bytes));
-    ProcessSpec {
-        program: paths.python.clone(),
-        args,
-        current_dir: work_dir.to_path_buf(),
-        env,
-    }
+    let values = Values {
+        script: Some(script_file),
+        work_dir: Some(work_dir),
+        cpu_seconds,
+        memory_bytes,
+        ..Values::default()
+    };
+    spec_of(&inkscape_spec().run, &paths.named(), env, &values)
 }
 
-/// `python3 -c <amorce d'état> <document> <limites>`.
+/// La commande qui lit le document de travail d'Inkscape.
 #[must_use]
 pub fn state_command(
     paths: &InkscapePaths,
@@ -468,22 +407,39 @@ pub fn state_command(
     cpu_seconds: u32,
     memory_bytes: u64,
 ) -> ProcessSpec {
-    let mut args: Vec<OsString> = vec![
-        "-c".into(),
-        STATE_BOOTSTRAP.into(),
-        document.as_os_str().to_owned(),
-    ];
-    args.extend(limit_arguments(cpu_seconds, memory_bytes));
-    ProcessSpec {
-        program: paths.python.clone(),
-        args,
-        current_dir: work_dir.to_path_buf(),
+    let values = Values {
+        document: Some(document),
+        work_dir: Some(work_dir),
+        cpu_seconds,
+        memory_bytes,
+        ..Values::default()
+    };
+    spec_of(
+        required(inkscape_spec().state.as_ref()),
+        &paths.named(),
         env,
-    }
+        &values,
+    )
 }
 
-/// `inkscape --export-type=png --export-filename=<capture> <document>`, sous les limites d'un
-/// script : sous Unix par [`CAPTURE_BOOTSTRAP`], sous Windows par l'objet de tâche de [`run`].
+/// Une commande que la description d'Inkscape porte.
+#[allow(clippy::panic)]
+fn required(command: Option<&'static CommandSpec>) -> &'static CommandSpec {
+    // Même raison que pour [`inkscape_spec`].
+    command.unwrap_or_else(|| panic!("engines/inkscape.toml misses a command"))
+}
+
+/// La commande d'aperçu d'un moteur sur ce système.
+fn preview_of(cli: &'static CliSpec) -> Option<&'static CommandSpec> {
+    #[cfg(windows)]
+    if let Some(preview) = cli.windows.as_ref().and_then(|w| w.preview.as_ref()) {
+        return Some(preview);
+    }
+    cli.preview.as_ref()
+}
+
+/// La commande d'aperçu d'Inkscape, sous les limites d'un script : sous Unix par
+/// [`CAPTURE_BOOTSTRAP`], sous Windows par l'objet de tâche de [`run`].
 #[must_use]
 pub fn capture_command(
     paths: &InkscapePaths,
@@ -494,35 +450,20 @@ pub fn capture_command(
     cpu_seconds: u32,
     memory_bytes: u64,
 ) -> ProcessSpec {
-    let mut target = OsString::from("--export-filename=");
-    target.push(capture.as_os_str());
-    let arguments = [
-        "--export-type=png".into(),
-        target,
-        document.as_os_str().to_owned(),
-    ];
-    #[cfg(unix)]
-    let (program, args) = {
-        let mut args: Vec<OsString> = vec![
-            "-c".into(),
-            CAPTURE_BOOTSTRAP.into(),
-            paths.inkscape.as_os_str().to_owned(),
-        ];
-        args.extend(limit_arguments(cpu_seconds, memory_bytes));
-        args.extend(arguments);
-        (paths.python.clone(), args)
+    let values = Values {
+        document: Some(document),
+        work_dir: Some(work_dir),
+        output: Some(capture),
+        cpu_seconds,
+        memory_bytes,
+        ..Values::default()
     };
-    #[cfg(windows)]
-    let (program, args) = {
-        let _ = (cpu_seconds, memory_bytes);
-        (paths.inkscape.clone(), arguments.to_vec())
-    };
-    ProcessSpec {
-        program,
-        args,
-        current_dir: work_dir.to_path_buf(),
+    spec_of(
+        required(preview_of(inkscape_spec())),
+        &paths.named(),
         env,
-    }
+        &values,
+    )
 }
 
 /// Les secondes de processeur d'une capture : son délai, sur chaque processeur à la fois, pour
@@ -531,17 +472,6 @@ pub fn capture_command(
 pub fn capture_cpu_seconds() -> u32 {
     let processors = thread::available_parallelism().map_or(1, usize::from);
     u32::try_from(CAPTURE_TIMEOUT.as_secs().saturating_mul(processors as u64)).unwrap_or(u32::MAX)
-}
-
-/// `inkscape --version`, depuis le répertoire racine.
-#[must_use]
-pub fn version_command(paths: &InkscapePaths, env: Vec<(OsString, OsString)>) -> ProcessSpec {
-    ProcessSpec {
-        program: paths.inkscape.clone(),
-        args: vec!["--version".into()],
-        current_dir: PathBuf::from("/"),
-        env,
-    }
 }
 
 /// Lit un tube jusqu'au bout, en gardant au plus `limit` octets et un de plus : le reste est lu et
@@ -808,19 +738,21 @@ pub fn script_reply(finished: &Finished) -> ExecReply {
     }
 }
 
-/// La version qu'`inkscape --version` a affichée, par exemple `1.2.2`.
-fn parse_version(output: &str) -> Option<String> {
+/// La version que la commande de version a affichée : le mot qui suit `prefix` en tête de ligne.
+fn parse_version(output: &str, prefix: &str) -> Option<String> {
     output.lines().find_map(|line| {
         let mut words = line.split_whitespace();
-        (words.next() == Some("Inkscape"))
+        (words.next() == Some(prefix))
             .then(|| words.next().map(str::to_owned))
             .flatten()
     })
 }
 
-/// Le module Inkscape : aucun processus persistant, un processus par requête.
+/// Le module d'un moteur en processus : aucun processus persistant, un processus par requête.
 pub struct InkscapeModule {
-    paths: InkscapePaths,
+    name: &'static str,
+    cli: &'static CliSpec,
+    paths: ProgramPaths,
     limits: Limits,
     memory_bytes: u64,
     inherited: Vec<(OsString, OsString)>,
@@ -831,8 +763,8 @@ pub struct InkscapeModule {
 }
 
 impl InkscapeModule {
-    /// `inherited` contient les valeurs du Hub pour [`INHERITED_VARIABLES`] ; tout le reste y est
-    /// ignoré. `files` effectue les opérations sur les fichiers.
+    /// Le module d'Inkscape. `inherited` contient les valeurs du Hub pour [`INHERITED_VARIABLES`] ;
+    /// tout le reste y est ignoré. `files` effectue les opérations sur les fichiers.
     #[must_use]
     pub fn new(
         paths: InkscapePaths,
@@ -840,7 +772,29 @@ impl InkscapeModule {
         inherited: Vec<(OsString, OsString)>,
         files: Arc<dyn WorkFiles>,
     ) -> Self {
+        InkscapeModule::from_engine(
+            "inkscape",
+            inkscape_spec(),
+            paths.named(),
+            limits,
+            inherited,
+            files,
+        )
+    }
+
+    /// Le module du moteur `name` décrit par `cli`, avec les chemins `paths`.
+    #[must_use]
+    pub fn from_engine(
+        name: &'static str,
+        cli: &'static CliSpec,
+        paths: ProgramPaths,
+        limits: Limits,
+        inherited: Vec<(OsString, OsString)>,
+        files: Arc<dyn WorkFiles>,
+    ) -> Self {
         InkscapeModule {
+            name,
+            cli,
             paths,
             limits,
             memory_bytes: DEFAULT_MEMORY_BYTES,
@@ -866,48 +820,64 @@ impl InkscapeModule {
         self
     }
 
-    fn environment(&self, document: Option<(&Path, &Path)>) -> Vec<(OsString, OsString)> {
-        let mut env = process_environment(&self.inherited, &self.paths.extensions, document);
-        if let (Some(dir), Some(_)) = (&self.exchange_dir, document) {
+    /// Le processus d'une commande qui touche le répertoire de travail.
+    fn process(&self, command: &CommandSpec, values: &Values<'_>) -> ProcessSpec {
+        let mut env = environment_of(
+            self.cli,
+            &self.paths,
+            &self.inherited,
+            values.document,
+            values.work_dir,
+        );
+        if let Some(dir) = &self.exchange_dir {
             env.push(("LMM_SHARED_DIR".into(), dir.as_os_str().to_owned()));
         }
-        env
+        spec_of(command, &self.paths, env, values)
+    }
+
+    fn values<'a>(&self, work_dir: &'a Path, document: Option<&'a Path>) -> Values<'a> {
+        Values {
+            document,
+            work_dir: Some(work_dir),
+            cpu_seconds: self.limits.default_timeout_s,
+            memory_bytes: self.memory_bytes,
+            ..Values::default()
+        }
     }
 
     fn version(&self) -> Option<String> {
-        let spec = version_command(&self.paths, self.environment(None));
+        let version = &self.cli.version;
+        let env = environment_of(self.cli, &self.paths, &self.inherited, None, None);
+        let spec = spec_of(&version.command, &self.paths, env, &Values::default());
         let finished = run(&spec, VERSION_TIMEOUT, self.limits.max_output_bytes).ok()?;
         if !finished.status.success() {
             return None;
         }
-        parse_version(&String::from_utf8_lossy(&finished.stdout))
-            .or_else(|| parse_version(&String::from_utf8_lossy(&finished.stderr)))
+        parse_version(&String::from_utf8_lossy(&finished.stdout), &version.prefix)
+            .or_else(|| parse_version(&String::from_utf8_lossy(&finished.stderr), &version.prefix))
     }
 
-    fn document(&self, work_dir: &Path) -> Result<PathBuf, ModuleError> {
-        let document = work_dir.join(DOCUMENT_NAME);
+    /// Le document de travail, créé s'il n'existe pas ; `None` pour un moteur qui n'en garde pas.
+    fn document(&self, work_dir: &Path) -> Result<Option<PathBuf>, ModuleError> {
+        let Some(described) = &self.cli.document else {
+            return Ok(None);
+        };
+        let document = work_dir.join(&described.name);
         self.files
-            .ensure_document(&document, EMPTY_DOCUMENT.as_bytes())
+            .ensure_document(&document, described.initial.as_bytes())
             .map_err(|why| {
                 ModuleError::Unavailable(format!("the working document cannot be used: {why}"))
             })?;
-        Ok(document)
+        Ok(Some(document))
     }
 
     fn read_state(
         &self,
-        work_dir: &Path,
+        command: &CommandSpec,
+        values: &Values<'_>,
         warnings: &mut Vec<String>,
-    ) -> Result<(PathBuf, Value), ModuleError> {
-        let document = self.document(work_dir)?;
-        let spec = state_command(
-            &self.paths,
-            self.environment(Some((&document, work_dir))),
-            work_dir,
-            &document,
-            self.limits.default_timeout_s,
-            self.memory_bytes,
-        );
+    ) -> Result<Value, ModuleError> {
+        let spec = self.process(command, values);
         let timeout = Duration::from_secs(u64::from(self.limits.default_timeout_s));
         let finished = run(&spec, timeout, self.limits.max_output_bytes).map_err(run_error)?;
         let (_, error) = split_error(&String::from_utf8_lossy(&finished.stderr));
@@ -937,30 +907,28 @@ impl InkscapeModule {
                 json!({})
             }
         };
-        Ok((document, state))
+        Ok(state)
     }
 
     fn capture(
         &self,
-        work_dir: &Path,
-        document: &Path,
+        command: &CommandSpec,
+        values: &Values<'_>,
         capture: &Path,
         warnings: &mut Vec<String>,
     ) -> Option<PathBuf> {
-        let spec = capture_command(
-            &self.paths,
-            self.environment(Some((document, work_dir))),
-            work_dir,
-            document,
-            capture,
-            capture_cpu_seconds(),
-            self.memory_bytes,
-        );
+        let values = Values {
+            output: Some(capture),
+            cpu_seconds: capture_cpu_seconds(),
+            ..*values
+        };
+        let spec = self.process(command, &values);
         match run(&spec, CAPTURE_TIMEOUT, self.limits.max_output_bytes) {
             Ok(finished) if finished.status.success() => Some(capture.to_path_buf()),
             Ok(finished) => {
                 warnings.push(format!(
-                    "no capture: inkscape failed, {}",
+                    "no capture: {} failed, {}",
+                    self.name,
                     describe_status(finished.status)
                 ));
                 None
@@ -984,15 +952,16 @@ fn document_exists(path: &Path) -> bool {
 
 /// Retire les scripts qu'un Hub arrêté en plein appel a laissés dans ce répertoire : il appartient
 /// à un seul Hub, qui n'exécute qu'un script à la fois.
-fn remove_leftover_scripts(work_dir: &Path) {
+fn remove_leftover_scripts(work_dir: &Path, script_name: &str) {
     let Ok(entries) = std::fs::read_dir(work_dir) else {
         return;
     };
+    let suffix = format!("-{script_name}");
     for entry in entries.flatten() {
         let name = entry.file_name();
-        let left = name.to_str().is_some_and(|name| {
-            name.starts_with(SCRIPT_PREFIX) && name.ends_with(&format!("-{SCRIPT_NAME}"))
-        });
+        let left = name
+            .to_str()
+            .is_some_and(|name| name.starts_with(SCRIPT_PREFIX) && name.ends_with(&suffix));
         if left {
             let _ = std::fs::remove_file(entry.path());
         }
@@ -1008,7 +977,8 @@ fn run_error(error: RunError) -> ModuleError {
 
 impl Module for InkscapeModule {
     fn health(&self) -> Health {
-        if !self.paths.python.is_file() {
+        let interpreter = self.paths.get(&self.cli.run.program);
+        if !interpreter.is_some_and(|program| program.is_file()) {
             return Health::default();
         }
         match self.version() {
@@ -1033,25 +1003,24 @@ impl Module for InkscapeModule {
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
         };
         let document = self.document(work_dir)?;
-        remove_leftover_scripts(work_dir);
+        remove_leftover_scripts(work_dir, &self.cli.script_name);
         let script_file = work_dir.join(format!(
-            "{SCRIPT_PREFIX}{}-{}-{SCRIPT_NAME}",
+            "{SCRIPT_PREFIX}{}-{}-{}",
             std::process::id(),
-            self.calls.fetch_add(1, Ordering::Relaxed)
+            self.calls.fetch_add(1, Ordering::Relaxed),
+            self.cli.script_name
         ));
         self.files
             .write_script(&script_file, script.as_bytes())
             .map_err(|why| {
                 ModuleError::Unavailable(format!("the script cannot be written: {why}"))
             })?;
-        let spec = script_command(
-            &self.paths,
-            self.environment(Some((&document, work_dir))),
-            work_dir,
-            &script_file,
-            timeout_s,
-            self.memory_bytes,
-        );
+        let values = Values {
+            script: Some(&script_file),
+            cpu_seconds: timeout_s,
+            ..self.values(work_dir, document.as_deref())
+        };
+        let spec = self.process(&self.cli.run, &values);
         let outcome = run(
             &spec,
             Duration::from_secs(u64::from(timeout_s)),
@@ -1071,33 +1040,34 @@ impl Module for InkscapeModule {
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
         };
         let app_version = self.version();
-        // Regarder n'est pas créer : le document est fait par le premier script, et un document absent
-        // est signalé comme tel plutôt qu'inventé.
-        if !document_exists(&work_dir.join(DOCUMENT_NAME)) {
-            return Ok(StateReply {
-                state: json!({}),
-                screenshot: None,
-                warnings: vec![
-                    "no document yet: the working document is created by the first script"
-                        .to_owned(),
-                ],
-                app_version,
-                bridge_version: None,
-            });
-        }
-        let mut warnings = Vec::new();
-        let (document, state) = self.read_state(work_dir, &mut warnings)?;
-        let screenshot = self.capture(work_dir, &document, capture_path, &mut warnings);
-        Ok(StateReply {
+        let reply = |state: Value, screenshot: Option<PathBuf>, warnings: Vec<String>| StateReply {
             state,
             screenshot,
             warnings,
             app_version,
             bridge_version: None,
-        })
+        };
+        // Regarder n'est pas créer : le document est fait par le premier script, et un document absent
+        // est signalé comme tel plutôt qu'inventé.
+        if let Some(described) = &self.cli.document
+            && !document_exists(&work_dir.join(&described.name))
+        {
+            let warning = "no document yet: the working document is created by the first script";
+            return Ok(reply(json!({}), None, vec![warning.to_owned()]));
+        }
+        let document = self.document(work_dir)?;
+        let values = self.values(work_dir, document.as_deref());
+        let mut warnings = Vec::new();
+        let state = match &self.cli.state {
+            Some(command) => self.read_state(command, &values, &mut warnings)?,
+            None => json!({}),
+        };
+        let screenshot = preview_of(self.cli)
+            .and_then(|command| self.capture(command, &values, capture_path, &mut warnings));
+        Ok(reply(state, screenshot, warnings))
     }
 
-    /// Aucun processus ne survit à une requête : il n'y a rien à libérer, et un Inkscape que
-    /// l'opérateur a ouvert n'est jamais touché.
+    /// Aucun processus ne survit à une requête : il n'y a rien à libérer, et une application que
+    /// l'opérateur a ouverte n'est jamais touchée.
     fn close(&self) {}
 }
