@@ -25,6 +25,8 @@ use rustix::process::{
 };
 use serde_json::{Map, Value, json};
 
+#[cfg(windows)]
+use crate::config;
 use crate::config::Limits;
 use crate::modules::{ExecReply, Health, Module, ModuleError, StateReply};
 #[cfg(windows)]
@@ -303,8 +305,9 @@ impl Default for InkscapePaths {
 #[cfg(windows)]
 fn windows_install_dir() -> PathBuf {
     let under = |variable: &str, tail: &str| {
-        std::env::var_os(variable)
-            .map(PathBuf::from)
+        config::environment_values(&[variable])
+            .pop()
+            .map(|(_, value)| PathBuf::from(value))
             .filter(|base| base.is_absolute())
             .map(|base| base.join(tail))
     };

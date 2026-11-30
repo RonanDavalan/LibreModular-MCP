@@ -857,6 +857,35 @@ fn counter_proof_a_module_importing_security_is_detected() {
     assert!(!problems.is_empty());
 }
 
+// --- seul config.rs lit l'environnement ----------------------------------------------
+
+fn environment_reads(files: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (name, source) in files.iter().filter(|(name, _)| name != "config.rs") {
+        for (index, line) in code_lines(source).into_iter().enumerate() {
+            if line.contains("env::var") {
+                problems.push(format!("{name}:{}: reads the environment", index + 1));
+            }
+        }
+    }
+    problems
+}
+
+#[test]
+fn only_config_rs_reads_the_environment() {
+    let problems = environment_reads(&source_files());
+    assert!(problems.is_empty(), "{problems:?}");
+}
+
+#[test]
+fn counter_proof_a_module_reading_the_environment_is_detected() {
+    let problems = environment_reads(&[(
+        "modules/inkscape.rs".to_owned(),
+        "let base = std::env::var_os(\"ProgramFiles\");".to_owned(),
+    )]);
+    assert!(!problems.is_empty());
+}
+
 // --- seul le protocole sur la sortie standard ---------------------------------------
 
 fn stdout_writes(files: &[(String, String)]) -> Vec<String> {
