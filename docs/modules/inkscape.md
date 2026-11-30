@@ -92,6 +92,9 @@ next script can use; one that writes a file readable by others makes the Hub ref
 | `RLIMIT_CORE` | 0: no core dump |
 | Output | `max_output_bytes` per stream; the rest is read and dropped, so the process never blocks on a full pipe |
 
+The capture that `get_state` takes renders the document under the same address-space, open-file and core-dump
+limits, and stops after 30 seconds.
+
 After a process ends, anything still running in its group is killed as well, and the Hub answers once the group has gone (two seconds at most). A process
 that leaves its group on purpose (with `setsid`, for example) is not followed. One script
 runs at a time: a second request meanwhile answers `busy`.

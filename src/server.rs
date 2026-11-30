@@ -342,7 +342,7 @@ fn execute_steps(
     } else {
         GuardOutcome::Passed
     };
-    if let Err(error) = context.audit.probe() {
+    if let Err(error) = context.audit.reserve(script.len()) {
         return (refuse(error.to_string()), Some(guard));
     }
     let Some(module) = registry.get(target) else {

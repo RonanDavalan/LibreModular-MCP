@@ -75,6 +75,22 @@ def check_python39(text, name):
     return []
 
 
+# Ce par quoi une application charge d'elle-même un fichier posé dans ses répertoires : un greffon
+# de GIMP, une extension de Blender ou de Krita, un composant de LibreOffice.
+AUTOSTART_HOOKS = (
+    "def register(",
+    "bl_info",
+    "Gimp.PlugIn",
+    "krita.Extension",
+    "addExtension(",
+    "g_ImplementationHelper",
+)
+
+
+def check_no_autostart_hook(text, name):
+    return ["%s declares %s" % (name, hook) for hook in AUTOSTART_HOOKS if hook in text]
+
+
 def check_no_secret(text, name):
     problems = []
     if HEX_SECRET.search(text):
@@ -147,6 +163,15 @@ class GeneratedFileTests(unittest.TestCase):
                 path.name,
             )
             self.assertEqual(check_no_secret(text, path.name), [])
+
+    def test_no_bridge_declares_a_hook_that_starts_it_with_the_application(self):
+        for path in generated_files(ROOT):
+            self.assertEqual(check_no_autostart_hook(path.read_text(encoding="utf-8"), path.name), [])
+
+    def test_counter_proof_a_bridge_made_into_a_plugin_is_detected(self):
+        text = (GENERATED / "blender_bridge.py").read_text(encoding="utf-8")
+        for hook in AUTOSTART_HOOKS:
+            self.assertNotEqual(check_no_autostart_hook(text + "\n" + hook + "\n", "x"), [], hook)
 
     def test_counter_proof_a_token_written_in_a_bridge_is_detected(self):
         text = (GENERATED / "gimp_bridge.py").read_text(encoding="utf-8")

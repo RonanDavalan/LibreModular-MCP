@@ -650,6 +650,33 @@ pub fn read_system_file(path: &Path, max_bytes: u64) -> Result<Vec<u8>, Security
     Ok(data)
 }
 
+/// Réserve sur le disque `bytes` octets au-delà de la fin de `file`, sans changer sa taille. Sur un
+/// disque plein un fichier s'ouvre encore et n'accepte plus rien : seule la réservation le dit
+/// avant qu'on agisse. Un système de fichiers qui ne sait pas réserver n'est pas refusé.
+///
+/// # Erreurs
+/// La place ne peut pas être réservée.
+#[cfg(target_os = "linux")]
+pub fn reserve_space(file: &File, path: &Path, bytes: u64) -> Result<(), SecurityError> {
+    let end = file
+        .metadata()
+        .map_err(|e| io_error("inspect", path, e))?
+        .len();
+    match rustix::fs::fallocate(file, rustix::fs::FallocateFlags::KEEP_SIZE, end, bytes) {
+        Ok(()) | Err(Errno::OPNOTSUPP | Errno::NOSYS) => Ok(()),
+        Err(errno) => Err(io_error("reserve room in", path, io::Error::from(errno))),
+    }
+}
+
+/// Ailleurs que sous Linux aucune réservation n'est faite.
+///
+/// # Erreurs
+/// Aucune.
+#[cfg(not(target_os = "linux"))]
+pub fn reserve_space(_file: &File, _path: &Path, _bytes: u64) -> Result<(), SecurityError> {
+    Ok(())
+}
+
 /// Crée le répertoire en mode 700, ou vérifie qu'un répertoire existant est privé.
 ///
 /// # Erreurs

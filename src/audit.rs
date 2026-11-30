@@ -19,6 +19,7 @@ use crate::config::Limits;
 use crate::output::{OutputError, finalize, to_text};
 use crate::security::{
     Category, ControlAccess, SecurityError, Token, ensure_private_dir, open_control_file,
+    reserve_space,
 };
 
 /// Les clés fixes d'une ligne du journal, dans l'ordre où elles sont écrites.
@@ -35,6 +36,10 @@ pub const ENTRY_KEYS: [&str; 9] = [
 ];
 pub const DEFAULT_MAX_BYTES: u64 = 10 * 1024 * 1024;
 pub const DEFAULT_GENERATIONS: usize = 5;
+/// La place qu'une ligne sans texte de script ne dépasse jamais.
+const LINE_RESERVE: usize = 4096;
+/// Les octets qu'un octet de script peut devenir une fois échappé en JSON.
+const JSON_ESCAPE_GROWTH: usize = 6;
 
 /// Le journal ne peut pas être écrit ; l'appelant doit refuser d'exécuter.
 #[derive(Debug)]
@@ -272,6 +277,26 @@ impl AuditLog {
         open_control_file(&self.path, ControlAccess::AppendOrCreate)
             .map(drop)
             .map_err(|error| AuditUnavailable::new(&error))
+    }
+
+    /// Comme [`AuditLog::probe`], et réserve la place de la ligne de l'appel qui va partir : sur un
+    /// disque plein le journal s'ouvre encore, et le script tournerait sans trace.
+    ///
+    /// # Erreurs
+    /// [`AuditUnavailable`] quand le journal ne peut pas recevoir la ligne.
+    pub fn reserve(&self, script_bytes: usize) -> Result<(), AuditUnavailable> {
+        self.probe()?;
+        let text = if self.audit_script_text {
+            script_bytes
+                .min(self.limits.max_output_bytes)
+                .saturating_mul(JSON_ESCAPE_GROWTH)
+        } else {
+            0
+        };
+        let file = open_control_file(&self.path, ControlAccess::AppendOrCreate)
+            .map_err(|error| AuditUnavailable::new(&error))?;
+        let room = u64::try_from(LINE_RESERVE.saturating_add(text)).unwrap_or(u64::MAX);
+        reserve_space(&file, &self.path, room).map_err(|error| AuditUnavailable::new(&error))
     }
 
     /// Ajoute une ligne. `script_text` n'est écrit que si la configuration l'active.

@@ -10,12 +10,14 @@ use std::fmt;
 use serde_json::{Map, Value};
 
 use crate::config::Limits;
-use crate::security::{SecurityError, Token, bounded};
+use crate::security::{SecurityError, TRUNCATION_MARKER, Token, bounded};
 
 /// Ce qui remplace chaque occurrence du jeton.
 pub const REDACTION: &str = "[redacted]";
 const MAX_DEPTH: usize = 64;
 const TOO_DEEP: &str = "[nested too deep]";
+/// Les clés dont la valeur est libre : ce qu'un script rend et ce qu'une application décrit.
+const FREE_VALUES: [&str; 2] = ["result", "state"];
 
 /// Une charge utile qui ne peut pas devenir une réponse sûre.
 #[derive(Debug)]
@@ -108,7 +110,9 @@ impl Scrubber<'_> {
 
 /// Rend une copie de `payload` sûre en JSON : jeton retiré, chaînes bornées.
 ///
-/// Chaque chaîne est bornée à `max_output_bytes`. Quand quelque chose a été coupé, la
+/// Chaque chaîne est bornée à `max_output_bytes`. Une liste ou un objet sous `result` ou
+/// `state` dont le JSON dépasse cette borne est remplacé en entier par le marqueur : de
+/// nombreuses petites chaînes ne la contournent pas. Quand quelque chose a été coupé, la
 /// clé `truncated` vaut vrai. Les structures imbriquées plus profondément qu'une
 /// profondeur fixe sont remplacées par un marqueur, pour qu'une charge hostile ne
 /// puisse pas épuiser la pile.
@@ -125,6 +129,17 @@ pub fn finalize(payload: &Value, token: &Token, limits: &Limits) -> Result<Value
         truncated: false,
     };
     let mut result = scrubber.walk(payload, 0)?;
+    if let Value::Object(entries) = &mut result {
+        for key in FREE_VALUES {
+            if let Some(value) = entries.get_mut(key)
+                && matches!(value, Value::Array(_) | Value::Object(_))
+                && to_text(value)?.len() > limits.max_output_bytes
+            {
+                *value = Value::String(TRUNCATION_MARKER.to_owned());
+                scrubber.truncated = true;
+            }
+        }
+    }
     if scrubber.truncated
         && let Value::Object(entries) = &mut result
     {

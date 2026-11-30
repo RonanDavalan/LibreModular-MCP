@@ -41,6 +41,9 @@ script receives (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, ...) 
 | `busy` | The application is still running an earlier script. Do not send another one; ask the operator or wait. |
 | `unavailable` | The application cannot be reached; `reason` says why. Tell the operator. |
 
+A list or an object in `result` or `state` larger than `max_output_bytes` comes back as the text
+`"[truncated]"`, with `truncated` set to `true`: return less, or write it to a file under `LMM_WORK_DIR`.
+
 When a script fails, correct only what failed: do not rewrite what worked. A script that raised
 may have changed the document before it raised; call `get_state` before you retry.
 

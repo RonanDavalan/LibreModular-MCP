@@ -409,7 +409,7 @@ pub fn run_serve(paths: &Paths, err: &mut dyn Write) -> u8 {
 }
 
 /// Point d'entrée du binaire `libremodular-mcp`.
-#[must_use]
+#[must_use = "the exit code of the program"]
 pub fn main_entry() -> ExitCode {
     ExitCode::from(run_with(
         std::env::args_os(),
@@ -420,7 +420,7 @@ pub fn main_entry() -> ExitCode {
 }
 
 /// Point d'entrée du binaire `libremodular-launch`.
-#[must_use]
+#[must_use = "the exit code of the program"]
 pub fn launch_entry() -> ExitCode {
     ExitCode::from(crate::launch::run_in_process(
         std::env::args_os(),

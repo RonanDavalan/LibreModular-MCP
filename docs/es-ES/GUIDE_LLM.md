@@ -36,6 +36,9 @@ El lenguaje es Python en todas las aplicaciones. Escriba todo el trabajo en un s
 | `busy` | La aplicación aún está ejecutando un script anterior. No envíe otro; pregunte al operador o espere. |
 | `unavailable` | No se puede contactar con la aplicación; `reason` dice por qué. Avise al operador. |
 
+Una lista o un objeto, en `result` o `state`, mayor que `max_output_bytes` vuelve como el texto
+`"[truncated]"`, y `truncated` vale `true`: devuelva menos o escriba el valor en un archivo bajo `LMM_WORK_DIR`.
+
 Cuando un script falla, corrija solo lo que falló: no reescriba lo que funcionó. Un script que lanzó una excepción puede haber cambiado el documento antes de lanzarla; llame a `get_state` antes de reintentarlo.
 
 ## 5. Vuelva a llamar a `get_state` antes de reutilizar un identificador

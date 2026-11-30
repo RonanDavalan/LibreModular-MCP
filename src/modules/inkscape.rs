@@ -252,6 +252,32 @@ state = {
 print(json.dumps(state))
 "#;
 
+/// Pose les mêmes limites que pour un script, puis remplace le processus par Inkscape : le
+/// document rendu vient d'un script, son rendu ne doit pas épuiser la machine.
+/// Arguments : programme, secondes de processeur, octets d'espace d'adressage, fichiers ouverts,
+/// puis les arguments du programme.
+#[cfg(unix)]
+pub const CAPTURE_BOOTSTRAP: &str = r#"import sys
+sys.path[:] = [entry for entry in sys.path if entry not in ("", ".")]
+import os
+import resource
+
+
+def cap(limit, value):
+    soft, hard = resource.getrlimit(limit)
+    if hard != resource.RLIM_INFINITY:
+        value = min(value, hard)
+    resource.setrlimit(limit, (value, value))
+
+
+program = sys.argv[1]
+cap(resource.RLIMIT_CORE, 0)
+cap(resource.RLIMIT_CPU, int(sys.argv[2]))
+cap(resource.RLIMIT_AS, int(sys.argv[3]))
+cap(resource.RLIMIT_NOFILE, int(sys.argv[4]))
+os.execv(program, [program] + sys.argv[5:])
+"#;
+
 /// Où le module trouve les programmes qu'il démarre. Fixé à la construction : ni un script ni la
 /// configuration ne peuvent les changer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -449,7 +475,8 @@ pub fn state_command(
     }
 }
 
-/// `inkscape --export-type=png --export-filename=<capture> <document>`.
+/// `inkscape --export-type=png --export-filename=<capture> <document>`, sous les limites d'un
+/// script : sous Unix par [`CAPTURE_BOOTSTRAP`], sous Windows par l'objet de tâche de [`run`].
 #[must_use]
 pub fn capture_command(
     paths: &InkscapePaths,
@@ -457,19 +484,46 @@ pub fn capture_command(
     work_dir: &Path,
     document: &Path,
     capture: &Path,
+    cpu_seconds: u32,
+    memory_bytes: u64,
 ) -> ProcessSpec {
     let mut target = OsString::from("--export-filename=");
     target.push(capture.as_os_str());
+    let arguments = [
+        "--export-type=png".into(),
+        target,
+        document.as_os_str().to_owned(),
+    ];
+    #[cfg(unix)]
+    let (program, args) = {
+        let mut args: Vec<OsString> = vec![
+            "-c".into(),
+            CAPTURE_BOOTSTRAP.into(),
+            paths.inkscape.as_os_str().to_owned(),
+        ];
+        args.extend(limit_arguments(cpu_seconds, memory_bytes));
+        args.extend(arguments);
+        (paths.python.clone(), args)
+    };
+    #[cfg(windows)]
+    let (program, args) = {
+        let _ = (cpu_seconds, memory_bytes);
+        (paths.inkscape.clone(), arguments.to_vec())
+    };
     ProcessSpec {
-        program: paths.inkscape.clone(),
-        args: vec![
-            "--export-type=png".into(),
-            target,
-            document.as_os_str().to_owned(),
-        ],
+        program,
+        args,
         current_dir: work_dir.to_path_buf(),
         env,
     }
+}
+
+/// Les secondes de processeur d'une capture : son délai, sur chaque processeur à la fois, pour
+/// qu'un rendu à plusieurs fils ne soit pas coupé avant le délai.
+#[must_use]
+pub fn capture_cpu_seconds() -> u32 {
+    let processors = thread::available_parallelism().map_or(1, usize::from);
+    u32::try_from(CAPTURE_TIMEOUT.as_secs().saturating_mul(processors as u64)).unwrap_or(u32::MAX)
 }
 
 /// `inkscape --version`, depuis le répertoire racine.
@@ -877,6 +931,8 @@ impl InkscapeModule {
             work_dir,
             document,
             capture,
+            capture_cpu_seconds(),
+            self.memory_bytes,
         );
         match run(&spec, CAPTURE_TIMEOUT, self.limits.max_output_bytes) {
             Ok(finished) if finished.status.success() => Some(capture.to_path_buf()),

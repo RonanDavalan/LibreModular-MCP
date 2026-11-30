@@ -41,6 +41,9 @@ application, `docs/modules/<application>.md`, liste les noms que votre script re
 | `busy` | L'application exécute encore un script précédent. N'en envoyez pas un autre ; demandez à l'opérateur ou attendez. |
 | `unavailable` | L'application est injoignable ; `reason` en donne la raison. Dites-le à l'opérateur. |
 
+Une liste ou un objet, dans `result` ou `state`, plus grand que `max_output_bytes` revient sous la forme du texte
+`"[truncated]"`, et `truncated` vaut `true` : renvoyez moins, ou écrivez la valeur dans un fichier sous `LMM_WORK_DIR`.
+
 Quand un script échoue, ne corrigez que ce qui a échoué : ne réécrivez pas ce qui a fonctionné. Un script qui a levé
 une exception a pu modifier le document avant de la lever ; appelez `get_state` avant de réessayer.
 

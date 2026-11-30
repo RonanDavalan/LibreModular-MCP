@@ -251,10 +251,22 @@ fn status_refused_for_an_unknown_target() {
     let bridge = ok_bridge();
     let hub = hub_for(base.path(), &bridge, "");
     let mut session = Session::start(hub.server.clone());
-    for target in ["photoshop", "GIMP", "gimp ", ""] {
+    let endless = "g".repeat(10_000);
+    for target in [
+        "photoshop",
+        "GIMP",
+        "gimp ",
+        "",
+        "../x",
+        "gimp; rm",
+        &endless,
+    ] {
         let answer = session.execute(target, "x = 1");
         assert_eq!(answer["status"], "refused", "{target}: {answer}");
         assert!(answer["reason"].as_str().unwrap_or("").contains("gimp"));
+        let state = session.state(target);
+        assert_eq!(state["connected"], false, "{target}: {state}");
+        assert!(state["warnings"].to_string().contains("gimp"));
     }
     assert_eq!(bridge.connections(), 0);
 }
@@ -426,6 +438,66 @@ fn counter_proof_the_journal_check_notices_a_script_that_was_sent() {
     ));
 }
 
+/// Le répertoire que l'enfant de [`a_full_disk_refuses_the_script_before_it_runs`] reçoit.
+#[cfg(target_os = "linux")]
+const FULL_DISK_BASE: &str = "LMM_TEST_FULL_DISK_BASE";
+
+/// Sur un disque plein le journal s'ouvre encore mais ne s'écrit plus : le script doit être refusé
+/// avant d'atteindre l'application. Le test se relance dans un espace de montage à lui, où le
+/// répertoire du journal est un petit système de fichiers en mémoire qu'il remplit.
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "needs unprivileged user and mount namespaces"]
+fn a_full_disk_refuses_the_script_before_it_runs() {
+    if let Some(base) = std::env::var_os(FULL_DISK_BASE) {
+        full_disk_child(Path::new(&base));
+        return;
+    }
+    let base = common::private_tempdir();
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(base.path().join("state"))
+        .expect("state directory");
+    let status = std::process::Command::new("unshare")
+        .args(["--user", "--map-root-user", "--mount", "sh", "-c"])
+        .arg("mount -t tmpfs -o size=64k,mode=700 tmpfs \"$1/state\" && shift && exec \"$@\"")
+        .arg("sh")
+        .arg(base.path())
+        .arg(std::env::current_exe().expect("test binary"))
+        .args([
+            "--exact",
+            "a_full_disk_refuses_the_script_before_it_runs",
+            "--ignored",
+            "--nocapture",
+        ])
+        .env(FULL_DISK_BASE, base.path())
+        .status()
+        .expect("unshare");
+    assert!(status.success(), "the child failed: {status}");
+}
+
+#[cfg(target_os = "linux")]
+fn full_disk_child(base: &Path) {
+    use std::io::Write;
+    let mut filler = fs::File::create(base.join("state").join("filler")).expect("filler");
+    while filler.write_all(&[0_u8; 4096]).is_ok() {}
+    let bridge = ok_bridge();
+    let hub = hub_for(base, &bridge, "");
+    let mut session = Session::start(hub.server.clone());
+    let answer = session.execute("gimp", "x = 1");
+    assert_eq!(answer["status"], "refused", "{answer}");
+    assert!(
+        answer["reason"].as_str().unwrap_or("").contains("journal"),
+        "{answer}"
+    );
+    assert!(bridge.scripts().is_empty(), "the script was sent");
+    drop(filler);
+    fs::remove_file(base.join("state").join("filler")).expect("free the space");
+    let answer = session.execute("gimp", "x = 1");
+    assert_eq!(answer["status"], "ok", "{answer}");
+    assert_eq!(hub.audit_rows().len(), 1);
+}
+
 #[test]
 fn status_unavailable_when_no_bridge_listens() {
     let base = common::private_tempdir();
@@ -557,6 +629,35 @@ fn an_output_over_the_limit_is_truncated_and_marked() {
             .unwrap_or("")
             .ends_with("[truncated]")
     );
+}
+
+/// Une liste de petites chaînes tient sous la borne chaîne par chaîne et la dépasse dans son
+/// ensemble : la valeur entière doit partir.
+#[test]
+fn a_structured_value_over_the_limit_is_replaced_and_marked() {
+    let base = common::private_tempdir();
+    let bridge = FakeBridge::start(
+        FAKE_TOKEN,
+        HelloMode::Normal,
+        handler(|request| {
+            let many = vec!["y".repeat(100); 100];
+            if request["type"] == "state" {
+                Reply::Json(json!({"ok": true, "state": {"layers": many}, "warnings": []}))
+            } else {
+                Reply::Json(json!({"ok": true, "stdout": "kept", "result": many}))
+            }
+        }),
+    );
+    let hub = hub_for(base.path(), &bridge, "[hub]\nmax_output_bytes = 1024\n");
+    let mut session = Session::start(hub.server.clone());
+    let answer = session.execute("gimp", "x = 1");
+    assert_eq!(answer["status"], "ok", "{answer}");
+    assert_eq!(answer["result"], "[truncated]", "{answer}");
+    assert_eq!(answer["truncated"], true);
+    assert_eq!(answer["stdout"], "kept");
+    let state = session.state("gimp");
+    assert_eq!(state["state"], "[truncated]", "{state}");
+    assert_eq!(state["truncated"], true);
 }
 
 #[test]

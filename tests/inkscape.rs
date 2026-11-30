@@ -27,9 +27,9 @@ use common::fake_bridge::TINY_PNG;
 use common::{FAKE_TOKEN, Verdict, must_fail, must_pass};
 use libremodular_mcp::config::Limits;
 use libremodular_mcp::modules::inkscape::{
-    EMPTY_DOCUMENT, Finished, InkscapeModule, InkscapePaths, ProcessSpec, RunError,
-    SCRIPT_BOOTSTRAP, STATE_BOOTSTRAP, WorkFiles, capture_command, process_environment, run,
-    script_command, state_command,
+    CAPTURE_BOOTSTRAP, EMPTY_DOCUMENT, Finished, InkscapeModule, InkscapePaths, ProcessSpec,
+    RunError, SCRIPT_BOOTSTRAP, STATE_BOOTSTRAP, WorkFiles, capture_command, process_environment,
+    run, script_command, state_command,
 };
 use libremodular_mcp::modules::{ExecReply, Health, Module, ModuleError, StateReply};
 use libremodular_mcp::output::finalize;
@@ -85,6 +85,10 @@ fn fake_inkscape(path: &Path) {
          targets = [a[len('--export-filename='):] for a in arguments if a.startswith('--export-filename=')]\n\
          if '--export-type=png' not in arguments or len(targets) != 1:\n\
          \x20   sys.exit(2)\n\
+         import json, os, resource\n\
+         names = ('RLIMIT_AS', 'RLIMIT_CPU', 'RLIMIT_NOFILE', 'RLIMIT_CORE')\n\
+         with open('capture-limits', 'w') as handle:\n\
+         \x20   json.dump({{n: resource.getrlimit(getattr(resource, n))[0] for n in names}}, handle)\n\
          with open(targets[0], 'wb') as handle:\n\
          \x20   handle.write(bytes.fromhex('{hex}'))\n",
         python = python().display()
@@ -542,13 +546,27 @@ fn the_commands_are_argument_lists_without_a_shell() {
     must_pass(check_no_shell(&setup, &spec, &script_file, script));
     let document = setup.work.join("current.svg");
     let capture = setup.captures.join("inkscape-1.png");
-    let capture_spec = capture_command(&setup.paths, Vec::new(), &setup.work, &document, &capture);
-    assert_eq!(capture_spec.program, setup.paths.inkscape);
+    let capture_spec = capture_command(
+        &setup.paths,
+        Vec::new(),
+        &setup.work,
+        &document,
+        &capture,
+        60,
+        MEMORY,
+    );
+    assert_eq!(capture_spec.program, setup.paths.python);
     let mut target = OsString::from("--export-filename=");
     target.push(capture.as_os_str());
     assert_eq!(
         capture_spec.args,
         vec![
+            OsString::from("-c"),
+            OsString::from(CAPTURE_BOOTSTRAP),
+            setup.paths.inkscape.clone().into_os_string(),
+            OsString::from("60"),
+            OsString::from(MEMORY.to_string()),
+            OsString::from("256"),
             OsString::from("--export-type=png"),
             target,
             document.into_os_string()
@@ -614,6 +632,70 @@ fn counter_proof_without_a_tight_memory_limit_the_allocation_succeeds() {
     let setup = setup();
     let generous = module(&setup).with_memory_limit(64 * 1024 * 1024 * 1024);
     must_fail(check_memory_is_bounded(&setup, &generous));
+}
+
+/// Les limites souples qu'un processus a relevées, telles que `resource` les nomme : chacune doit
+/// tenir sous sa borne.
+fn check_limits(seen: &Value, memory: u64, cpu_seconds: u64) -> Verdict {
+    let value = |name: &str| seen[name].as_i64().unwrap_or(-1);
+    let within = |name: &str, bound: u64| {
+        value(name) >= 0 && u64::try_from(value(name)).is_ok_and(|v| v <= bound)
+    };
+    ensure!(within("RLIMIT_AS", memory), "address space: {seen}");
+    ensure!(within("RLIMIT_CPU", cpu_seconds), "processor time: {seen}");
+    ensure!(within("RLIMIT_NOFILE", 256), "open files: {seen}");
+    ensure!(value("RLIMIT_CORE") == 0, "core dumps: {seen}");
+    Ok(())
+}
+
+const PRINT_LIMITS: &str = "import json, os, resource\n\
+names = ('RLIMIT_AS', 'RLIMIT_CPU', 'RLIMIT_NOFILE', 'RLIMIT_CORE')\n\
+path = os.path.join(os.environ['LMM_WORK_DIR'], 'made')\n\
+open(path, 'w').close()\n\
+seen = {n: resource.getrlimit(getattr(resource, n))[0] for n in names}\n\
+seen['mode'] = os.stat(path).st_mode & 0o777\n\
+print('LMM_RESULT: ' + json.dumps(seen))\n";
+
+#[cfg(unix)]
+#[test]
+fn a_script_process_carries_every_limit_and_makes_private_files() {
+    let setup = setup();
+    libremodular_mcp::security::harden_process().expect("harden");
+    let reply = execute(&module(&setup), &setup, PRINT_LIMITS, 30);
+    assert!(reply.ok, "{reply:?}");
+    must_pass(check_limits(&reply.result, MEMORY, 30));
+    assert_eq!(reply.result["mode"], json!(0o600));
+    must_fail(check_limits(&reply.result, MEMORY, 29));
+}
+
+/// Les limites du processus de capture, que le faux `inkscape` laisse dans son répertoire courant.
+fn capture_limits(setup: &Setup, module: &InkscapeModule) -> Value {
+    execute(module, setup, "pass\n", 30);
+    let state = module
+        .state(&setup.captures.join("inkscape-1.png"), &setup.work)
+        .expect("state");
+    assert!(state.screenshot.is_some(), "{:?}", state.warnings);
+    let text = fs::read_to_string(setup.work.join("capture-limits")).expect("limits");
+    serde_json::from_str(&text).expect("JSON")
+}
+
+#[cfg(unix)]
+#[test]
+fn the_capture_process_carries_the_limits_too() {
+    let setup = setup();
+    let seen = capture_limits(&setup, &module(&setup));
+    let processors = std::thread::available_parallelism().map_or(1, usize::from);
+    let cpu = 30 * u64::try_from(processors).expect("processors");
+    must_pass(check_limits(&seen, MEMORY, cpu));
+}
+
+#[cfg(unix)]
+#[test]
+fn counter_proof_a_looser_capture_limit_is_detected() {
+    let setup = setup();
+    let generous = module(&setup).with_memory_limit(64 * 1024 * 1024 * 1024);
+    let seen = capture_limits(&setup, &generous);
+    must_fail(check_limits(&seen, MEMORY, u64::MAX >> 1));
 }
 
 /// Trois Mio sur chaque flux doivent revenir bornés à `max_output_bytes` et un octet, sans que le

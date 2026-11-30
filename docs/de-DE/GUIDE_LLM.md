@@ -41,6 +41,9 @@ gibt das Skript als letzte Zeile `LMM_RESULT: ` gefolgt von JSON aus. Der Leitfa
 | `busy` | Die Anwendung führt noch ein früheres Skript aus. Senden Sie kein weiteres; fragen Sie den Bediener oder warten Sie. |
 | `unavailable` | Die Anwendung ist nicht erreichbar; `reason` nennt den Grund. Sagen Sie es dem Bediener. |
 
+Eine Liste oder ein Objekt in `result` oder `state`, das größer als `max_output_bytes` ist, kommt als der Text
+`"[truncated]"` zurück, und `truncated` ist `true`: Geben Sie weniger zurück oder schreiben Sie den Wert in eine Datei unter `LMM_WORK_DIR`.
+
 Schlägt ein Skript fehl, korrigieren Sie nur, was fehlgeschlagen ist: Schreiben Sie nicht neu, was funktioniert hat.
 Ein Skript, das eine Ausnahme ausgelöst hat, kann das Dokument verändert haben, bevor es scheiterte; rufen Sie
 `get_state` auf, bevor Sie es erneut versuchen.
