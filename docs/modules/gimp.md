@@ -151,6 +151,20 @@ give it a virtual X server.
 To check the connection from the model's side, call `get_state` with the target `hub`:
 GIMP is listed with `connected: true` and the version GIMP reported.
 
+## Updating the bridge
+
+GIMP runs the bridge it loaded when you started it: updating the clone or the package does
+not change a running bridge. `get_state` on `hub` shows `bridge_version`; the bridge
+described here is version `2`. The Hub still drives a bridge of version `1`, but while that
+bridge serves one client another gets `unavailable` instead of `busy`, and its scripts do
+not receive `LMM_SHARED_DIR`. After an update:
+
+1. Quit GIMP, which ends the running bridge.
+2. If you copied `gimp_bridge.py` elsewhere, replace the copy with the new file. A clone holds it in
+   `bridges/generated/`, a package installs it in `/usr/share/libremodular-mcp/bridges/`.
+3. Start GIMP and the bridge again, as in "Starting the bridge".
+4. Call `get_state` on `hub` and check that `bridge_version` is `2`.
+
 ## What a script sees
 
 Each script runs in a fresh namespace that holds:
@@ -160,6 +174,7 @@ Each script runs in a fresh namespace that holds:
 | `Gimp`, `Gio`, `GLib` | The introspection modules, when they can be imported |
 | `images()` | The images open in GIMP, as `Gimp.get_images()` lists them |
 | `LMM_WORK_DIR` | The private directory the Hub prepared for this application's files |
+| `LMM_SHARED_DIR` | The directory shared by the applications of one client, to pass a file from one to another |
 
 - The script is compiled under the name `<libremodular>`: line numbers in a traceback are
   the lines of the script.
@@ -270,6 +285,6 @@ Four calls fail without raising an error:
   overwrite a file through `Gimp.file_save`. The guard is a safety net against accidents,
   not a sandbox.
 - A script runs with the user's rights, inside GIMP's Python.
-- The bridge serves one connection at a time. A connection that arrives while another is
-  served is closed at once, including a reconnection made a few milliseconds after the
-  previous connection closed, before the bridge noticed.
+- The bridge serves one connection at a time. The Hub opens one for each request and closes
+  it with the answer, so several clients can use the same GIMP in turn. While a script runs,
+  another client gets `busy`. The documents of GIMP are the same for every client.

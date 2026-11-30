@@ -19,8 +19,8 @@ UNO-Schnittstelle und nach Messungen an LibreOffice 25.2.3.2 geschrieben; danach
 Was ein Skript tut, wenn kein Dokument geöffnet ist (es läuft, mit `doc` gleich `None`, und kann das erste Dokument
 erstellen), kam nach diesen beiden Läufen hinzu. Es lief nur gegen LibreOffice 24.2.7.2, ohne Oberfläche
 (`cargo test --test libreoffice_real`) und mit einem Fenster auf einem virtuellen X-Display (das Beispiel am Ende dieser
-Seite). Eine Brücke, die vor LibreOffice startet, und die Version, die sie dann meldet, liefen nur gegen 24.2.7.2 und
-ohne Oberfläche: siehe *Grenzen*.
+Seite). Eine Brücke, die vor LibreOffice startet, und die Version, die sie dann meldet, liefen ohne Oberfläche gegen
+25.2.3.2: siehe *Grenzen*.
 
 Nicht Teil dieser Läufe: eine echte Desktop-Sitzung, ein Dokument mit mehreren Tabellenblättern oder Seiten (was seine
 Aufnahme zeigt), Dokumente anderer Art, die neben den drei Familien geöffnet sind, und ein LibreOffice, das länger zum
@@ -29,7 +29,7 @@ nachgebildetes `uno` und laufen gleich, ob LibreOffice installiert ist oder nich
 
 ## Was es tut
 
-Der Hub erreicht LibreOffice im Modus `uno`, über **drei Ziele, die sich eine Brücke und eine Verbindung teilen**:
+Der Hub erreicht LibreOffice im Modus `uno`, über **drei Ziele, die sich eine Brücke teilen**:
 
 | Ziel | Familie | Dokumente, die es bedient |
 |---|---|---|
@@ -221,6 +221,21 @@ die Familie des Ziels nicht die des aktuellen Dokuments ist (siehe *Fehler*).
 Um die Verbindung aus Sicht des Modells zu prüfen, rufen Sie `get_state` mit dem Ziel `hub` auf: Die drei Ziele stehen
 dann mit `connected: true` und der Version in der Liste, die LibreOffice gemeldet hat.
 
+## Die Brücke aktualisieren
+
+Die Brücke ist ein Prozess, der den Code behält, mit dem er gestartet wurde: Den Klon oder das Paket zu aktualisieren
+ändert sie nicht. `get_state` auf `hub` zeigt `bridge_version`; die hier beschriebene Brücke hat die Version `2`. Der Hub
+steuert auch eine Brücke der Version `1`, doch während diese Brücke einen Client bedient, erhält ein anderer `unavailable`
+statt `busy`, und seine Skripte erhalten `LMM_SHARED_DIR` nicht. Nach einer Aktualisierung:
+
+1. Beenden Sie die laufende Brücke: `libremodular-launch libreoffice --stop`, wenn der Starter sie gestartet hat, sonst
+   beenden Sie ihren Prozess.
+2. Haben Sie `uno_bridge.py` an einen anderen Ort kopiert, ersetzen Sie die Kopie durch die neue Datei. Ein Klon hält sie
+   in `bridges/generated/`, ein Paket installiert sie in `/usr/share/libremodular-mcp/bridges/`.
+3. Starten Sie sie erneut wie unter „Starten“. Der Starter lehnt ab, solange ein LibreOffice von Ihnen läuft: Speichern Sie
+   Ihre Arbeit und schließen Sie es zuerst, oder starten Sie die Brücke von Hand.
+4. Rufen Sie `get_state` auf `hub` auf und prüfen Sie, dass `bridge_version` gleich `2` ist.
+
 ## Was ein Skript sieht
 
 Ein Skript läuft in der Brücke, die ein eigener Prozess ist, in einem frischen Namensraum, der Folgendes enthält:
@@ -232,6 +247,7 @@ Ein Skript läuft in der Brücke, die ein eigener Prozess ist, in einem frischen
 | `desktop` | `com.sun.star.frame.Desktop`, die Anwendung |
 | `doc` | Das aktuelle Dokument, aus der Familie des Ziels; `None`, wenn LibreOffice kein aktuelles Dokument hat |
 | `LMM_WORK_DIR` | Das private Verzeichnis, das der Hub für die Dateien dieser Anwendung vorbereitet hat |
+| `LMM_SHARED_DIR` | Das gemeinsame Verzeichnis der Anwendungen eines Clients, um eine Datei von einer an die andere zu geben |
 
 - Das Skript wird unter dem Namen `<libremodular>` kompiliert: Die Zeilennummern in einer Fehlerspur sind die Zeilen
   des Skripts.
@@ -344,14 +360,12 @@ Das darauf folgende `get_state` lieferte unter `state`:
 ## Grenzen
 
 - **Die Version wird erneut gelesen, solange sie `unknown` ist.** Die Brücke liest sie beim Start und macht einen
-  einzigen Versuch, ohne zu warten. Lauscht LibreOffice noch nicht, meldet sie `unknown` und fragt bei jeder neuen
-  Verbindung des Hubs und bei jedem `get_state` erneut, bis sie die Version hat; die Warnung, dass sich die
-  Schnittstelle nicht importieren lässt, erscheint dabei weiterhin. Der Hub übernimmt die Version aus dem `hello` seiner
-  aktuellen Verbindung, deshalb zeigen `get_state` und `get_state("hub")` `unknown` an, bis sich der Hub erneut
-  verbindet, obwohl die Brücke die Version dann schon kennt. In einem Testlauf antwortete LibreOffice 1,3 s nach seinem
+  einzigen Versuch, ohne zu warten. Lauscht LibreOffice noch nicht, meldet sie `unknown` und fragt bei jeder Verbindung
+  des Hubs (eine je Anfrage) und bei jedem `get_state` erneut, bis sie die Version hat; die Warnung, dass sich die
+  Schnittstelle nicht importieren lässt, erscheint so lange. In einem Testlauf antwortete LibreOffice 1,3 s nach seinem
   Start über UNO; beim allerersten Start in einer anderen Umgebung (kalter Cache) hatte es nach 8 s noch nicht
-  geantwortet und nach 14 s schon. Ausprobiert gegen LibreOffice 24.2.7.2: eine Brücke vor LibreOffice gestartet,
-  danach LibreOffice gestartet, dann den Zustand erneut abgefragt und den Hub erneut verbunden
+  geantwortet und nach 14 s schon. Ausprobiert gegen LibreOffice 25.2.3.2: eine Brücke vor LibreOffice gestartet,
+  danach LibreOffice gestartet, dann den Zustand erneut abgefragt
   (`cargo test --test libreoffice_real -- --ignored`).
 - Nur das **aktuelle** Dokument ist erreichbar. Sind mehrere Dokumente einer Familie geöffnet, erhält ein Skript dasjenige,
   das LibreOffice als aktuell meldet; die anderen stehen in `documents` und werden nicht angeboten. Welches Dokument
@@ -363,5 +377,7 @@ Das darauf folgende `get_state` lieferte unter `state`:
 - Die Skriptsperre des Hubs ist eine Heuristik gegen Versehen, keine Sandbox. Sie sieht weder die Speicher-, Export- und
   Schließfunktionen von LibreOffice noch einen Pfad, der als Funktionsparameter übergeben wird, noch irgendetwas, das
   ein Programm tut, indem es selbst mit dem UNO-Port spricht.
-- Die Brücke bedient jeweils eine Verbindung und jeweils ein Skript für alle drei Ziele zusammen.
+- Die Brücke bedient jeweils eine Verbindung und jeweils ein Skript für alle drei Ziele zusammen. Der Hub öffnet für jede
+  Anfrage eine Verbindung und schließt sie mit der Antwort; ein Client, der eintrifft, während ein Skript läuft, erhält
+  `busy`. Die Dokumente von LibreOffice sind für alle Clients dieselben.
 - Die Variante der UNO-Verbindung über eine benannte Pipe wird nicht unterstützt.

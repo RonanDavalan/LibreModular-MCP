@@ -96,6 +96,19 @@ le fichier généré, à chaque fois, depuis le Scripter de Krita.
 Pour vérifier la connexion du côté du modèle, appelez `get_state` avec la cible `hub` : Krita y figure avec
 `connected: true` et la version que Krita a indiquée.
 
+## Mise à jour du pont
+
+Krita exécute le pont qu'il a chargé quand vous l'avez démarré : mettre à jour le clone ou le paquet ne change pas un pont
+en cours. `get_state` sur `hub` montre `bridge_version` ; le pont décrit ici est en version `2`. Le Hub pilote encore un
+pont de version `1`, mais pendant que ce pont sert un client, un autre reçoit `unavailable` au lieu de `busy`, et ses
+scripts ne reçoivent pas `LMM_SHARED_DIR`. Après une mise à jour :
+
+1. Quittez Krita, ce qui arrête le pont en cours.
+2. Si vous avez copié `krita_bridge.py` ailleurs, remplacez la copie par le nouveau fichier. Un clone le tient dans
+   `bridges/generated/`, un paquet l'installe dans `/usr/share/libremodular-mcp/bridges/`.
+3. Démarrez Krita et le pont de nouveau, comme dans « Démarrage du pont ».
+4. Appelez `get_state` sur `hub` et vérifiez que `bridge_version` vaut `2`.
+
 ## Ce que voit un script
 
 Chaque script s'exécute dans un espace de noms neuf qui contient :
@@ -104,6 +117,7 @@ Chaque script s'exécute dans un espace de noms neuf qui contient :
 |---|---|
 | `Krita` | La classe de l'API Python de Krita ; `Krita.instance()` est l'application |
 | `LMM_WORK_DIR` | Le répertoire privé que le Hub a préparé pour les fichiers de cette application |
+| `LMM_SHARED_DIR` | Le répertoire commun aux applications d'un même client, pour passer un fichier de l'une à l'autre |
 
 - Le script est compilé sous le nom `<libremodular>` : les numéros de ligne d'une trace d'erreur sont ceux du script.
 - Tout ce que le script affiche revient dans `stdout` et `stderr`. Pour renvoyer une valeur, affectez à `result` une
@@ -165,7 +179,9 @@ result = {"layers": [node.name() for node in document.topLevelNodes()]}
   écraser un fichier par `Document.saveAs` ou `Document.exportImage`. Le garde-fou est un filet de sécurité contre les
   accidents, pas un bac à sable.
 - Un script s'exécute avec les droits de l'utilisateur, dans le Python de Krita.
-- Le pont ne sert qu'une connexion à la fois.
+- Le pont ne sert qu'une connexion à la fois. Le Hub en ouvre une pour chaque requête et la ferme avec la réponse :
+  plusieurs clients peuvent donc employer le même Krita à tour de rôle. Pendant qu'un script tourne, un autre client reçoit
+  `busy`. Les documents de Krita sont les mêmes pour tous les clients.
 - `Document.exportImage` et `Document.saveAs` ouvrent la boîte d'options du format et attendent une réponse, ce qui
   bloque l'interface de Krita. Pendant un script, le pont allume le mode batch du document pour ces deux appels et le
   remet ensuite comme il était : ils rendent `True` ou `False` (`False` : Krita n'a pas pu écrire le fichier, par

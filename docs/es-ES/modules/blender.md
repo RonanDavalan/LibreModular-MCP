@@ -122,6 +122,19 @@ los scripts en el hilo de red del puente, donde `bpy.ops.render.render` puede bl
 Para comprobar la conexión desde el lado del modelo, llame a `get_state` con el destino `hub`:
 Blender aparece con `connected: true` y la versión que indicó Blender.
 
+## Actualizar el puente
+
+Blender ejecuta el puente que cargó cuando usted lo inició: actualizar el clon o el paquete no cambia un puente en marcha.
+`get_state` sobre `hub` muestra `bridge_version`; el puente descrito aquí es la versión `2`. El Hub sigue manejando un puente
+de versión `1`, pero mientras ese puente atiende a un cliente, otro recibe `unavailable` en lugar de `busy`, y sus scripts no
+reciben `LMM_SHARED_DIR`. Después de una actualización:
+
+1. Cierre Blender, lo que detiene el puente en marcha.
+2. Si copió `blender_bridge.py` a otro lugar, sustituya la copia por el archivo nuevo. Un clon lo tiene en `bridges/generated/`, un
+   paquete lo instala en `/usr/share/libremodular-mcp/bridges/`.
+3. Inicie Blender y el puente de nuevo, como en «Iniciar el puente».
+4. Llame a `get_state` sobre `hub` y compruebe que `bridge_version` es `2`.
+
 ## Lo que ve un script
 
 Cada script se ejecuta en un espacio de nombres nuevo que contiene:
@@ -130,6 +143,7 @@ Cada script se ejecuta en un espacio de nombres nuevo que contiene:
 |---|---|
 | `bpy` | El módulo Python de Blender |
 | `LMM_WORK_DIR` | El directorio privado que el Hub preparó para los archivos de esta aplicación |
+| `LMM_SHARED_DIR` | El directorio común a las aplicaciones de un mismo cliente, para pasar un archivo de una a otra |
 
 - El script se compila con el nombre `<libremodular>`: los números de línea de una traza de error son
   las líneas del script.
@@ -243,7 +257,9 @@ result = {"object": item.name, "objects": len(bpy.context.scene.objects)}
   puede sobrescribir un archivo mediante `bpy.ops.wm.save_as_mainfile`. La compuerta es una red de seguridad
   contra accidentes, no un entorno aislado.
 - Un script se ejecuta con los derechos del usuario, dentro del Python de Blender.
-- El puente atiende una conexión a la vez.
+- El puente atiende una conexión a la vez. El Hub abre una para cada solicitud y la cierra con la respuesta, de modo que
+  varios clientes pueden usar el mismo Blender por turnos. Mientras se ejecuta un script, otro cliente recibe `busy`. Los
+  documentos de Blender son los mismos para todos los clientes.
 - Un script no reemplaza el archivo abierto. Durante un script, el puente rechaza `bpy.ops.wm.open_mainfile`,
   `wm.revert_mainfile`, `wm.read_homefile` y `wm.read_factory_settings`: la llamada lanza `RuntimeError`
   (`bpy.ops.wm.open_mainfile cannot run from a bridge script: it ends Blender. Start Blender on the file instead

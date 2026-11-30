@@ -143,6 +143,19 @@ sans écran, donnez-lui un serveur X virtuel.
 Pour vérifier la connexion du côté du modèle, appelez `get_state` avec la cible `hub` : GIMP y figure avec
 `connected: true` et la version que GIMP a indiquée.
 
+## Mise à jour du pont
+
+GIMP exécute le pont qu'il a chargé quand vous l'avez démarré : mettre à jour le clone ou le paquet ne change pas un pont
+en cours. `get_state` sur `hub` montre `bridge_version` ; le pont décrit ici est en version `2`. Le Hub pilote encore un
+pont de version `1`, mais pendant que ce pont sert un client, un autre reçoit `unavailable` au lieu de `busy`, et ses
+scripts ne reçoivent pas `LMM_SHARED_DIR`. Après une mise à jour :
+
+1. Quittez GIMP, ce qui arrête le pont en cours.
+2. Si vous avez copié `gimp_bridge.py` ailleurs, remplacez la copie par le nouveau fichier. Un clone le tient dans
+   `bridges/generated/`, un paquet l'installe dans `/usr/share/libremodular-mcp/bridges/`.
+3. Démarrez GIMP et le pont de nouveau, comme dans « Démarrage du pont ».
+4. Appelez `get_state` sur `hub` et vérifiez que `bridge_version` vaut `2`.
+
 ## Ce que voit un script
 
 Chaque script s'exécute dans un espace de noms neuf qui contient :
@@ -152,6 +165,7 @@ Chaque script s'exécute dans un espace de noms neuf qui contient :
 | `Gimp`, `Gio`, `GLib` | Les modules d'introspection, quand ils peuvent être importés |
 | `images()` | Les images ouvertes dans GIMP, telles que `Gimp.get_images()` les liste |
 | `LMM_WORK_DIR` | Le répertoire privé que le Hub a préparé pour les fichiers de cette application |
+| `LMM_SHARED_DIR` | Le répertoire commun aux applications d'un même client, pour passer un fichier de l'une à l'autre |
 
 - Le script est compilé sous le nom `<libremodular>` : les numéros de ligne d'une trace d'erreur sont ceux du script.
 - Tout ce que le script affiche revient dans `stdout` et `stderr`. Pour renvoyer une valeur, affectez à `result` une
@@ -249,6 +263,6 @@ Quatre appels échouent sans lever d'erreur :
 - Le garde-fou de script du Hub ne voit pas les fonctions d'enregistrement et d'export propres à GIMP : un script peut
   écraser un fichier par `Gimp.file_save`. Le garde-fou est un filet de sécurité contre les accidents, pas un bac à sable.
 - Un script s'exécute avec les droits de l'utilisateur, dans le Python de GIMP.
-- Le pont ne sert qu'une connexion à la fois. Une connexion qui arrive pendant qu'une autre est servie est fermée aussitôt,
-  y compris une reconnexion faite quelques millisecondes après la fermeture de la connexion précédente, avant que le pont
-  s'en soit aperçu.
+- Le pont ne sert qu'une connexion à la fois. Le Hub en ouvre une pour chaque requête et la ferme avec la réponse :
+  plusieurs clients peuvent donc employer le même GIMP à tour de rôle. Pendant qu'un script tourne, un autre client reçoit
+  `busy`. Les documents de GIMP sont les mêmes pour tous les clients.

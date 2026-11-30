@@ -28,7 +28,7 @@ plusieurs petits. Laissez ce que vous voulez récupérer dans la variable `resul
 sait représenter : nombres, texte, listes, dictionnaires. Ce que le script affiche revient dans `stdout`.
 Inkscape fait exception : le script y affiche `LMM_RESULT: ` suivi d'un JSON, en dernière ligne. Le guide de chaque
 application, `docs/modules/<application>.md`, liste les noms que votre script reçoit (`doc`, `desktop`, `Gimp`, `bpy`,
-`Krita`, `LMM_WORK_DIR`, ...) et donne un exemple.
+`Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) et donne un exemple.
 
 ## 4. Lisez `status` et, en cas d'erreur, la trace d'erreur
 
@@ -38,7 +38,7 @@ application, `docs/modules/<application>.md`, liste les noms que votre script re
 | `error` | Le script ou l'application a levé une exception. `error.traceback` est la trace d'erreur propre à l'application ; ses numéros de ligne sont ceux de votre script. Corrigez la cause. |
 | `refused` | Le Hub n'a pas envoyé le script, et `reason` en donne la raison. Pour le garde-fou de script, il nomme la catégorie (`G-1` suppression de fichier, `G-2` lancement de processus, `G-3` accès réseau, `G-4` écriture hors du répertoire de travail, `G-5` contournement de l'analyse), la construction et la ligne : réécrivez sans elle, et n'essayez pas de la dissimuler au garde-fou, que seul l'opérateur peut lever. Les autres raisons sont un script qui dépasse la limite de taille, une cible absente de la liste, ou un journal d'audit que le Hub ne peut pas écrire. |
 | `timeout` | Le script a duré plus longtemps que le délai accordé. Raccourcissez le travail ou découpez-le. |
-| `busy` | L'application exécute encore un script précédent. N'en envoyez pas un autre ; demandez à l'opérateur ou attendez. |
+| `busy` | L'application exécute encore un script précédent, qui peut être celui d'un autre client. N'en envoyez pas un autre ; demandez à l'opérateur ou attendez. |
 | `unavailable` | L'application est injoignable ; `reason` en donne la raison. Dites-le à l'opérateur. |
 
 Une liste ou un objet, dans `result` ou `state`, plus grand que `max_output_bytes` revient sous la forme du texte
@@ -54,7 +54,8 @@ identifiants lus plus tôt ont pu disparaître ou désigner autre chose. Relisez
 
 ## 6. N'écrivez jamais hors du répertoire de travail annoncé
 
-`LMM_WORK_DIR` est le répertoire privé où votre script peut créer des fichiers. N'écrivez nulle part ailleurs, et ne
+`LMM_WORK_DIR` est le répertoire privé où votre script peut créer des fichiers, et `LMM_SHARED_DIR`, quand votre script
+l'a, celui qui sert à passer un fichier à une autre application. N'écrivez nulle part ailleurs, et ne
 supprimez ni n'écrasez aucun fichier, sauf si l'opérateur vous l'a demandé. Le garde-fou refuse ce qu'il voit (une écriture vers un chemin
 littéral hors de ce répertoire ; la lecture d'un tel chemin n'est que signalée dans `stderr`) ; il ne voit pas tout, et les fonctions d'enregistrement et d'export des applications
 échappent à son contrôle. Un document ouvert appartient à l'opérateur : ne l'enregistrez pas, ne le fermez pas et ne

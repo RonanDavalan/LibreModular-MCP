@@ -147,6 +147,19 @@ Bildschirm geben Sie ihm einen virtuellen X-Server.
 Um die Verbindung aus Sicht des Modells zu prüfen, rufen Sie `get_state` mit dem Ziel `hub` auf: GIMP steht dann mit
 `connected: true` und der Version in der Liste, die GIMP gemeldet hat.
 
+## Die Brücke aktualisieren
+
+GIMP führt die Brücke aus, die beim Start geladen wurde: Den Klon oder das Paket zu aktualisieren ändert eine laufende
+Brücke nicht. `get_state` auf `hub` zeigt `bridge_version`; die hier beschriebene Brücke hat die Version `2`. Der Hub
+steuert auch eine Brücke der Version `1`, doch während diese Brücke einen Client bedient, erhält ein anderer
+`unavailable` statt `busy`, und seine Skripte erhalten `LMM_SHARED_DIR` nicht. Nach einer Aktualisierung:
+
+1. Beenden Sie GIMP; damit endet die laufende Brücke.
+2. Haben Sie `gimp_bridge.py` an einen anderen Ort kopiert, ersetzen Sie die Kopie durch die neue Datei. Ein Klon hält sie in
+   `bridges/generated/`, ein Paket installiert sie in `/usr/share/libremodular-mcp/bridges/`.
+3. Starten Sie GIMP und die Brücke erneut, wie unter „Die Brücke starten“.
+4. Rufen Sie `get_state` auf `hub` auf und prüfen Sie, dass `bridge_version` gleich `2` ist.
+
 ## Was ein Skript sieht
 
 Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
@@ -156,6 +169,7 @@ Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
 | `Gimp`, `Gio`, `GLib` | Die Introspektionsmodule, sofern sie sich importieren lassen |
 | `images()` | Die in GIMP geöffneten Bilder, so wie `Gimp.get_images()` sie aufführt |
 | `LMM_WORK_DIR` | Das private Verzeichnis, das der Hub für die Dateien dieser Anwendung vorbereitet hat |
+| `LMM_SHARED_DIR` | Das gemeinsame Verzeichnis der Anwendungen eines Clients, um eine Datei von einer an die andere zu geben |
 
 - Das Skript wird unter dem Namen `<libremodular>` kompiliert: Die Zeilennummern in einer Fehlerspur sind die Zeilen
   des Skripts.
@@ -260,6 +274,6 @@ Vier Aufrufe schlagen fehl, ohne einen Fehler auszulösen:
 - Die Skriptsperre des Hubs sieht die eigenen Speicher- und Exportfunktionen von GIMP nicht: Ein Skript kann über
   `Gimp.file_save` eine Datei überschreiben. Die Sperre ist ein Sicherheitsnetz gegen Versehen, keine Sandbox.
 - Ein Skript läuft mit den Rechten des Benutzers, im Python von GIMP.
-- Die Brücke bedient jeweils eine Verbindung. Eine Verbindung, die eintrifft, während eine andere bedient wird, wird
-  sofort geschlossen, auch eine erneute Verbindung wenige Millisekunden nach dem Schließen der vorigen, bevor die Brücke
-  es bemerkt hat.
+- Die Brücke bedient jeweils eine Verbindung. Der Hub öffnet für jede Anfrage eine und schließt sie mit der Antwort,
+  sodass mehrere Clients dasselbe GIMP nacheinander nutzen können. Während ein Skript läuft, erhält ein anderer Client
+  `busy`. Die Dokumente von GIMP sind für alle Clients dieselben.

@@ -17,7 +17,9 @@ Der Hub erreicht Inkscape im Modus `cli`: Es gibt keine Brücke und keinen dauer
 Python-Prozess, der das Arbeitsdokument liest und danach einmal `inkscape` ausführt, um eine Aufnahme zu exportieren.
 
 Das Arbeitsdokument ist `current.svg` im privaten Arbeitsverzeichnis des Hubs für Inkscape,
-`<runtime>/libremodular-mcp/work/inkscape/`. Das erste Skript legt es an, privat (Modus 600), als leere SVG-Datei mit
+Bei einem einzelnen Client ist das `<runtime>/libremodular-mcp/work/inkscape/`; laufen mehrere Clients gleichzeitig, hat
+jeder sein eigenes, unter `<runtime>/libremodular-mcp/workspaces/<name>/work/inkscape/` (siehe *Mehrere Clients
+gleichzeitig* in der README). Das erste Skript legt es an, privat (Modus 600), als leere SVG-Datei mit
 einer Ebene namens `Layer 1`. Jedes Skript beginnt mit dieser Datei in dem Zustand, in dem das vorige Skript sie
 hinterlassen hat: Sonst bleibt zwischen Skripten nichts erhalten. Ist `current.svg` ein symbolischer Link, gehört es
 einem anderen Benutzer oder ist es für die Gruppe oder andere zugänglich, weigert sich der Hub, es zu verwenden, und
@@ -59,6 +61,7 @@ sonst nichts vom Hub (insbesondere nie mit dem Token):
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | Der Pfad von `current.svg` |
 | `LMM_WORK_DIR` | Das Arbeitsverzeichnis |
+| `LMM_SHARED_DIR` | Das gemeinsame Verzeichnis der Anwendungen eines Clients, um eine Datei von einer an die andere zu geben |
 | `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` | `1`: numpy, das `inkex` importiert, würde sonst einen Thread je Kern starten |
 
 Dateien, die das Skript anlegt, folgen der Erstellungsmaske des Hubs, `077`: Sie sind privat. Ein Skript, das

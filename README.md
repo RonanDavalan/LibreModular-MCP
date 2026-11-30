@@ -123,6 +123,20 @@ whether it is connected, without contacting any application.
 
 A model that drives the tools reads [docs/GUIDE_LLM.md](docs/GUIDE_LLM.md) first: six steps, from `get_state("hub")` to the handling of each `status`.
 
+## Several clients at once
+
+Each MCP client starts its own Hub, and several can work at the same time. Each Hub takes the
+first free workspace under a lock and keeps it while it lives: its own work directories
+(`LMM_WORK_DIR`), exchange directory (`LMM_SHARED_DIR`), captures and Inkscape working
+document. A single client always gets the first workspace, so it finds its documents again.
+The environment variable `LIBREMODULAR_WORKSPACE` (letters, digits, `-` and `_`, 32 at most)
+gives a client a workspace by name; a Hub refuses to start while another running Hub holds it.
+
+An application driven through a bridge runs one script at a time, and its documents are the
+same for every client. The Hub frees the bridge after each request; a client that arrives
+while a script runs gets `busy`. After an update, restart the bridges as their guides say
+under *Updating the bridge*.
+
 ## Applications
 
 The target platform is Debian 13, and the Calc example below also ran on Ubuntu 24.04. On Windows 11, only the Inkscape module was tried (Inkscape 1.4.2 and 1.4.4): the bridges of GIMP, Krita, Blender and LibreOffice were tried there against a stand-in host, not in the real applications, and `libremodular-launch` refuses to run. The Hub installs from a native package (Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, see Quick start) or builds from the sources (Quick start). The versions are those the
@@ -212,7 +226,8 @@ for any other (`cargo test --locked --test invariants`).
   drives LibreOffice without the token, the guard or the audit journal.
 - Another process of the same user can read the token file.
 - In the `tcp` and `uno` modes, a script that loops keeps the application (for LibreOffice, its
-  bridge) busy until it is closed: the Hub answers `timeout`, then `busy`, and does not stop it.
+  bridge) busy until it is closed: the Hub answers `timeout`, then `busy`, to every client, and
+  does not stop it.
   Only the `cli` mode kills a script that runs past its time.
 - `libremodular-launch` refuses a bridge file that the group or others can write, or that belongs to a user other than you and root. A clone made
   with a `umask` of `002` gives mode 664: run `chmod 600` on the bridge file once. Mode 600 and

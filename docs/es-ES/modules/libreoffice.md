@@ -22,7 +22,7 @@ Lo que hace un script cuando no hay ningún documento abierto (se ejecuta, con `
 crear el primer documento) se añadió después de esas dos ejecuciones. Se ejecutó solo contra LibreOffice
 24.2.7.2, sin interfaz (`cargo test --test libreoffice_real`) y con una ventana en una
 pantalla X virtual (el ejemplo al final de esta página). Un puente que se inicia antes de que
-LibreOffice escuche, y la versión que entonces comunica, se ejecutaron solo contra 24.2.7.2 sin interfaz:
+LibreOffice escuche, y la versión que entonces comunica, se ejecutaron sin interfaz contra 25.2.3.2:
 véase *Límites*.
 
 No formaron parte de esas ejecuciones: una sesión de escritorio real, un documento con varias hojas o páginas (lo que
@@ -33,7 +33,7 @@ pruebas unitarias del adaptador usan un `uno` falso y se ejecutan igual esté o 
 ## Qué hace
 
 El Hub llega a LibreOffice en modo `uno`, a través de **tres destinos que comparten un
-puente y una conexión**:
+puente**:
 
 | Destino | Familia | Documentos a los que sirve |
 |---|---|---|
@@ -233,6 +233,20 @@ documento actual (véase *Errores*).
 Para comprobar la conexión desde el lado del modelo, llame a `get_state` con el destino `hub`: los
 tres destinos figuran en la lista con `connected: true` y la versión que LibreOffice comunicó.
 
+## Actualizar el puente
+
+El puente es un proceso que conserva el código con el que se inició: actualizar el clon o el paquete no lo cambia.
+`get_state` sobre `hub` muestra `bridge_version`; el puente descrito aquí es la versión `2`. El Hub sigue manejando un puente
+de versión `1`, pero mientras ese puente atiende a un cliente, otro recibe `unavailable` en lugar de `busy`, y sus scripts no
+reciben `LMM_SHARED_DIR`. Después de una actualización:
+
+1. Detenga el puente en marcha: `libremodular-launch libreoffice --stop` si lo inició el lanzador; si no, detenga su proceso.
+2. Si copió `uno_bridge.py` a otro lugar, sustituya la copia por el archivo nuevo. Un clon lo tiene en `bridges/generated/`,
+   un paquete lo instala en `/usr/share/libremodular-mcp/bridges/`.
+3. Inícielo de nuevo como en «Inicio». El lanzador se niega mientras un LibreOffice suyo esté en marcha: guarde su trabajo y
+   ciérrelo primero, o inicie el puente a mano.
+4. Llame a `get_state` sobre `hub` y compruebe que `bridge_version` es `2`.
+
 ## Lo que ve un script
 
 Un script se ejecuta en el puente, que es un proceso separado, en un espacio de nombres nuevo que contiene:
@@ -244,6 +258,7 @@ Un script se ejecuta en el puente, que es un proceso separado, en un espacio de 
 | `desktop` | `com.sun.star.frame.Desktop`, la aplicación |
 | `doc` | El documento actual, de la familia del destino; `None` cuando LibreOffice no tiene documento actual |
 | `LMM_WORK_DIR` | El directorio privado que el Hub preparó para los archivos de esta aplicación |
+| `LMM_SHARED_DIR` | El directorio común a las aplicaciones de un mismo cliente, para pasar un archivo de una a otra |
 
 - El script se compila con el nombre `<libremodular>`: los números de línea en una traza de error son las
   líneas del script.
@@ -354,14 +369,11 @@ El `get_state` que siguió devolvió, en `state`:
 
 - **La versión se vuelve a leer mientras sea `unknown`.** El puente la lee al iniciarse y
   hace un único intento, sin esperar. Si LibreOffice aún no escucha, indica
-  `unknown` y vuelve a consultarla en cada nueva conexión del Hub y en cada `get_state`, hasta tener
-  la versión; la advertencia de que la API no se puede importar la acompaña. El Hub conserva la
-  versión del `hello` de su conexión actual, por lo que `get_state` y `get_state("hub")`
-  muestran `unknown` hasta que el Hub se conecta de nuevo, aunque para entonces el puente ya
-  conoce la versión. LibreOffice respondió en UNO 1,3 s después de iniciarse en una ejecución de prueba; en su
-  primer inicio en otro entorno (cachés frías) no había respondido tras 8 s y ya lo había hecho
-  a los 14 s. Probado con LibreOffice 24.2.7.2: un puente iniciado antes que LibreOffice, luego
-  LibreOffice iniciado, luego el estado pedido de nuevo y el Hub conectado de nuevo
+  `unknown` y vuelve a consultarla en cada conexión del Hub (una por solicitud) y en cada `get_state`, hasta tener
+  la versión; la advertencia de que la API no se puede importar la acompaña. LibreOffice respondió en UNO 1,3 s después de
+  iniciarse en una ejecución de prueba; en su primer inicio en otro entorno (cachés frías) no había respondido tras 8 s y
+  ya lo había hecho a los 14 s. Probado con LibreOffice 25.2.3.2: un puente iniciado antes que LibreOffice, luego
+  LibreOffice iniciado, luego el estado pedido de nuevo
   (`cargo test --test libreoffice_real -- --ignored`).
 - Solo el documento **actual** es accesible. Con varios documentos de una familia abiertos, un
   script recibe el que LibreOffice indica como actual; los demás aparecen en
@@ -375,5 +387,7 @@ El `get_state` que siguió devolvió, en `state`:
 - La compuerta de scripts del Hub es una heurística contra accidentes, no un entorno aislado. No ve
   las funciones de guardar, exportar y cerrar de LibreOffice, una ruta pasada como parámetro de función
   ni nada que haga un programa al hablar directamente con el puerto UNO.
-- El puente atiende una conexión a la vez y un script a la vez para los tres destinos juntos.
+- El puente atiende una conexión a la vez y un script a la vez para los tres destinos juntos. El Hub abre una conexión para
+  cada solicitud y la cierra con la respuesta; un cliente que llega mientras se ejecuta un script recibe `busy`. Los
+  documentos de LibreOffice son los mismos para todos los clientes.
 - No se admite la variante de la conexión UNO por tubería con nombre.

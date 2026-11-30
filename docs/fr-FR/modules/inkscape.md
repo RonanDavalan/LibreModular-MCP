@@ -16,7 +16,9 @@ processus Python qui exécute le script puis s'achève ; chaque `get_state` lan
 travail, puis exécute `inkscape` une fois pour exporter une capture.
 
 Le document de travail est `current.svg`, dans le répertoire de travail privé que le Hub réserve à Inkscape,
-`<runtime>/libremodular-mcp/work/inkscape/`. Le premier script le crée, privé (mode 600), sous la forme d'un SVG vide avec
+Pour un client seul, c'est `<runtime>/libremodular-mcp/work/inkscape/` ; quand plusieurs clients tournent à la fois,
+chacun a le sien, sous `<runtime>/libremodular-mcp/workspaces/<name>/work/inkscape/` (voir *Plusieurs clients à la fois*
+dans le README). Le premier script le crée, privé (mode 600), sous la forme d'un SVG vide avec
 un calque nommé `Layer 1`. Chaque script part de ce fichier tel que le script précédent l'a laissé : rien d'autre ne
 persiste d'un script à l'autre. Si `current.svg` est un lien symbolique, appartient à un autre utilisateur ou est accessible au groupe ou aux autres, le Hub refuse de l'utiliser et répond `unavailable`.
 
@@ -55,6 +57,7 @@ rien d'autre venant du Hub (en particulier jamais le jeton) :
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | Le chemin de `current.svg` |
 | `LMM_WORK_DIR` | Le répertoire de travail |
+| `LMM_SHARED_DIR` | Le répertoire commun aux applications d'un même client, pour passer un fichier de l'une à l'autre |
 | `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` | `1` : numpy, que `inkex` importe, lancerait sinon un fil d'exécution par cœur |
 
 Les fichiers que le script crée suivent le masque de création du Hub, `077` : ils sont privés. Un script qui remplace

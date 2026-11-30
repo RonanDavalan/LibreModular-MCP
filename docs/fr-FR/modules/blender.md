@@ -133,6 +133,19 @@ de démarrage qui attend au lieu de l'appeler garde le pont en vie mais exécute
 Pour vérifier la connexion du côté du modèle, appelez `get_state` avec la cible `hub` : Blender y figure avec
 `connected: true` et la version que Blender a indiquée.
 
+## Mise à jour du pont
+
+Blender exécute le pont qu'il a chargé quand vous l'avez démarré : mettre à jour le clone ou le paquet ne change pas un pont
+en cours. `get_state` sur `hub` montre `bridge_version` ; le pont décrit ici est en version `2`. Le Hub pilote encore un
+pont de version `1`, mais pendant que ce pont sert un client, un autre reçoit `unavailable` au lieu de `busy`, et ses
+scripts ne reçoivent pas `LMM_SHARED_DIR`. Après une mise à jour :
+
+1. Quittez Blender, ce qui arrête le pont en cours.
+2. Si vous avez copié `blender_bridge.py` ailleurs, remplacez la copie par le nouveau fichier. Un clone le tient dans
+   `bridges/generated/`, un paquet l'installe dans `/usr/share/libremodular-mcp/bridges/`.
+3. Démarrez Blender et le pont de nouveau, comme dans « Démarrage du pont ».
+4. Appelez `get_state` sur `hub` et vérifiez que `bridge_version` vaut `2`.
+
 ## Ce que voit un script
 
 Chaque script s'exécute dans un espace de noms neuf qui contient :
@@ -141,6 +154,7 @@ Chaque script s'exécute dans un espace de noms neuf qui contient :
 |---|---|
 | `bpy` | Le module Python de Blender |
 | `LMM_WORK_DIR` | Le répertoire privé que le Hub a préparé pour les fichiers de cette application |
+| `LMM_SHARED_DIR` | Le répertoire commun aux applications d'un même client, pour passer un fichier de l'une à l'autre |
 
 - Le script est compilé sous le nom `<libremodular>` : les numéros de ligne d'une trace d'erreur sont ceux du script.
 - Tout ce que le script affiche revient dans `stdout` et `stderr`. Pour renvoyer une valeur, affectez à `result` une
@@ -246,7 +260,9 @@ result = {"object": item.name, "objects": len(bpy.context.scene.objects)}
   écraser un fichier par `bpy.ops.wm.save_as_mainfile`. Le garde-fou est un filet de sécurité contre les accidents, pas un
   bac à sable.
 - Un script s'exécute avec les droits de l'utilisateur, dans le Python de Blender.
-- Le pont ne sert qu'une connexion à la fois.
+- Le pont ne sert qu'une connexion à la fois. Le Hub en ouvre une pour chaque requête et la ferme avec la réponse :
+  plusieurs clients peuvent donc employer le même Blender à tour de rôle. Pendant qu'un script tourne, un autre client reçoit
+  `busy`. Les documents de Blender sont les mêmes pour tous les clients.
 - Un script ne remplace pas le fichier ouvert. Pendant un script, le pont refuse `bpy.ops.wm.open_mainfile`,
   `wm.revert_mainfile`, `wm.read_homefile` et `wm.read_factory_settings` : l'appel lève `RuntimeError`
   (`bpy.ops.wm.open_mainfile cannot run from a bridge script: it ends Blender. Start Blender on the file instead

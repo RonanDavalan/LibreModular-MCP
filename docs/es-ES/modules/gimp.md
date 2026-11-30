@@ -110,6 +110,19 @@ Sin su interfaz, GIMP 3.0.4 sigue necesitando una pantalla X a la que pueda acce
 
 Para comprobar la conexión desde el lado del modelo, llame a `get_state` con el destino `hub`: GIMP figura en la lista con `connected: true` y la versión que comunicó GIMP.
 
+## Actualizar el puente
+
+GIMP ejecuta el puente que cargó cuando usted lo inició: actualizar el clon o el paquete no cambia un puente en marcha.
+`get_state` sobre `hub` muestra `bridge_version`; el puente descrito aquí es la versión `2`. El Hub sigue manejando un puente
+de versión `1`, pero mientras ese puente atiende a un cliente, otro recibe `unavailable` en lugar de `busy`, y sus scripts no
+reciben `LMM_SHARED_DIR`. Después de una actualización:
+
+1. Cierre GIMP, lo que detiene el puente en marcha.
+2. Si copió `gimp_bridge.py` a otro lugar, sustituya la copia por el archivo nuevo. Un clon lo tiene en `bridges/generated/`, un
+   paquete lo instala en `/usr/share/libremodular-mcp/bridges/`.
+3. Inicie GIMP y el puente de nuevo, como en «Iniciar el puente».
+4. Llame a `get_state` sobre `hub` y compruebe que `bridge_version` es `2`.
+
 ## Lo que ve un script
 
 Cada script se ejecuta en un espacio de nombres nuevo que contiene:
@@ -119,6 +132,7 @@ Cada script se ejecuta en un espacio de nombres nuevo que contiene:
 | `Gimp`, `Gio`, `GLib` | Los módulos de introspección, cuando se pueden importar |
 | `images()` | Las imágenes abiertas en GIMP, tal como las enumera `Gimp.get_images()` |
 | `LMM_WORK_DIR` | El directorio privado que el Hub preparó para los archivos de esta aplicación |
+| `LMM_SHARED_DIR` | El directorio común a las aplicaciones de un mismo cliente, para pasar un archivo de una a otra |
 
 - El script se compila con el nombre `<libremodular>`: los números de línea en una traza de error son
   las líneas del script.
@@ -213,6 +227,6 @@ Cuatro llamadas fallan sin lanzar ningún error:
   sobrescribir un archivo mediante `Gimp.file_save`. La compuerta es una red de seguridad contra accidentes,
   no un entorno aislado.
 - Un script se ejecuta con los derechos del usuario, dentro del Python de GIMP.
-- El puente atiende una conexión a la vez. Una conexión que llega mientras se atiende otra
-  se cierra de inmediato, incluida una reconexión realizada unos milisegundos después de que
-  se cerrara la conexión anterior, antes de que el puente lo notara.
+- El puente atiende una conexión a la vez. El Hub abre una para cada solicitud y la cierra con la respuesta, de modo que
+  varios clientes pueden usar el mismo GIMP por turnos. Mientras se ejecuta un script, otro cliente recibe `busy`. Los
+  documentos de GIMP son los mismos para todos los clientes.

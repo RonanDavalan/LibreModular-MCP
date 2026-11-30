@@ -134,6 +134,19 @@ Brücke aus, wo `bpy.ops.render.render` hängen bleiben kann (siehe „Rendern�
 Um die Verbindung aus Sicht des Modells zu prüfen, rufen Sie `get_state` mit dem Ziel `hub` auf: Blender steht dann mit
 `connected: true` und der Version in der Liste, die Blender gemeldet hat.
 
+## Die Brücke aktualisieren
+
+Blender führt die Brücke aus, die beim Start geladen wurde: Den Klon oder das Paket zu aktualisieren ändert eine laufende
+Brücke nicht. `get_state` auf `hub` zeigt `bridge_version`; die hier beschriebene Brücke hat die Version `2`. Der Hub
+steuert auch eine Brücke der Version `1`, doch während diese Brücke einen Client bedient, erhält ein anderer
+`unavailable` statt `busy`, und seine Skripte erhalten `LMM_SHARED_DIR` nicht. Nach einer Aktualisierung:
+
+1. Beenden Sie Blender; damit endet die laufende Brücke.
+2. Haben Sie `blender_bridge.py` an einen anderen Ort kopiert, ersetzen Sie die Kopie durch die neue Datei. Ein Klon hält sie in
+   `bridges/generated/`, ein Paket installiert sie in `/usr/share/libremodular-mcp/bridges/`.
+3. Starten Sie Blender und die Brücke erneut, wie unter „Die Brücke starten“.
+4. Rufen Sie `get_state` auf `hub` auf und prüfen Sie, dass `bridge_version` gleich `2` ist.
+
 ## Was ein Skript sieht
 
 Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
@@ -142,6 +155,7 @@ Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
 |---|---|
 | `bpy` | Das Python-Modul von Blender |
 | `LMM_WORK_DIR` | Das private Verzeichnis, das der Hub für die Dateien dieser Anwendung vorbereitet hat |
+| `LMM_SHARED_DIR` | Das gemeinsame Verzeichnis der Anwendungen eines Clients, um eine Datei von einer an die andere zu geben |
 
 - Das Skript wird unter dem Namen `<libremodular>` kompiliert: Die Zeilennummern in einer Fehlerspur sind die Zeilen
   des Skripts.
@@ -256,7 +270,9 @@ result = {"object": item.name, "objects": len(bpy.context.scene.objects)}
   `bpy.ops.wm.save_as_mainfile` eine Datei überschreiben. Die Sperre ist ein Sicherheitsnetz gegen Versehen, keine
   Sandbox.
 - Ein Skript läuft mit den Rechten des Benutzers, im Python von Blender.
-- Die Brücke bedient jeweils eine Verbindung.
+- Die Brücke bedient jeweils eine Verbindung. Der Hub öffnet für jede Anfrage eine und schließt sie mit der Antwort,
+  sodass mehrere Clients dasselbe Blender nacheinander nutzen können. Während ein Skript läuft, erhält ein anderer Client
+  `busy`. Die Dokumente von Blender sind für alle Clients dieselben.
 - Ein Skript ersetzt die geöffnete Datei nicht. Während eines Skripts weist die Brücke `bpy.ops.wm.open_mainfile`,
   `wm.revert_mainfile`, `wm.read_homefile` und `wm.read_factory_settings` ab: Der Aufruf löst `RuntimeError` aus
   (`bpy.ops.wm.open_mainfile cannot run from a bridge script: it ends Blender. Start Blender on the file instead

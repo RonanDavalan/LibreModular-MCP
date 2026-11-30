@@ -7,7 +7,9 @@ Con `/usr/bin/python3` (3.13.5) y `/usr/share/inkscape/extensions` en `PYTHONPAT
 
 El Hub llega a Inkscape en modo `cli`: no hay puente ni proceso de larga duración. Cada `execute_script` inicia un proceso de Python que ejecuta el script y termina; cada `get_state` inicia un proceso de Python que lee el documento de trabajo y después ejecuta `inkscape` una vez para exportar una captura.
 
-El documento de trabajo es `current.svg` en el directorio de trabajo privado del Hub para Inkscape, `<runtime>/libremodular-mcp/work/inkscape/`. El primer script lo crea, privado (modo 600), como un SVG vacío con una capa llamada `Layer 1`. Cada script parte de ese archivo tal como lo dejó el script anterior: nada más persiste entre scripts. Si `current.svg` es un enlace simbólico, pertenece a otro usuario o es accesible al grupo o a otros, el Hub se niega a usarlo y responde `unavailable`.
+El documento de trabajo es `current.svg` en el directorio de trabajo privado del Hub para Inkscape, Para un solo cliente es `<runtime>/libremodular-mcp/work/inkscape/`; cuando varios clientes funcionan a la vez, cada uno
+tiene el suyo, en `<runtime>/libremodular-mcp/workspaces/<name>/work/inkscape/` (véase *Varios clientes a la vez* en el
+README). El primer script lo crea, privado (modo 600), como un SVG vacío con una capa llamada `Layer 1`. Cada script parte de ese archivo tal como lo dejó el script anterior: nada más persiste entre scripts. Si `current.svg` es un enlace simbólico, pertenece a otro usuario o es accesible al grupo o a otros, el Hub se niega a usarlo y responde `unavailable`.
 
 ## Configuración
 
@@ -45,6 +47,7 @@ este entorno y nada más del Hub (en particular nunca el token):
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | La ruta de `current.svg` |
 | `LMM_WORK_DIR` | El directorio de trabajo |
+| `LMM_SHARED_DIR` | El directorio común a las aplicaciones de un mismo cliente, para pasar un archivo de una a otra |
 | `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` | `1`: numpy, que `inkex` importa, iniciaría de lo contrario un hilo por núcleo |
 
 Los archivos que crea el script siguen la máscara de creación del Hub, `077`: son privados. Un

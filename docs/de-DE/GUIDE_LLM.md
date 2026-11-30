@@ -28,7 +28,7 @@ Sie in der Variablen `result` ab, was Sie zurückerhalten möchten, und zwar als
 Text, Listen, Wörterbücher. Was das Skript ausgibt, kommt in `stdout` zurück. Die einzige Ausnahme ist Inkscape: Dort
 gibt das Skript als letzte Zeile `LMM_RESULT: ` gefolgt von JSON aus. Der Leitfaden jeder Anwendung,
 `docs/modules/<application>.md`, nennt die Namen, die Ihr Skript erhält (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`,
-`LMM_WORK_DIR` …), und enthält ein Beispiel.
+`LMM_WORK_DIR`, `LMM_SHARED_DIR` …), und enthält ein Beispiel.
 
 ## 4. Lesen Sie `status` und bei einem Fehler die Fehlerspur
 
@@ -38,7 +38,7 @@ gibt das Skript als letzte Zeile `LMM_RESULT: ` gefolgt von JSON aus. Der Leitfa
 | `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst. `error.traceback` ist die eigene Fehlerspur der Anwendung; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Beheben Sie die Ursache. |
 | `refused` | Der Hub hat das Skript nicht abgeschickt, und `reason` nennt den Grund. Bei der Skriptsperre nennt er die Kategorie (`G-1` Dateilöschung, `G-2` Prozessstart, `G-3` Netzwerkzugriff, `G-4` Schreiben außerhalb des Arbeitsverzeichnisses, `G-5` Umgehung der Analyse), das Konstrukt und die Zeile: Schreiben Sie das Skript ohne dieses Konstrukt neu und versuchen Sie nicht, es vor der Sperre zu verbergen; nur der Bediener kann sie aufheben. Andere Gründe sind ein Skript, das die Größenbegrenzung überschreitet, ein Ziel, das nicht in der Liste steht, oder ein Audit-Journal, das der Hub nicht schreiben kann. |
 | `timeout` | Das Skript ist länger gelaufen, als erlaubt ist. Verkürzen Sie die Arbeit oder teilen Sie sie auf. |
-| `busy` | Die Anwendung führt noch ein früheres Skript aus. Senden Sie kein weiteres; fragen Sie den Bediener oder warten Sie. |
+| `busy` | Die Anwendung führt noch ein früheres Skript aus, das von einem anderen Client stammen kann. Senden Sie kein weiteres; fragen Sie den Bediener oder warten Sie. |
 | `unavailable` | Die Anwendung ist nicht erreichbar; `reason` nennt den Grund. Sagen Sie es dem Bediener. |
 
 Eine Liste oder ein Objekt in `result` oder `state`, das größer als `max_output_bytes` ist, kommt als der Text
@@ -56,7 +56,8 @@ den Zustand erneut und verwenden Sie erst danach eine Kennung.
 
 ## 6. Schreiben Sie nie außerhalb des angekündigten Arbeitsverzeichnisses
 
-`LMM_WORK_DIR` ist das private Verzeichnis, in dem Ihr Skript Dateien anlegen darf. Schreiben Sie nirgendwo sonst, und
+`LMM_WORK_DIR` ist das private Verzeichnis, in dem Ihr Skript Dateien anlegen darf, und `LMM_SHARED_DIR`, wenn Ihr Skript
+es hat, das Verzeichnis, um eine Datei an eine andere Anwendung zu geben. Schreiben Sie nirgendwo sonst, und
 löschen oder überschreiben Sie keine Datei, es sei denn, der Bediener verlangt es. Die Skriptsperre weist zurück, was
 sie sehen kann (ein Schreibzugriff auf einen im Skript ausgeschriebenen Pfad außerhalb dieses Verzeichnisses; das Lesen eines solchen Pfads wird nur in `stderr` gemeldet); sie sieht nicht alles, und die
 Speicher- und Exportfunktionen der Anwendungen deckt sie nicht ab. Ein geöffnetes Dokument gehört dem Bediener:

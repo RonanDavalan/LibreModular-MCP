@@ -101,6 +101,20 @@ Krita's Scripter.
 To check the connection from the model's side, call `get_state` with the target `hub`:
 Krita is listed with `connected: true` and the version Krita reported.
 
+## Updating the bridge
+
+Krita runs the bridge it loaded when you started it: updating the clone or the package does
+not change a running bridge. `get_state` on `hub` shows `bridge_version`; the bridge
+described here is version `2`. The Hub still drives a bridge of version `1`, but while that
+bridge serves one client another gets `unavailable` instead of `busy`, and its scripts do
+not receive `LMM_SHARED_DIR`. After an update:
+
+1. Quit Krita, which ends the running bridge.
+2. If you copied `krita_bridge.py` elsewhere, replace the copy with the new file. A clone holds it in
+   `bridges/generated/`, a package installs it in `/usr/share/libremodular-mcp/bridges/`.
+3. Start Krita and the bridge again, as in "Starting the bridge".
+4. Call `get_state` on `hub` and check that `bridge_version` is `2`.
+
 ## What a script sees
 
 Each script runs in a fresh namespace that holds:
@@ -109,6 +123,7 @@ Each script runs in a fresh namespace that holds:
 |---|---|
 | `Krita` | The class of Krita's Python API; `Krita.instance()` is the application |
 | `LMM_WORK_DIR` | The private directory the Hub prepared for this application's files |
+| `LMM_SHARED_DIR` | The directory shared by the applications of one client, to pass a file from one to another |
 
 - The script is compiled under the name `<libremodular>`: line numbers in a traceback are
   the lines of the script.
@@ -175,7 +190,9 @@ result = {"layers": [node.name() for node in document.topLevelNodes()]}
   overwrite a file through `Document.saveAs` or `Document.exportImage`. The guard is a
   safety net against accidents, not a sandbox.
 - A script runs with the user's rights, inside Krita's Python.
-- The bridge serves one connection at a time.
+- The bridge serves one connection at a time. The Hub opens one for each request and closes
+  it with the answer, so several clients can use the same Krita in turn. While a script runs,
+  another client gets `busy`. The documents of Krita are the same for every client.
 - `Document.exportImage` and `Document.saveAs` open the options dialog of the file format and wait for an answer,
   which blocks Krita's interface. During a script the bridge turns the document's batch mode on for these two calls
   and puts it back as it was afterwards, so they return `True` or `False` (`False`: Krita could not write the file,

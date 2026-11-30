@@ -57,7 +57,7 @@ Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'es
 :   Le journal d'audit, une ligne par appel d'outil, mode 600. L'emplacement par défaut est *~/.local/state/libremodular-mcp/audit.jsonl*.
 
 *$XDG_RUNTIME_DIR/libremodular-mcp/*
-:   Fichiers volatils : le répertoire de travail de chaque script et les captures, mode 700.
+:   Fichiers volatils, mode 700 : les répertoires de travail, le répertoire d'échange et les captures. Un Hub seul emploie ce répertoire ; chaque autre Hub qui tourne en même temps emploie *workspaces/* suivi du nom de son espace de travail.
 
 */usr/share/libremodular-mcp/bridges/*
 :   Les ponts installés par le paquet : *gimp_bridge.py*, *krita_bridge.py*, *blender_bridge.py* et *uno_bridge.py*, qui appartiennent à root et sont lisibles par tous. Le guide de chaque application,
@@ -70,6 +70,9 @@ Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'es
 
 **XDG_RUNTIME_DIR**
 :   Exigée par **serve**. Une session de bureau la définit.
+
+**LIBREMODULAR_WORKSPACE**
+:   L'espace de travail de ce Hub, de 1 à 32 lettres, chiffres, *-* ou *_*. Sans elle, **serve** prend le premier libre. Il refuse de démarrer tant qu'un autre Hub en cours tient cet espace de travail.
 
 **XDG_CONFIG_HOME**, **XDG_STATE_HOME**
 :   Répertoires de base de la configuration et du journal. Quand elles ne sont pas définies, **HOME** donne *~/.config* et *~/.local/state*.

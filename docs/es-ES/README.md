@@ -118,6 +118,19 @@ aplicaciones configuradas, cómo se llega a cada una y si está conectada, sin c
 
 Un modelo que maneja las herramientas lee primero [docs/es-ES/GUIDE_LLM.md](GUIDE_LLM.md): seis pasos, de `get_state("hub")` al tratamiento de cada `status`.
 
+## Varios clientes a la vez
+
+Cada cliente MCP inicia su propio Hub, y varios pueden trabajar al mismo tiempo. Cada Hub toma bajo un cerrojo el primer
+espacio de trabajo libre y lo conserva mientras vive: sus propios directorios de trabajo (`LMM_WORK_DIR`), su directorio de
+intercambio (`LMM_SHARED_DIR`), sus capturas y su documento de trabajo de Inkscape. Un solo cliente recibe siempre el primer
+espacio de trabajo, así que vuelve a encontrar sus documentos. La variable de entorno `LIBREMODULAR_WORKSPACE` (letras,
+cifras, `-` y `_`, 32 como máximo) da a un cliente un espacio de trabajo por su nombre; un Hub se niega a iniciar mientras
+otro Hub en marcha lo tenga.
+
+Una aplicación manejada por un puente ejecuta un script a la vez, y sus documentos son los mismos para todos los clientes.
+El Hub libera el puente después de cada solicitud; un cliente que llega mientras se ejecuta un script recibe `busy`. Después
+de una actualización, reinicie los puentes como dicen sus guías en *Actualizar el puente*.
+
 ## Aplicaciones
 
 La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
@@ -205,9 +218,8 @@ busca de cualquier otra (`cargo test --locked --test invariants`).
 - El puerto UNO de LibreOffice no tiene autenticación: cualquier proceso que pueda alcanzarlo en esta máquina maneja
   LibreOffice sin el token, la compuerta ni el diario de auditoría.
 - Otro proceso del mismo usuario puede leer el archivo del token.
-- En los modos `tcp` y `uno`, un script que entra en bucle mantiene ocupada la aplicación (en LibreOffice, su
-  puente) hasta que se cierra: el Hub responde `timeout`, después `busy`, y no lo detiene. Solo el modo `cli` mata
-  un script que supera su tiempo.
+- En los modos `tcp` y `uno`, un script que entra en bucle mantiene ocupada la aplicación (en LibreOffice, su  puente) hasta que se cierra: el Hub responde `timeout`, después `busy`, a todos los clientes, y no lo detiene. Solo el
+  modo `cli` mata un script que supera su tiempo.
 - `libremodular-launch` rechaza un archivo de puente en el que el grupo u otros puedan escribir, o que pertenezca a otro usuario que no sea usted ni root. Un clon hecho con
   una `umask` de `002` da el modo 664: ejecute `chmod 600` en el archivo del puente una vez. Los modos 600 y 644 se
   aceptan; los archivos de puente de los paquetes pertenecen a root con el modo 644.

@@ -23,7 +23,7 @@ leer ese archivo.
 
 ## 3. Escriba un script completo, en el lenguaje de la aplicación
 
-El lenguaje es Python en todas las aplicaciones. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. Deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. Lo que imprime el script vuelve en `stdout`. La única excepción es Inkscape, donde el script imprime `LMM_RESULT: ` seguido de JSON como su última línea. La guía de cada aplicación, `docs/modules/<application>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, ...) y un ejemplo.
+El lenguaje es Python en todas las aplicaciones. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. Deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. Lo que imprime el script vuelve en `stdout`. La única excepción es Inkscape, donde el script imprime `LMM_RESULT: ` seguido de JSON como su última línea. La guía de cada aplicación, `docs/modules/<application>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) y un ejemplo.
 
 ## 4. Lea `status` y, ante un error, lea la traza de error
 
@@ -33,7 +33,7 @@ El lenguaje es Python en todas las aplicaciones. Escriba todo el trabajo en un s
 | `error` | El script o la aplicación lanzaron una excepción. `error.traceback` es la traza de error propia de la aplicación; sus números de línea son las líneas de su script. Corrija la causa. |
 | `refused` | El Hub no envió el script y `reason` dice por qué. Si la causa es la compuerta de scripts, esa razón nombra la categoría (`G-1` eliminación de archivos, `G-2` lanzamiento de procesos, `G-3` acceso a la red, `G-4` escritura fuera del directorio de trabajo, `G-5` evasión del análisis), la construcción y la línea: reescriba sin esa construcción y no intente ocultársela a la compuerta, que solo el operador puede levantar. Otras causas son un script que supera el límite de tamaño, un destino que no está listado o un diario de auditoría en el que el Hub no puede escribir. |
 | `timeout` | El script se ejecutó más tiempo del permitido. Acorte el trabajo o divídalo. |
-| `busy` | La aplicación aún está ejecutando un script anterior. No envíe otro; pregunte al operador o espere. |
+| `busy` | La aplicación aún está ejecutando un script anterior, que puede ser de otro cliente. No envíe otro; pregunte al operador o espere. |
 | `unavailable` | No se puede contactar con la aplicación; `reason` dice por qué. Avise al operador. |
 
 Una lista o un objeto, en `result` o `state`, mayor que `max_output_bytes` vuelve como el texto
@@ -49,7 +49,8 @@ y solo entonces use un identificador.
 
 ## 6. Nunca escriba fuera del directorio de trabajo anunciado
 
-`LMM_WORK_DIR` es el directorio privado donde su script puede crear archivos. No escriba
+`LMM_WORK_DIR` es el directorio privado donde su script puede crear archivos, y `LMM_SHARED_DIR`, cuando su script lo
+tiene, el que sirve para pasar un archivo a otra aplicación. No escriba
 en ningún otro lugar, ni elimine ni sobrescriba ningún archivo, a menos que el operador se lo haya pedido. La
 compuerta de scripts rechaza lo que ve (una escritura en una ruta literal fuera de ese directorio; la lectura de una ruta así solo se señala en `stderr`); no lo ve todo,
 y las funciones de guardado y exportación de las aplicaciones no están cubiertas por ella. Un documento que está

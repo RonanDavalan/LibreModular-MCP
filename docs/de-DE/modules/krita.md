@@ -98,6 +98,19 @@ Bediener führt die erzeugte Datei jedes Mal von Hand aus, in Kritas Scripter.
 Um die Verbindung aus Sicht des Modells zu prüfen, rufen Sie `get_state` mit dem Ziel `hub` auf: Krita steht dann mit
 `connected: true` und der Version in der Liste, die Krita gemeldet hat.
 
+## Die Brücke aktualisieren
+
+Krita führt die Brücke aus, die beim Start geladen wurde: Den Klon oder das Paket zu aktualisieren ändert eine laufende
+Brücke nicht. `get_state` auf `hub` zeigt `bridge_version`; die hier beschriebene Brücke hat die Version `2`. Der Hub
+steuert auch eine Brücke der Version `1`, doch während diese Brücke einen Client bedient, erhält ein anderer
+`unavailable` statt `busy`, und seine Skripte erhalten `LMM_SHARED_DIR` nicht. Nach einer Aktualisierung:
+
+1. Beenden Sie Krita; damit endet die laufende Brücke.
+2. Haben Sie `krita_bridge.py` an einen anderen Ort kopiert, ersetzen Sie die Kopie durch die neue Datei. Ein Klon hält sie in
+   `bridges/generated/`, ein Paket installiert sie in `/usr/share/libremodular-mcp/bridges/`.
+3. Starten Sie Krita und die Brücke erneut, wie unter „Die Brücke starten“.
+4. Rufen Sie `get_state` auf `hub` auf und prüfen Sie, dass `bridge_version` gleich `2` ist.
+
 ## Was ein Skript sieht
 
 Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
@@ -106,6 +119,7 @@ Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
 |---|---|
 | `Krita` | Die Klasse der Python-Schnittstelle von Krita; `Krita.instance()` ist die Anwendung |
 | `LMM_WORK_DIR` | Das private Verzeichnis, das der Hub für die Dateien dieser Anwendung vorbereitet hat |
+| `LMM_SHARED_DIR` | Das gemeinsame Verzeichnis der Anwendungen eines Clients, um eine Datei von einer an die andere zu geben |
 
 - Das Skript wird unter dem Namen `<libremodular>` kompiliert: Die Zeilennummern in einer Fehlerspur sind die Zeilen
   des Skripts.
@@ -170,7 +184,9 @@ result = {"layers": [node.name() for node in document.topLevelNodes()]}
   `Document.saveAs` oder `Document.exportImage` eine Datei überschreiben. Die Sperre ist ein Sicherheitsnetz gegen
   Versehen, keine Sandbox.
 - Ein Skript läuft mit den Rechten des Benutzers, im Python von Krita.
-- Die Brücke bedient jeweils eine Verbindung.
+- Die Brücke bedient jeweils eine Verbindung. Der Hub öffnet für jede Anfrage eine und schließt sie mit der Antwort,
+  sodass mehrere Clients dasselbe Krita nacheinander nutzen können. Während ein Skript läuft, erhält ein anderer Client
+  `busy`. Die Dokumente von Krita sind für alle Clients dieselben.
 - `Document.exportImage` und `Document.saveAs` öffnen den Optionsdialog des Dateiformats und warten auf eine Antwort,
   was die Oberfläche von Krita blockiert. Während eines Skripts schaltet die Brücke für diese beiden Aufrufe den
   Batch-Modus des Dokuments ein und setzt ihn danach auf den vorherigen Wert zurück; sie kehren daher mit `True` oder

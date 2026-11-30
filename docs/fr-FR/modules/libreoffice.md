@@ -18,8 +18,8 @@ système), de deux façons :
 Ce que fait un script quand aucun document n'est ouvert (il s'exécute, avec `doc` valant `None`, et peut créer le premier
 document) a été ajouté après ces deux essais. Cela n'a tourné que contre LibreOffice 24.2.7.2, sans interface
 (`cargo test --test libreoffice_real`) et avec une fenêtre sur un affichage X virtuel (l'exemple en fin de page). Un pont
-qui démarre avant que LibreOffice écoute, et la version qu'il indique alors, n'ont tourné que contre 24.2.7.2 sans
-interface : voir *Limites*.
+qui démarre avant que LibreOffice écoute, et la version qu'il indique alors, ont tourné sans interface contre
+25.2.3.2 : voir *Limites*.
 
 N'ont pas fait partie de ces essais : une vraie session de bureau, un document de plusieurs feuilles ou pages (ce que
 montre sa capture), des documents d'autres sortes ouverts à côté des trois familles, et un LibreOffice qui met plus de
@@ -28,7 +28,7 @@ faux `uno` et se déroulent de la même façon, que LibreOffice soit installé o
 
 ## Ce que fait le module
 
-Le Hub joint LibreOffice en mode `uno`, par **trois cibles qui partagent un pont et une connexion** :
+Le Hub joint LibreOffice en mode `uno`, par **trois cibles qui partagent un pont** :
 
 | Cible | Famille | Documents qu'elle sert |
 |---|---|---|
@@ -216,6 +216,21 @@ de la cible n'est pas celle du document courant (voir *Erreurs*).
 Pour vérifier la connexion du côté du modèle, appelez `get_state` avec la cible `hub` : les trois cibles y figurent avec
 `connected: true` et la version que LibreOffice a indiquée.
 
+## Mise à jour du pont
+
+Le pont est un processus qui garde le code avec lequel il a été démarré : mettre à jour le clone ou le paquet ne le change
+pas. `get_state` sur `hub` montre `bridge_version` ; le pont décrit ici est en version `2`. Le Hub pilote encore un pont de
+version `1`, mais pendant que ce pont sert un client, un autre reçoit `unavailable` au lieu de `busy`, et ses scripts ne
+reçoivent pas `LMM_SHARED_DIR`. Après une mise à jour :
+
+1. Arrêtez le pont en cours : `libremodular-launch libreoffice --stop` si le lanceur l'a démarré, sinon arrêtez son
+   processus.
+2. Si vous avez copié `uno_bridge.py` ailleurs, remplacez la copie par le nouveau fichier. Un clone le tient dans
+   `bridges/generated/`, un paquet l'installe dans `/usr/share/libremodular-mcp/bridges/`.
+3. Démarrez-le de nouveau comme dans « Démarrage ». Le lanceur refuse tant qu'un LibreOffice à vous tourne : enregistrez
+   votre travail et fermez-le d'abord, ou démarrez le pont à la main.
+4. Appelez `get_state` sur `hub` et vérifiez que `bridge_version` vaut `2`.
+
 ## Ce que voit un script
 
 Un script s'exécute dans le pont, qui est un processus à part, dans un espace de noms neuf qui contient :
@@ -227,6 +242,7 @@ Un script s'exécute dans le pont, qui est un processus à part, dans un espace 
 | `desktop` | `com.sun.star.frame.Desktop`, l'application |
 | `doc` | Le document courant, de la famille de la cible ; `None` quand LibreOffice n'a pas de document courant |
 | `LMM_WORK_DIR` | Le répertoire privé que le Hub a préparé pour les fichiers de cette application |
+| `LMM_SHARED_DIR` | Le répertoire commun aux applications d'un même client, pour passer un fichier de l'une à l'autre |
 
 - Le script est compilé sous le nom `<libremodular>` : les numéros de ligne d'une trace d'erreur sont ceux du script.
 - Tout ce que le script affiche revient dans `stdout` et `stderr`. Pour renvoyer une valeur, affectez à `result` une
@@ -336,13 +352,11 @@ Le `get_state` qui a suivi a rendu, sous `state` :
 ## Limites
 
 - **La version est relue tant qu'elle vaut `unknown`.** Le pont la lit à son démarrage et fait une seule tentative, sans
-  attendre. Si LibreOffice n'écoute pas encore, il indique `unknown`, et la redemande à chaque nouvelle connexion du Hub et à
-  chaque `get_state`, jusqu'à l'avoir ; l'avertissement que l'API ne peut pas être importée l'accompagne. Le Hub garde la
-  version reçue dans le `hello` de sa connexion courante : `get_state` et `get_state("hub")` montrent donc `unknown` jusqu'à
-  ce que le Hub se reconnecte, même si le pont connaît alors la version. LibreOffice a répondu sur UNO 1,3 seconde après son
-  démarrage dans une exécution de test ; à son tout premier démarrage dans un autre environnement (caches froids), il n'avait
-  pas répondu au bout de 8 secondes et l'avait fait au bout de 14. Essayé contre LibreOffice 24.2.7.2 : un pont démarré avant
-  LibreOffice, puis LibreOffice démarré, puis l'état redemandé et le Hub reconnecté
+  attendre. Si LibreOffice n'écoute pas encore, il indique `unknown`, et la redemande à chaque connexion du Hub (une par
+  requête) et à chaque `get_state`, jusqu'à l'avoir ; l'avertissement que l'API ne peut pas être importée l'accompagne.
+  LibreOffice a répondu sur UNO 1,3 seconde après son démarrage dans une exécution de test ; à son tout premier démarrage
+  dans un autre environnement (caches froids), il n'avait pas répondu au bout de 8 secondes et l'avait fait au bout de 14.
+  Essayé contre LibreOffice 25.2.3.2 : un pont démarré avant LibreOffice, puis LibreOffice démarré, puis l'état redemandé
   (`cargo test --test libreoffice_real -- --ignored`).
 - Seul le document **courant** est joignable. Avec plusieurs documents d'une famille ouverts, un script reçoit celui que
   LibreOffice indique comme courant ; les autres sont listés dans `documents` et ne sont pas proposés. Quel document est
@@ -354,5 +368,7 @@ Le `get_state` qui a suivi a rendu, sous `state` :
 - Le garde-fou de script du Hub est une heuristique contre les accidents, pas un bac à sable. Il ne voit pas les fonctions
   d'enregistrement, d'export et de fermeture de LibreOffice, un chemin passé en paramètre d'une fonction, ni rien de ce
   qu'un programme fait en parlant lui-même au port UNO.
-- Le pont sert une connexion à la fois, et un script à la fois pour les trois cibles ensemble.
+- Le pont sert une connexion à la fois, et un script à la fois pour les trois cibles ensemble. Le Hub ouvre une connexion
+  pour chaque requête et la ferme avec la réponse ; un client qui arrive pendant qu'un script tourne reçoit `busy`. Les
+  documents de LibreOffice sont les mêmes pour tous les clients.
 - La variante de la connexion UNO par tube nommé n'est pas prise en charge.

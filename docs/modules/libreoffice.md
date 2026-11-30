@@ -22,8 +22,8 @@ What a script does when no document is open (it runs, with `doc` set to `None`, 
 create the first document) was added after those two runs. It ran against LibreOffice
 24.2.7.2 only, without interface (`cargo test --test libreoffice_real`) and with a window on a
 virtual X display (the example at the end of this page). A bridge that starts before
-LibreOffice listens, and the version it then reports, ran against 24.2.7.2 without interface
-only: see *Limits*.
+LibreOffice listens, and the version it then reports, ran without interface against 25.2.3.2:
+see *Limits*.
 
 Not part of those runs: a real desktop session, a document with several sheets or pages (what
 its capture shows), documents of other kinds open next to the three families, and a LibreOffice
@@ -33,7 +33,7 @@ adapter's unit tests use a fake `uno` and run the same whether or not LibreOffic
 ## What it does
 
 The Hub reaches LibreOffice in the `uno` mode, through **three targets that share one
-bridge and one connection**:
+bridge**:
 
 | Target | Family | Documents it serves |
 |---|---|---|
@@ -233,6 +233,22 @@ current document (see *Errors*).
 To check the connection from the model's side, call `get_state` with the target `hub`: the
 three targets are listed with `connected: true` and the version LibreOffice reported.
 
+## Updating the bridge
+
+The bridge is a process that keeps the code it was started with: updating the clone or the
+package does not change it. `get_state` on `hub` shows `bridge_version`; the bridge
+described here is version `2`. The Hub still drives a bridge of version `1`, but while that
+bridge serves one client another gets `unavailable` instead of `busy`, and its scripts do
+not receive `LMM_SHARED_DIR`. After an update:
+
+1. End the running bridge: `libremodular-launch libreoffice --stop` if the launcher started
+   it, otherwise stop its process.
+2. If you copied `uno_bridge.py` elsewhere, replace the copy with the new file. A clone holds
+   it in `bridges/generated/`, a package installs it in `/usr/share/libremodular-mcp/bridges/`.
+3. Start it again as in "Starting". The launcher refuses while a LibreOffice of yours runs:
+   save your work and close it first, or start the bridge by hand.
+4. Call `get_state` on `hub` and check that `bridge_version` is `2`.
+
 ## What a script sees
 
 A script runs in the bridge, which is a separate process, in a fresh namespace that holds:
@@ -244,6 +260,7 @@ A script runs in the bridge, which is a separate process, in a fresh namespace t
 | `desktop` | `com.sun.star.frame.Desktop`, the application |
 | `doc` | The current document, of the family of the target; `None` when LibreOffice has no current document |
 | `LMM_WORK_DIR` | The private directory the Hub prepared for this application's files |
+| `LMM_SHARED_DIR` | The directory shared by the applications of one client, to pass a file from one to another |
 
 - The script is compiled under the name `<libremodular>`: line numbers in a trace are the
   lines of the script.
@@ -359,14 +376,12 @@ The `get_state` that followed returned, under `state`:
 
 - **The version is read again while it is `unknown`.** The bridge reads it when it starts and
   makes a single attempt, without waiting. If LibreOffice does not listen yet it reports
-  `unknown`, and asks again at each new connection of the Hub and at each `get_state`, until it
-  has the version; the warning that the API cannot be imported goes with it. The Hub keeps the
-  version from the `hello` of its current connection, so `get_state` and `get_state("hub")`
-  show `unknown` until the Hub connects again, even though the bridge knows the version by
-  then. LibreOffice answered on UNO 1.3 seconds after it started in one test run; on its very
-  first start in another environment (cold caches) it had not answered after 8 seconds and had
-  by 14. Tried against LibreOffice 24.2.7.2: a bridge started before LibreOffice, then
-  LibreOffice started, then the state asked again and the Hub connected again
+  `unknown`, and asks again at each connection of the Hub (one per request) and at each
+  `get_state`, until it has the version; the warning that the API cannot be imported goes
+  with it. LibreOffice answered on UNO 1.3 seconds after it started in one test run; on its
+  very first start in another environment (cold caches) it had not answered after 8 seconds
+  and had by 14. Tried against LibreOffice 25.2.3.2: a bridge started before LibreOffice,
+  then LibreOffice started, then the state asked again
   (`cargo test --test libreoffice_real -- --ignored`).
 - Only the **current** document is reachable. With several documents of a family open, a
   script gets whichever LibreOffice reports as current; the other ones are listed in
@@ -381,5 +396,7 @@ The `get_state` that followed returned, under `state`:
   the save, export and close functions of LibreOffice, a path passed as a function
   parameter, or anything a program does by talking to the UNO port itself.
 - The bridge serves one connection at a time, and one script at a time for the three
-  targets together.
+  targets together. The Hub opens a connection for each request and closes it with the
+  answer; a client that arrives while a script runs gets `busy`. The documents of
+  LibreOffice are the same for every client.
 - The named-pipe variant of the UNO connection is not supported.

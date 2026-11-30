@@ -121,6 +121,19 @@ contacter aucune application.
 
 Un modèle qui pilote les outils lit d'abord [docs/fr-FR/GUIDE_LLM.md](GUIDE_LLM.md) : six étapes, de `get_state("hub")` au traitement de chaque `status`.
 
+## Plusieurs clients à la fois
+
+Chaque client MCP lance son propre Hub, et plusieurs peuvent travailler en même temps. Chaque Hub prend sous verrou le
+premier espace de travail libre et le garde tant qu'il vit : ses propres répertoires de travail (`LMM_WORK_DIR`), son
+répertoire d'échange (`LMM_SHARED_DIR`), ses captures et son document de travail Inkscape. Un client seul reçoit toujours
+le premier espace de travail : il retrouve donc ses documents. La variable d'environnement `LIBREMODULAR_WORKSPACE`
+(lettres, chiffres, `-` et `_`, 32 au plus) donne à un client un espace de travail par son nom ; un Hub refuse de démarrer
+tant qu'un autre Hub en cours le tient.
+
+Une application pilotée par un pont exécute un script à la fois, et ses documents sont les mêmes pour tous les clients.
+Le Hub libère le pont après chaque requête ; un client qui arrive pendant qu'un script tourne reçoit `busy`. Après une mise
+à jour, redémarrez les ponts comme leurs guides le disent sous *Mise à jour du pont*.
+
 ## Applications
 
 La plateforme visée est Debian 13, et l'exemple Calc ci-dessous a aussi tourné sous Ubuntu 24.04. Sous Windows 11, seul le module Inkscape a été essayé (Inkscape 1.4.2 et 1.4.4) : les ponts de GIMP, Krita, Blender et LibreOffice y ont été essayés contre un faux hôte, pas dans les vraies applications, et `libremodular-launch` refuse de s'exécuter. Le Hub s'installe depuis un paquet natif (Debian, Ubuntu, Fedora, openSUSE Leap ou Arch Linux, voir Démarrage rapide) ou se construit depuis les sources (Démarrage rapide). Les
@@ -208,9 +221,8 @@ Le Hub ne se connecte qu'aux ponts sur `127.0.0.1` : un test lit le code source
 - Le port UNO de LibreOffice n'a aucune authentification : tout processus qui peut l'atteindre sur cette
   machine pilote LibreOffice sans le jeton, sans le garde-fou ni le journal d'audit.
 - Un autre processus du même utilisateur peut lire le fichier de jeton.
-- Dans les modes `tcp` et `uno`, un script qui boucle garde l'application (pour LibreOffice, son pont)
-  occupée jusqu'à sa fermeture : le Hub répond `timeout`, puis `busy`, et ne l'arrête pas. Seul le mode `cli`
-  tue un script qui dépasse son délai.
+- Dans les modes `tcp` et `uno`, un script qui boucle garde l'application (pour LibreOffice, son pont)  occupée jusqu'à sa fermeture : le Hub répond `timeout`, puis `busy`, à tous les clients, et ne l'arrête pas. Seul le
+  mode `cli` tue un script qui dépasse son délai.
 - `libremodular-launch` refuse un fichier de pont que le groupe ou les autres peuvent écrire, ou qui appartient à un autre utilisateur que vous et root. Un clone fait
   avec un `umask` de `002` donne le mode 664 : lancez `chmod 600` sur le fichier de pont une fois. Les modes
   600 et 644 sont acceptés ; les fichiers de pont des paquets appartiennent à root avec le mode 644.

@@ -17,8 +17,10 @@ process. Each `execute_script` starts one Python process that runs the script an
 each `get_state` starts one Python process that reads the working document, then runs
 `inkscape` once to export a capture.
 
-The working document is `current.svg` in the Hub's private work directory for Inkscape,
-`<runtime>/libremodular-mcp/work/inkscape/`. The first script creates it, private (mode
+The working document is `current.svg` in the Hub's private work directory for Inkscape. For
+a single client it is `<runtime>/libremodular-mcp/work/inkscape/`; when several clients run
+at once, each has its own, under `<runtime>/libremodular-mcp/workspaces/<name>/work/inkscape/`
+(see *Several clients at once* in the README). The first script creates it, private (mode
 600), as an empty SVG with one layer named `Layer 1`. Every script starts from that file
 as the previous script left it: nothing else persists between scripts. If `current.svg`
 is a symbolic link, belongs to another user or is open to the group or others, the Hub
@@ -60,6 +62,7 @@ this environment and nothing else from the Hub (in particular never the token):
 | `PYTHONPATH` | `/usr/share/inkscape/extensions` |
 | `LMM_DOCUMENT` | The path of `current.svg` |
 | `LMM_WORK_DIR` | The work directory |
+| `LMM_SHARED_DIR` | The directory shared by the applications of one client, to pass a file from one to another |
 | `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` | `1`: numpy, which `inkex` imports, would otherwise start one thread per core |
 
 Files the script creates follow the Hub's creation mask, `077`: they are private. A
