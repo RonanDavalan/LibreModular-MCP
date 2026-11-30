@@ -112,8 +112,8 @@ lui-même a refusé le script ou n'a pas pu l'exécuter.
 `get_state(target_app: str) -> dict` rend `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (ce qui est propre à l'application), `content_origin`, `screenshot` (le chemin d'un fichier PNG, ou
 `null`) et `warnings` ; la réponse parvient au client sous la forme du texte d'un objet JSON. La cible `hub`
-rend la liste des applications configurées, la manière dont chacune est jointe et si elle est connectée, sans
-contacter aucune application.
+rend la liste des applications configurées, avec pour chacune sa famille (`family`), son domaine (`domain`) et son
+langage (`language`), la manière dont elle est jointe et si elle est connectée, sans exécuter aucun script.
 
 `target_app` doit être le nom exact d'une application activée ; `get_state` accepte aussi `hub`. Aucun des deux outils n'accepte autre chose : `execute_script` refuse tout autre nom (son `status` est `refused`), et `get_state` répond avec `connected: false` et un avertissement.
 

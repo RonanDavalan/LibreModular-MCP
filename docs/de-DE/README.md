@@ -113,8 +113,8 @@ das Skript abgelehnt hat oder es nicht ausführen konnte.
 `get_state(target_app: str) -> dict` liefert `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (was für die Anwendung spezifisch ist), `content_origin`, `screenshot` (der Pfad einer PNG-Datei oder
 `null`) und `warnings`; die Antwort erreicht den Client als Text eines JSON-Objekts. Das Ziel `hub` liefert die
-Liste der konfigurierten Anwendungen, wie jede erreicht wird und ob sie verbunden ist, ohne eine Anwendung zu
-kontaktieren.
+Liste der konfigurierten Anwendungen, mit Familie (`family`), Gebiet (`domain`) und Sprache (`language`) jeder
+Anwendung, wie sie erreicht wird und ob sie verbunden ist, ohne ein Skript auszuführen.
 
 `target_app` muss der genaue Name einer aktivierten Anwendung sein; `get_state` akzeptiert außerdem `hub`. Keines der beiden Werkzeuge akzeptiert etwas anderes: `execute_script` weist jeden anderen Namen zurück (sein `status` ist `refused`), und `get_state` antwortet mit `connected: false` und einer Warnung.
 

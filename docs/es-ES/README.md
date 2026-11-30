@@ -110,7 +110,8 @@ pudo ejecutarlo.
 `get_state(target_app: str) -> dict` devuelve `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (lo propio de la aplicación), `content_origin`, `screenshot` (la ruta de un archivo PNG, o `null`) y
 `warnings`; la respuesta llega al cliente como el texto de un objeto JSON. El destino `hub` devuelve la lista de
-aplicaciones configuradas, cómo se llega a cada una y si está conectada, sin contactar con ninguna aplicación.
+aplicaciones configuradas, con la familia (`family`), el ámbito (`domain`) y el lenguaje (`language`) de cada una,
+cómo se llega a ella y si está conectada, sin ejecutar ningún script.
 
 `target_app` debe ser el nombre exacto de una aplicación activada; `get_state` acepta también `hub`. Ninguna de las dos herramientas acepta otra cosa: `execute_script` rechaza cualquier otro nombre (su `status` es `refused`), y `get_state` responde con `connected: false` y una advertencia.
 

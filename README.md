@@ -114,8 +114,8 @@ application named by `target_app`. It returns the text of a JSON object with `st
 `get_state(target_app: str) -> dict` returns `app`, `connected`, `app_version`, `bridge_version`,
 `captured_at`, `state` (what is specific to the application), `content_origin`, `screenshot` (the
 path of a PNG file, or `null`) and `warnings`; the answer reaches the client as the text of a JSON
-object. The target `hub` returns the list of configured applications, how each one is reached, and
-whether it is connected, without contacting any application.
+object. The target `hub` returns the list of configured applications, with the `family`, `domain` and
+`language` of each, how each one is reached and whether it is connected, without running any script.
 
 `target_app` must be the exact name of an enabled application; `get_state` also accepts `hub`. Neither tool accepts anything else: `execute_script` refuses any other name (its `status` is `refused`), and `get_state` answers with `connected: false` and a warning.
 

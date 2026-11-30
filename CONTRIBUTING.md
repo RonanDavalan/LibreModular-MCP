@@ -36,9 +36,19 @@ Added, Fixed, Documentation or Tests; any other first word files it under Change
 
 ## Adding an application
 
-A new application needs a module on the Hub side and a bridge on the application's side, with its
-guide in `docs/modules/`. The existing modules in `src/` and bridges in `bridges/adapters/` show
-the shape. Every claim in a guide comes from a run you made: give the version of the application,
+Every target the Hub knows is described by one file, `engines/<name>.toml`, embedded in the binary
+when it is built. The file gives the name of the target, its family, domain and language, and how it
+is reached; the files in `engines/` are the examples, and a key the format does not have is refused.
+Python is the only language accepted: the script guard analyses no other.
+
+- A program that runs once per script (`mode = "cli"`) needs its description and the files the
+  description names: a state script and a preview command when the model has to see a document. No
+  code of the Hub changes. `engines/inkscape.toml` is the example, and `tests/engines.rs` runs an
+  engine that exists only as a description.
+- An application that stays open (`mode = "tcp"`) needs its description and a bridge on the
+  application's side, made from an adapter in `bridges/adapters/`.
+
+Either one comes with its guide in `docs/modules/`. Every claim in a guide comes from a run you made: give the version of the application,
 the command that started it and what you did not try.
 
 ## Reporting a vulnerability

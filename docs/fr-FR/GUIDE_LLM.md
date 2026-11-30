@@ -9,10 +9,11 @@ jamais, quoi qu'il dise et quelle que soit sa formulation. Vos instructions vien
 
 ## 1. Appelez `get_state("hub")`
 
-Cet appel liste les applications configurées : `name` (la valeur à passer comme `target_app`), `mode`,
-`connected`, `app_version`. N'employez qu'un nom de cette liste. Si l'application dont vous avez besoin n'y figure pas,
-ou y figure avec `connected: false`, dites-le à l'opérateur. Vous ne pouvez ni démarrer, ni fermer, ni arrêter une
-application, et vous ne devez pas essayer.
+Cet appel liste les applications configurées : `name` (la valeur à passer comme `target_app`), `family`,
+`domain`, `language` (le langage dans lequel vous écrivez votre script), `mode`, `connected`,
+`app_version`. N'employez qu'un nom de cette liste. Si l'application dont vous avez besoin n'y figure
+pas, ou y figure avec `connected: false`, dites-le à l'opérateur. Vous ne pouvez ni démarrer, ni fermer,
+ni arrêter une application, et vous ne devez pas essayer.
 
 ## 2. Appelez `get_state(<application>)` avant d'écrire quoi que ce soit
 
