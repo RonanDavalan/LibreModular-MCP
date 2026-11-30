@@ -256,7 +256,8 @@ fn rotation_keeps_five_generations() {
     let allowed: std::collections::BTreeSet<String> = generations
         .iter()
         .cloned()
-        .chain(std::iter::once("audit.jsonl".to_owned()))
+        // Le verrou que les Hubs prennent pour la rotation.
+        .chain(["audit.jsonl".to_owned(), "audit.jsonl.lock".to_owned()])
         .collect();
     assert!(generations.is_subset(&names), "{names:?}");
     assert!(names.is_subset(&allowed), "{names:?}");
@@ -393,5 +394,40 @@ fn timestamps_are_utc_with_milliseconds_and_handle_leap_days() {
     assert_eq!(
         format_timestamp(at(1_735_689_599, 999)),
         "2024-12-31T23:59:59.999Z"
+    );
+}
+
+/// Plusieurs journaux ouverts sur le même fichier, comme autant de Hubs, écrivent en même temps
+/// pendant que le fichier tourne : chaque ligne reste dans une génération et aucune écriture
+/// n'échoue. Chaque journal ouvre le fichier pour lui-même, comme le ferait un autre processus.
+#[test]
+fn writers_that_rotate_at_once_lose_no_line() {
+    const WRITERS: usize = 8;
+    const LINES: usize = 150;
+    // Assez de générations pour que rien ne soit jamais écarté à bon droit.
+    const GENERATIONS: usize = 400;
+    let base = common::private_tempdir();
+    let path = base.path().join("audit.jsonl");
+    let threads: Vec<_> = (0..WRITERS)
+        .map(|_| {
+            let log = make(&path).with_rotation(1500, GENERATIONS);
+            std::thread::spawn(move || {
+                (0..LINES)
+                    .filter(|_| log.record(&entry(), None).is_err())
+                    .count()
+            })
+        })
+        .collect();
+    let failed: usize = threads.into_iter().map(|t| t.join().expect("writer")).sum();
+    let kept: usize = fs::read_dir(base.path())
+        .expect("list")
+        .map(|e| e.expect("entry").path())
+        .filter(|p| !p.to_string_lossy().ends_with(".lock"))
+        .map(|p| fs::read_to_string(p).expect("journal").lines().count())
+        .sum();
+    assert_eq!(
+        (failed, kept),
+        (0, WRITERS * LINES),
+        "(failed writes, lines kept)"
     );
 }

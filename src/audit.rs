@@ -18,8 +18,8 @@ use sha2::{Digest, Sha256};
 use crate::config::Limits;
 use crate::output::{OutputError, finalize, to_text};
 use crate::security::{
-    Category, ControlAccess, SecurityError, Token, ensure_private_dir, open_control_file,
-    reserve_space,
+    Category, ControlAccess, SecurityError, Token, ensure_private_dir, lock_private_file,
+    open_control_file, reserve_space,
 };
 
 /// Les clés fixes d'une ligne du journal, dans l'ordre où elles sont écrites.
@@ -327,10 +327,26 @@ impl AuditLog {
             .len();
         drop(file);
         if size > self.max_bytes {
-            self.rotate()
-                .map_err(|error| AuditUnavailable::new(&error))?;
+            self.rotate_if_still_full()?;
         }
         Ok(())
+    }
+
+    /// La rotation, sous un verrou que tous les Hubs prennent. Le fichier écrit a pu être déplacé
+    /// par un autre entre l'écriture et le verrou : la taille se relit au chemin du journal.
+    fn rotate_if_still_full(&self) -> Result<(), AuditUnavailable> {
+        let mut lock_name = self.path.clone().into_os_string();
+        lock_name.push(".lock");
+        let _locked = lock_private_file(Path::new(&lock_name))
+            .map_err(|error| AuditUnavailable::new(&error))?;
+        match fs::symlink_metadata(&self.path) {
+            Ok(info) if info.len() > self.max_bytes => {
+                self.rotate().map_err(|error| AuditUnavailable::new(&error))
+            }
+            Ok(_) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(AuditUnavailable::new(&error)),
+        }
     }
 
     fn generation(&self, index: usize) -> PathBuf {

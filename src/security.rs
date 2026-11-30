@@ -12,7 +12,7 @@ use std::ffi::OsString;
 use std::fmt;
 #[cfg(unix)]
 use std::fs::DirBuilder;
-use std::fs::{self, File};
+use std::fs::{self, File, TryLockError};
 use std::io::{self, Read, Write};
 #[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
@@ -519,6 +519,37 @@ pub fn ensure_private_file(path: &Path, initial: &[u8]) -> Result<(), SecurityEr
         }
         Err(error) => Err(error),
     }
+}
+
+/// Prend sans attendre le verrou exclusif du fichier privé `path`, créé vide au besoin. `None`
+/// quand un autre le tient. Le verrou vit tant que le fichier rendu reste ouvert ; le système le
+/// libère à la mort du processus.
+///
+/// # Erreurs
+/// Voir [`ensure_private_file`], ou un système de fichiers qui ne sait pas verrouiller.
+pub fn try_lock_private_file(path: &Path) -> Result<Option<File>, SecurityError> {
+    let file = open_lock_file(path)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(e)) => Err(io_error("lock", path, e)),
+    }
+}
+
+/// Comme [`try_lock_private_file`], en attendant que le verrou soit libre.
+///
+/// # Erreurs
+/// Voir [`try_lock_private_file`].
+pub fn lock_private_file(path: &Path) -> Result<File, SecurityError> {
+    let file = open_lock_file(path)?;
+    file.lock().map_err(|e| io_error("lock", path, e))?;
+    Ok(file)
+}
+
+/// Ouvert en lecture : sous Windows un descripteur en ajout seul ne peut pas être verrouillé.
+fn open_lock_file(path: &Path) -> Result<File, SecurityError> {
+    ensure_private_file(path, b"")?;
+    open_control_file(path, ControlAccess::Read)
 }
 
 /// Écrit `bytes` dans un fichier privé créé pour l'occasion : ce qui portait ce nom est d'abord
