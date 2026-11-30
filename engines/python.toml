@@ -1,0 +1,33 @@
+schema = 1
+name = "python"
+order = 80
+family = "interpreter"
+domain = "script"
+language = "python"
+description = "Python 3 scripts, one isolated process per script."
+package = "python3"
+tried = ["3.13.5"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+
+[cli.run]
+program = "interpreter"
+args = ["-c", "{file:python.run.py}", "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}"]
+
+[cli.version]
+program = "interpreter"
+args = ["--version"]
+prefix = "Python"
+
+# Sans table `windows` : sous Windows, qui n'a pas ce bac, le moteur est injoignable.
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

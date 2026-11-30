@@ -396,3 +396,23 @@ fn the_hub_drives_the_installed_inkscape_when_it_is_there() {
         "{state}"
     );
 }
+
+// --- un moteur qui n'existe que dans son bac ---------------------------------------------------
+
+#[test]
+fn an_engine_that_only_runs_in_its_sandbox_is_unavailable() {
+    let base = common::private_tempdir();
+    let hub = common::hub::build(
+        base.path(),
+        common::hub::config("[apps.python]\nenabled = true\n"),
+        vec![],
+    );
+    let mut session = common::hub::Session::start(hub.server.clone());
+    let answer = session.execute("python", "open(r'ran', 'w').close()\n");
+    assert_eq!(answer["status"], "unavailable", "{answer}");
+    let reason = answer["reason"].as_str().expect("reason");
+    assert!(reason.contains("which Windows does not have"), "{reason}");
+    let state = session.state("python");
+    assert_eq!(state["connected"], false, "{state}");
+    assert_eq!(hub.audit_rows()[0]["guard"], json!("isolated"));
+}

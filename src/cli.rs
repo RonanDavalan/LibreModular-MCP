@@ -10,7 +10,7 @@
 
 use std::ffi::OsString;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand};
@@ -30,6 +30,7 @@ use tokio::signal::windows::{ctrl_break, ctrl_c};
 use crate::audit::{AuditLog, AuditUnavailable};
 use crate::config::{self, APP_DEFAULTS, ConfigError, Limits, Paths};
 use crate::registry::Registry;
+use crate::sandbox::{self, Sandbox};
 use crate::security::{
     ControlAccess, SecurityError, create_token, ensure_private_dir, harden_process, load_token,
     open_control_file,
@@ -57,6 +58,50 @@ enum Command {
         #[arg(long, help = "Replace the existing token")]
         rotate: bool,
     },
+    /// La commande que le Hub se donne à lui-même dans le bac ; elle n'est pas pour l'opérateur.
+    #[command(name = sandbox::LAUNCHER_COMMAND, hide = true)]
+    Sandbox {
+        #[arg(long)]
+        processes: u32,
+        #[arg(long)]
+        read: Vec<PathBuf>,
+        #[arg(long)]
+        write: Vec<PathBuf>,
+        #[arg(last = true)]
+        command: Vec<OsString>,
+    },
+}
+
+/// Le code de sortie quand une restriction ou le programme du moteur ne peut pas démarrer.
+const SANDBOX_FAILED: u8 = 126;
+
+/// Pose les restrictions du bac puis remplace le processus par le programme. Sans programme,
+/// l'épreuve s'arrête une fois les restrictions posées. Ne lit ni la configuration ni le jeton.
+fn run_in_sandbox(
+    processes: u32,
+    read: &[PathBuf],
+    write: &[PathBuf],
+    command: &[OsString],
+    err: &mut dyn Write,
+) -> u8 {
+    let mut fail = |why: String| {
+        let _ = writeln!(err, "libremodular-mcp sandbox: {why}");
+        SANDBOX_FAILED
+    };
+    if let Err(why) = sandbox::restrict(processes, read, write) {
+        return fail(why);
+    }
+    let Some((program, arguments)) = command.split_first() else {
+        return 0;
+    };
+    #[cfg(unix)]
+    let why = crate::launch::replace_process(program, arguments).to_string();
+    #[cfg(not(unix))]
+    let why = {
+        let _ = (program, arguments);
+        "no sandbox on this system".to_owned()
+    };
+    fail(format!("cannot start the program: {why}"))
 }
 
 /// Configuration d'exemple commentée ; chaque application démarre désactivée.
@@ -80,6 +125,9 @@ pub fn example_config_text() -> String {
         "# audit_script_text = false".to_owned(),
         "# Absolute directories scripts may write to, besides their own work directory.".to_owned(),
         "# extra_write_roots = []".to_owned(),
+        "# Absolute directories a script of an isolated engine (inkscape, python) may read."
+            .to_owned(),
+        "# read_roots = []".to_owned(),
         String::new(),
     ];
     for defaults in APP_DEFAULTS.iter() {
@@ -228,6 +276,12 @@ pub fn run_with(
         }
     };
     match cli.command {
+        Some(Command::Sandbox {
+            processes,
+            read,
+            write,
+            command,
+        }) => run_in_sandbox(processes, &read, &write, &command, err),
         Some(Command::Init { rotate }) => match locate() {
             Ok(paths) => run_init(&paths, rotate, out, err),
             Err(error) => {
@@ -316,8 +370,12 @@ pub fn prepare_server(paths: &Paths) -> Result<HubServer, ServeError> {
     let volatile_dir = paths.require_runtime_dir()?.to_path_buf();
     let requested = config::workspace_name_from_process()?;
     let workspace = Workspace::claim(&volatile_dir, requested.as_deref())?;
+    // Le Hub se relance dans le bac ; le jeton, la configuration et le journal n'y entrent jamais.
+    let launcher = std::env::current_exe().map_err(ServeError::Runtime)?;
+    let sandbox = Sandbox::new(launcher)
+        .with_protected(vec![paths.config_dir.clone(), paths.state_dir.clone()]);
     let registry =
-        Registry::from_config_with_exchange(&config, &token, Some(workspace.exchange_dir()));
+        Registry::from_config_isolated(&config, &token, Some(workspace.exchange_dir()), sandbox);
     let server = build_server(HubContext {
         config,
         registry,

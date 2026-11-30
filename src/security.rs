@@ -954,6 +954,11 @@ fn root_of(path: &Path) -> PathBuf {
 }
 
 fn realpath(path: &Path) -> Result<PathBuf, SecurityError> {
+    resolve_noting_links(path, &mut Vec::new())
+}
+
+/// [`realpath`], qui note aussi l'adresse de chaque lien traversé.
+fn resolve_noting_links(path: &Path, links: &mut Vec<PathBuf>) -> Result<PathBuf, SecurityError> {
     let mut pending: VecDeque<OsString> = VecDeque::new();
     for component in path.components() {
         match component {
@@ -977,6 +982,7 @@ fn realpath(path: &Path) -> Result<PathBuf, SecurityError> {
             resolved = candidate;
             continue;
         }
+        links.push(candidate.clone());
         hops += 1;
         if hops > MAX_SYMLINK_HOPS {
             return Err(SecurityError::InvalidPath {
@@ -996,6 +1002,49 @@ fn realpath(path: &Path) -> Result<PathBuf, SecurityError> {
         }
     }
     Ok(resolved)
+}
+
+/// Le chemin d'un chemin absolu une fois tous ses liens suivis ; les composants absents sont gardés.
+///
+/// # Erreurs
+/// Un chemin relatif, une chaîne de liens sans fin ou un lien illisible.
+pub fn resolved_path(path: &Path) -> Result<PathBuf, SecurityError> {
+    if !path.is_absolute() {
+        return Err(SecurityError::InvalidPath {
+            path: path.to_path_buf(),
+        });
+    }
+    realpath(path)
+}
+
+/// Les liens symboliques que la résolution d'un chemin absolu traverse, chacun à son adresse réelle.
+///
+/// # Erreurs
+/// Voir [`resolved_path`].
+pub fn links_on_the_way(path: &Path) -> Result<Vec<PathBuf>, SecurityError> {
+    let mut links = Vec::new();
+    if path.is_absolute() {
+        resolve_noting_links(path, &mut links)?;
+        Ok(links)
+    } else {
+        Err(SecurityError::InvalidPath {
+            path: path.to_path_buf(),
+        })
+    }
+}
+
+/// Ce vers quoi pointe `path` quand c'est lui-même un lien symbolique, tel qu'il est écrit.
+#[must_use]
+pub fn link_target(path: &Path) -> Option<PathBuf> {
+    fs::read_link(path).ok()
+}
+
+/// Dit si le processus a les droits de `root`, auxquels le noyau n'applique pas la borne du nombre
+/// de processus.
+#[cfg(unix)]
+#[must_use]
+pub fn runs_as_root() -> bool {
+    current_uid() == ROOT_UID
 }
 
 /// Résout les liens symboliques et exige que le résultat reste dans `root`.

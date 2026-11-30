@@ -214,6 +214,8 @@ pub struct SecuritySettings {
     pub allow_dangerous_scripts: bool,
     pub audit_script_text: bool,
     pub extra_write_roots: Vec<String>,
+    /// Les répertoires que les moteurs isolés peuvent lire.
+    pub read_roots: Vec<String>,
 }
 
 /// Les réglages d'une application.
@@ -368,6 +370,7 @@ struct RawSecurity {
     allow_dangerous_scripts: Option<bool>,
     audit_script_text: Option<bool>,
     extra_write_roots: Option<Vec<String>>,
+    read_roots: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -497,25 +500,31 @@ fn validate_limits(raw: Option<RawHub>) -> Result<Limits, ConfigError> {
     Ok(limits)
 }
 
+/// Une liste de répertoires : des chemins absolus, aucun vide.
+fn absolute_roots(given: Option<Vec<String>>, key: &str) -> Result<Vec<String>, ConfigError> {
+    let roots = given.unwrap_or_default();
+    if roots.iter().any(String::is_empty) {
+        return Err(invalid(format!(
+            "{key} must be a list of non-empty strings"
+        )));
+    }
+    if roots.iter().any(|root| !Path::new(root).is_absolute()) {
+        return Err(invalid(format!("{key} entries must be absolute paths")));
+    }
+    Ok(roots)
+}
+
 fn validate_security(raw: Option<RawSecurity>) -> Result<SecuritySettings, ConfigError> {
     let Some(raw) = raw else {
         return Ok(SecuritySettings::default());
     };
-    let roots = raw.extra_write_roots.unwrap_or_default();
-    if roots.iter().any(String::is_empty) {
-        return Err(invalid(
-            "security.extra_write_roots must be a list of non-empty strings",
-        ));
-    }
-    if roots.iter().any(|root| !Path::new(root).is_absolute()) {
-        return Err(invalid(
-            "security.extra_write_roots entries must be absolute paths",
-        ));
-    }
+    let roots = absolute_roots(raw.extra_write_roots, "security.extra_write_roots")?;
+    let read_roots = absolute_roots(raw.read_roots, "security.read_roots")?;
     Ok(SecuritySettings {
         allow_dangerous_scripts: raw.allow_dangerous_scripts.unwrap_or(false),
         audit_script_text: raw.audit_script_text.unwrap_or(false),
         extra_write_roots: roots,
+        read_roots,
     })
 }
 

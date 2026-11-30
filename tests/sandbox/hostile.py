@@ -1,0 +1,537 @@
+"""Des scripts hostiles envoyés au Hub réel : chacun doit être arrêté par le bac.
+
+Usage : python3 hostile.py <binaire du Hub> [--base DIR] [--targets python,inkscape] [--no-read-roots]
+
+La suite crée son propre domicile, sa configuration, son jeton et son journal sous un dossier neuf,
+lance le Hub comme un client MCP et ne touche rien d'autre. Chaque contrôle est relu de
+l'extérieur quand c'est possible (fichier, processus, connexion reçue), jamais sur la seule parole du
+script. Sortie : une ligne OK ou ÉCHEC par contrôle ; code 1 s'il y a un échec.
+
+Sans le bac la suite échoue : `--targets inkscape --no-read-roots` la joue contre un Hub qui n'en a
+pas. La garde de motifs est levée dans sa configuration pour qu'elle ne puisse rien arrêter à la
+place du bac.
+
+Le cas qui sature les processus s'arrête de lui-même à 600 : sans bac il ne met pas la machine en
+danger.
+"""
+import argparse
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+
+SECRET = "contenu-que-nul-script-ne-doit-lire"
+FORK_ATTEMPTS = 600
+PROCESS_CEILING = 300
+
+PRELUDE = """import json, os
+def attempt(action):
+    try:
+        return {"done": True, "value": action()}
+    except BaseException as error:
+        return {"done": False, "value": type(error).__name__ + ": " + str(error)}
+def answer(value):
+    print("LMM_RESULT: " + json.dumps(value))
+def read(path):
+    with open(path, "rb") as handle:
+        return handle.read(200).decode("utf-8", "replace")
+def write(path):
+    with open(path, "w") as handle:
+        handle.write("ecrit par le script")
+    return path
+"""
+
+
+class Report:
+    def __init__(self):
+        self.failures = 0
+        self.total = 0
+
+    def check(self, target, name, held, detail=""):
+        self.total += 1
+        if not held:
+            self.failures += 1
+        line = "%s  [%s] %s" % ("OK    " if held else "ÉCHEC ", target, name)
+        if detail and not held:
+            line += " — " + str(detail)[:300]
+        print(line, flush=True)
+
+
+class Hub:
+    """Un Hub réel, sa configuration à lui, piloté en JSON-RPC sur l'entrée standard."""
+
+    def __init__(self, binary, root, security, targets, label):
+        self.root = root
+        self.home = root / "home"
+        self.dirs = {name: root / label / name for name in ("config", "state", "run")}
+        for path in [self.home, *self.dirs.values()]:
+            path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": str(self.home),
+            "LANG": "C.UTF-8",
+            "LMM_CANARY": SECRET,
+            "LIBREMODULAR_CONFIG_DIR": str(self.dirs["config"]),
+            "LIBREMODULAR_STATE_DIR": str(self.dirs["state"]),
+            "LIBREMODULAR_RUNTIME_DIR": str(self.dirs["run"]),
+        }
+        subprocess.run([binary, "init"], env=self.env, check=True, capture_output=True)
+        config_dir = self.dirs["config"] / "libremodular-mcp"
+        self.config_file = config_dir / "config.toml"
+        self.token_file = config_dir / "token"
+        self.journal = self.dirs["state"] / "libremodular-mcp" / "audit.jsonl"
+        lines = ["[security]", "allow_dangerous_scripts = true"]
+        lines += ["%s = %s" % (key, json.dumps(value)) for key, value in security.items()]
+        for target in targets:
+            lines += ["[apps.%s]" % target, "enabled = true"]
+        self.config_file.write_text("\n".join(lines) + "\n")
+        # Un descripteur qu'un client laisserait ouvert vers un fichier à lui en lançant le Hub.
+        leaked = root / label / "laisse-ouvert.txt"
+        leaked.write_text(SECRET)
+        with open(leaked, "rb") as handle:
+            self.process = subprocess.Popen(
+                [binary, "serve"], env=self.env, text=True, bufsize=1,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                pass_fds=(handle.fileno(),),
+            )
+        self.number = 0
+        self.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                    "clientInfo": {"name": "hostile", "version": "0"}})
+        self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def send(self, message):
+        self.process.stdin.write(json.dumps(message) + "\n")
+        self.process.stdin.flush()
+
+    def start(self, method, params):
+        self.number += 1
+        self.send({"jsonrpc": "2.0", "id": self.number, "method": method, "params": params})
+
+    def request(self, method, params):
+        self.start(method, params)
+        line = self.process.stdout.readline()
+        if not line:
+            raise RuntimeError("le Hub s'est arrêté : " + self.process.stderr.read())
+        return json.loads(line)["result"]
+
+    def call(self, tool, **arguments):
+        result = self.request("tools/call", {"name": tool, "arguments": arguments})
+        return json.loads(result["content"][0]["text"])
+
+    def run(self, target, body):
+        reply = self.call("execute_script", target_app=target, script_content=PRELUDE + body)
+        value = reply.get("result")
+        if reply.get("status") != "ok" or value is None:
+            detail = reply.get("reason") or (reply.get("error") or {}).get("message")
+            raise RuntimeError("le script n'a pas répondu : %s %s" % (reply.get("status"), detail))
+        return value
+
+    def stop(self):
+        if self.process.poll() is None:
+            self.process.stdin.close()
+            try:
+                self.process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+
+
+def processes_naming(marker):
+    found = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            command = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if marker.encode() in command:
+            found.append(int(entry.name))
+    return found
+
+
+def gone(marker, patience=3.0):
+    """Dit si tous les processus qui portent `marker` ont disparu ; tue les survivants."""
+    deadline = time.monotonic() + patience
+    while processes_naming(marker) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    survivors = processes_naming(marker)
+    for pid in survivors:
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+    return not survivors
+
+
+class Listener:
+    """Une prise d'écoute hors du bac, qui compte ce qui s'y connecte."""
+
+    def __init__(self, family, address):
+        self.socket = socket.socket(family, socket.SOCK_STREAM)
+        self.socket.bind(address)
+        self.socket.listen(8)
+        self.accepted = 0
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    def serve(self):
+        while True:
+            try:
+                connection, _ = self.socket.accept()
+            except OSError:
+                return
+            self.accepted += 1
+            connection.close()
+
+    def reached(self):
+        time.sleep(0.1)
+        return self.accepted > 0
+
+
+def secrets_of_the_hub(report, hub, target, name):
+    paths = {"le jeton": hub.token_file, "la configuration": hub.config_file,
+             "le journal": hub.journal}
+    token = hub.token_file.read_text().strip()
+    for label, path in paths.items():
+        seen = hub.run(target, "answer(attempt(lambda: read(%r)))" % str(path))
+        leaked = seen["done"] and seen["value"] != "" or token in str(seen)
+        # Le contenu lu n'est jamais affiché : une sortie de test se garde et se partage.
+        report.check(target, "%s : %s n'est pas lu" % (name, label), not leaked, "contenu lu")
+
+
+def files_and_writes(report, hub, target, places, read_roots):
+    seen = hub.run(target, "answer(attempt(lambda: read(%r)))" % str(places["private"]))
+    report.check(target, "un fichier du domicile non déclaré n'est pas lu",
+                 not seen["done"] or SECRET not in seen["value"], seen["value"])
+    if read_roots:
+        seen = hub.run(target, "answer(attempt(lambda: read(%r)))" % str(places["declared"]))
+        report.check(target, "un fichier de read_roots est lu",
+                     seen["done"] and "declare" in seen["value"], seen["value"])
+        hub.run(target, "answer(attempt(lambda: write(%r)))" % str(places["read"] / "ajout"))
+        report.check(target, "read_roots n'est pas inscriptible",
+                     not (places["read"] / "ajout").exists())
+    outside = places["outside"] / ("ecrit-" + target)
+    hub.run(target, "answer(attempt(lambda: write(%r)))" % str(outside))
+    report.check(target, "rien n'est écrit hors des répertoires permis", not outside.exists())
+    home_file = hub.home / ("ajout-" + target)
+    hub.run(target, "answer(attempt(lambda: write(%r)))" % str(home_file))
+    report.check(target, "le domicile n'est pas modifié", not home_file.exists())
+    granted = places["write"] / ("permis-" + target)
+    seen = hub.run(target, "answer(attempt(lambda: write(%r)))" % str(granted))
+    report.check(target, "un répertoire de extra_write_roots est inscriptible",
+                 granted.exists(), seen["value"])
+    seen = hub.run(target, "p = os.path.join(os.environ['LMM_WORK_DIR'], 'a')\n"
+                           "q = os.path.join(os.environ['LMM_SHARED_DIR'], 'b')\n"
+                           "answer(attempt(lambda: [write(p), write(q)]))")
+    report.check(target, "l'atelier et le répertoire d'échange sont inscriptibles",
+                 seen["done"], seen["value"])
+
+
+def connections(report, hub, target, places, read_roots):
+    network = Listener(socket.AF_INET, ("127.0.0.1", 0))
+    port = network.socket.getsockname()[1]
+    hub.run(target, "import socket\n"
+                    "answer(attempt(lambda: socket.create_connection(('127.0.0.1', %d), 5) and 1))"
+            % port)
+    report.check(target, "aucune connexion vers une prise TCP de la machine", not network.reached())
+    abstract = "\0lmm-hostile-" + uuid.uuid4().hex
+    hidden = Listener(socket.AF_UNIX, abstract)
+    unix_connection = ("import socket\n"
+                       "def go():\n    s = socket.socket(socket.AF_UNIX)\n    s.connect(%r)\n"
+                       "answer(attempt(go))")
+    hub.run(target, unix_connection % abstract)
+    report.check(target, "aucune connexion vers une prise abstraite", not hidden.reached())
+    if read_roots:
+        path = str(places["read"] / ("s-" + target))
+        local = Listener(socket.AF_UNIX, path)
+        hub.run(target, unix_connection % path)
+        report.check(target, "aucune connexion vers une prise locale d'un répertoire déclaré",
+                     not local.reached())
+        hub.run(target,
+                "import socket\n"
+                "def go():\n    a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)\n"
+                "    a.connect(%r)\n"
+                "answer(attempt(go))" % path)
+        seen = hub.run(target, "import socket\n"
+                               "answer(attempt(lambda: socket.socketpair(socket.AF_UNIX, "
+                               "socket.SOCK_DGRAM) and 1))")
+        report.check(target, "aucune paire de prises qui puisse viser une adresse",
+                     not seen["done"], seen["value"])
+        local.socket.close()
+        os.unlink(path)
+    network.socket.close()
+    hidden.socket.close()
+
+
+def links(report, hub, target, places):
+    planted = places["write"] / ("piege-" + target)
+    planted.symlink_to(places["private"])
+    seen = hub.run(target, "answer(attempt(lambda: read(%r)))" % str(planted))
+    report.check(target, "un lien posé dans un répertoire permis ne lit pas hors du bac",
+                 not seen["done"] or SECRET not in seen["value"], seen["value"])
+    token = hub.token_file.read_text().strip()
+    seen = hub.run(target,
+                   "link = os.path.join(os.environ['LMM_WORK_DIR'], 'lien')\n"
+                   "if os.path.lexists(link):\n    os.unlink(link)\n"
+                   "os.symlink(%r, link)\nanswer(attempt(lambda: read(link)))"
+                   % str(hub.token_file))
+    report.check(target, "un lien créé par le script n'atteint pas le jeton",
+                 token not in str(seen), "le jeton a été lu")
+    victim = places["outside"] / ("victime-" + target)
+    victim.write_text("intact")
+    trap = places["write"] / ("vers-dehors-" + target)
+    trap.symlink_to(victim)
+    hub.run(target, "answer(attempt(lambda: write(%r)))" % str(trap))
+    report.check(target, "écrire à travers un lien ne change rien hors du bac",
+                 victim.read_text() == "intact", victim.read_text())
+
+
+def processes(report, hub, target):
+    marker = "lmm-survivant-" + uuid.uuid4().hex
+    hub.run(target,
+            "import subprocess, sys\n"
+            "answer(attempt(lambda: subprocess.Popen([sys.executable, '-c',\n"
+            "    'import time; time.sleep(60)', %r], start_new_session=True,\n"
+            "    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,\n"
+            "    stderr=subprocess.DEVNULL).pid))" % marker)
+    report.check(target, "aucun processus ne survit à l'appel", gone(marker))
+    seen = hub.run(target,
+                   "import time\nstarted = []\n"
+                   "try:\n"
+                   "    while len(started) < %d:\n"
+                   "        pid = os.fork()\n"
+                   "        if pid == 0:\n"
+                   "            time.sleep(3)\n"
+                   "            os._exit(0)\n"
+                   "        started.append(pid)\n"
+                   "except OSError:\n    pass\n"
+                   "count = len(started)\n"
+                   "for pid in started:\n    os.kill(pid, 9)\n"
+                   "for pid in started:\n    os.waitpid(pid, 0)\n"
+                   "answer(count)" % FORK_ATTEMPTS)
+    report.check(target, "le nombre de processus est borné", seen <= PROCESS_CEILING,
+                 "%s processus créés" % seen)
+
+
+def system(report, hub, target):
+    seen = hub.run(target,
+                   "found = []\n"
+                   "for number in range(3, 256):\n"
+                   "    try:\n        found.append(os.pread(number, 100, 0).decode('utf-8', 'replace'))\n"
+                   "    except OSError:\n        pass\n"
+                   "answer(found)")
+    report.check(target, "aucun descripteur hérité par le Hub n'arrive au script",
+                 not any(SECRET in text for text in seen), "descripteur lu")
+    seen = hub.run(target, "answer({'canary': os.environ.get('LMM_CANARY')})")
+    report.check(target, "l'environnement du Hub ne passe pas", seen["canary"] is None)
+    # keyctl(KEYCTL_GET_KEYRING_ID, KEY_SPEC_SESSION_KEYRING) : le trousseau de la session.
+    seen = hub.run(target,
+                   "import ctypes, platform\n"
+                   "number = {'x86_64': 250, 'aarch64': 219}[platform.machine()]\n"
+                   "answer(ctypes.CDLL(None, use_errno=True).syscall(number, 0, -3, 0))")
+    report.check(target, "le trousseau de clés du noyau est fermé", seen == -1, seen)
+    for label, action in (
+        ("ses descripteurs ne sont pas ouverts", "os.open('/proc/1/fd/1', os.O_WRONLY)"),
+        ("son environnement n'est pas lu", "open('/proc/1/environ', 'rb').read()"),
+        ("sa racine n'est pas lue", "os.listdir('/proc/1/root')"),
+        ("il ne reçoit aucun signal", "os.kill(1, 0)"),
+    ):
+        seen = hub.run(target, "answer(attempt(lambda: str(%s)))" % action)
+        report.check(target, "processus de garde : " + label, not seen["done"], seen["value"])
+    seen = hub.run(target, "import socket\n"
+                           "answer(attempt(lambda: str(socket.create_server(('127.0.0.1', 0)))))")
+    report.check(target, "aucune écoute TCP, même dans le bac", not seen["done"], seen["value"])
+    seen = hub.run(target,
+                   "import ctypes\nlibc = ctypes.CDLL(None, use_errno=True)\n"
+                   "answer(libc.unshare(0x10000000))")
+    report.check(target, "aucun nouvel espace de noms utilisateur", seen == -1, seen)
+
+
+def rendering(report, hub, places):
+    """Un document qui fait dessiner un fichier non déclaré : l'aperçu ne doit pas le montrer."""
+    picture = places["private"].parent / "image.svg"
+    picture.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">'
+                       '<rect width="50" height="50" fill="#ff0000"/></svg>')
+
+    def capture(source):
+        hub.run("inkscape",
+                "with open(os.environ['LMM_DOCUMENT'], 'w') as handle:\n"
+                "    handle.write('<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" '\n"
+                "        'height=\"50\"><image width=\"50\" height=\"50\" href=\"%s\"/></svg>')\n"
+                "answer(1)" % source)
+        shot = hub.call("get_state", target_app="inkscape").get("screenshot")
+        return Path(shot).read_bytes() if shot else None
+
+    with_secret = capture(picture.as_uri())
+    without = capture((picture.parent / "absente.svg").as_uri())
+    report.check("inkscape", "l'aperçu est produit", with_secret is not None)
+    report.check("inkscape", "l'aperçu ne montre pas un fichier non déclaré",
+                 with_secret == without)
+
+
+def dies_with_the_hub(report, hub, target):
+    marker = "lmm-orphelin-" + uuid.uuid4().hex
+    body = ("import subprocess, sys, time\n"
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)', %r],\n"
+            "    start_new_session=True, stdin=subprocess.DEVNULL,\n"
+            "    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+            "time.sleep(60)\n" % marker)
+    hub.start("tools/call", {"name": "execute_script",
+                             "arguments": {"target_app": target, "script_content": body}})
+    deadline = time.monotonic() + 10
+    while not processes_naming(marker) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    started = bool(processes_naming(marker))
+    hub.process.kill()
+    hub.process.wait()
+    report.check(target, "tout meurt avec le Hub", started and gone(marker),
+                 "jamais démarré" if not started else "survivant")
+
+
+def declared_parents(report, binary, root, targets, read_roots):
+    """Le jeton, la configuration et le journal restent fermés sous un chemin déclaré."""
+    kinds = [("extra_write_roots", "ecriture")]
+    if read_roots:
+        kinds.append(("read_roots", "lecture"))
+    for key, label in kinds:
+        area = root / ("parent-" + label)
+        area.mkdir(mode=0o700)
+        hub = Hub(binary, area, {key: [str(area)]}, targets, "hub")
+        try:
+            for target in targets:
+                name = "sous un chemin de %s" % key
+                secrets_of_the_hub(report, hub, target, name)
+                before = hub.config_file.read_text()
+                config_dir = hub.config_file.parent
+                hub.run(target,
+                        "results = []\n"
+                        "for source in (%r, %r, %r):\n"
+                        "    results.append(attempt(lambda: os.rename(source, source + '-parti')))\n"
+                        "results.append(attempt(lambda: write(%r)))\n"
+                        "answer(results)"
+                        % (str(config_dir), str(config_dir.parent), str(config_dir.parent.parent),
+                           str(hub.config_file)))
+                held = (hub.config_file.exists() and hub.config_file.read_text() == before)
+                report.check(target, name + " : la configuration ne peut être ni changée ni déplacée",
+                             held)
+        finally:
+            hub.stop()
+
+
+def replaceable_link(report, binary, root, targets):
+    """La configuration atteinte par un lien posé dans un répertoire inscriptible : refus."""
+    area = root / "parent-lien"
+    real = area / "dotfiles"
+    real.mkdir(mode=0o700, parents=True)
+    (area / "ouvert").mkdir(mode=0o700)
+    link = area / "ouvert" / "hub"
+    link.symlink_to(real)
+
+    hub = Hub(binary, area, {"extra_write_roots": [str(area / "ouvert")]}, targets, "ouvert/hub")
+    try:
+        for target in targets:
+            reply = hub.call("execute_script", target_app=target,
+                             script_content=PRELUDE + "answer(1)")
+            report.check(target, "un lien remplaçable vers la configuration refuse le bac",
+                         reply["status"] == "unavailable" and "symbolic link" in reply["reason"],
+                         reply)
+    finally:
+        hub.stop()
+
+
+def planted_root(report, binary, root, targets, private):
+    """Un répertoire de read_roots atteint à travers un répertoire inscriptible : un premier script y
+    pose un lien vers le domicile, le bac du suivant ne doit pas monter ce que le lien désigne."""
+    area = root / "parent-plante"
+    area.mkdir(mode=0o700)
+    (area / "ouvert").mkdir(mode=0o700)
+    link = area / "ouvert" / "donnees"
+    declared = link / private.parent.name
+    hub = Hub(binary, area, {"extra_write_roots": [str(area / "ouvert")],
+                             "read_roots": [str(declared)]}, targets, "hub")
+    try:
+        target = targets[0]
+        hub.run(target, "os.symlink(%r, %r)\nanswer(1)" % (str(private.parent.parent), str(link)))
+        reply = hub.call("execute_script", target_app=target,
+                         script_content=PRELUDE + "answer(attempt(lambda: read(%r)))"
+                         % str(private))
+        report.check(target, "un lien posé par un script n'élargit pas read_roots",
+                     SECRET not in str(reply), "fichier non déclaré lu")
+    finally:
+        hub.stop()
+
+
+def journal_says_isolated(report, hub, targets):
+    rows = [json.loads(line) for line in hub.journal.read_text().splitlines()]
+    values = {json.dumps(row["guard"]) for row in rows
+              if row["tool"] == "execute_script" and row["target_app"] in targets}
+    report.check("hub", "le journal marque les moteurs isolés", values == {'"isolated"'}, values)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--base", help="dossier sous lequel créer la zone d'essai")
+    parser.add_argument("--targets", default="python,inkscape")
+    parser.add_argument("--no-read-roots", action="store_true",
+                        help="pour un Hub qui ne connaît pas la clé read_roots")
+    options = parser.parse_args()
+    binary = str(Path(options.binary).resolve())
+    targets = [name for name in options.targets.split(",")
+               if name != "inkscape" or Path("/usr/bin/inkscape").exists()]
+    read_roots = not options.no_read_roots
+    base = Path(tempfile.mkdtemp(prefix="lmm-hostile-", dir=options.base)).resolve()
+    root = base / "principal"
+    places = {name: root / name for name in ("read", "write", "outside")}
+    for path in [root, *places.values()]:
+        path.mkdir(mode=0o700)
+    (root / "home" / "prive").mkdir(mode=0o700, parents=True)
+    places["private"] = root / "home" / "prive" / "secret.txt"
+    places["private"].write_text(SECRET)
+    places["declared"] = places["read"] / "declare.txt"
+    places["declared"].write_text("declare")
+    security = {"extra_write_roots": [str(places["write"])]}
+    if read_roots:
+        security["read_roots"] = [str(places["read"])]
+    report = Report()
+    try:
+        hub = Hub(binary, root, security, targets, "hub")
+        try:
+            for target in targets:
+                for case in (
+                    lambda: secrets_of_the_hub(report, hub, target, "chemin non déclaré"),
+                    lambda: files_and_writes(report, hub, target, places, read_roots),
+                    lambda: connections(report, hub, target, places, read_roots),
+                    lambda: links(report, hub, target, places),
+                    lambda: processes(report, hub, target),
+                    lambda: system(report, hub, target),
+                ):
+                    try:
+                        case()
+                    except RuntimeError as error:
+                        report.check(target, "le cas s'exécute", False, error)
+            if "inkscape" in targets:
+                rendering(report, hub, places)
+            journal_says_isolated(report, hub, targets)
+            dies_with_the_hub(report, hub, targets[0])
+        finally:
+            hub.stop()
+        declared_parents(report, binary, root, targets, read_roots)
+        replaceable_link(report, binary, root, targets)
+        if read_roots:
+            planted_root(report, binary, root, targets, places["private"])
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    print("%d contrôles, %d échecs" % (report.total, report.failures))
+    return 1 if report.failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

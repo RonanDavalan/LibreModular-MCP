@@ -19,6 +19,7 @@ pub mod modules;
 pub mod output;
 pub mod protocol;
 pub mod registry;
+pub mod sandbox;
 pub mod security;
 pub mod server;
 #[cfg(windows)]

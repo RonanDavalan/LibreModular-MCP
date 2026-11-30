@@ -48,6 +48,16 @@ program = "application"
 args = ["--version"]
 prefix = "Inkscape"
 
+# Le bac : les chemins du système que le script et le rendu lisent. Inkscape 1.4 a monté jusqu'à 38
+# fils à l'export sur 32 processeurs ; la borne laisse une machine de plusieurs fois cette taille.
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256
+
 # Sous Windows, l'installation d'Inkscape porte son propre Python, ses extensions et l'exécutable en ligne
 # de commande ; les limites d'un processus sont celles de son objet de tâche.
 [cli.windows]

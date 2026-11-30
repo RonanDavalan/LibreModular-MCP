@@ -1366,14 +1366,18 @@ fn counter_proof_an_inkscape_answer_taking_another_way_is_detected() {
 // --- dépendances : exactement les crates approuvées, figées à une version -----------
 
 /// Les crates que `[dependencies]` peut contenir, et rien d'autre.
-const APPROVED_DEPENDENCIES: [&str; 13] = [
+const APPROVED_DEPENDENCIES: [&str; 17] = [
     "clap",
     "getrandom",
+    "landlock",
+    "libc",
+    "nix",
     "rmcp",
     "ruff_python_ast",
     "ruff_python_parser",
     "ruff_text_size",
     "rustix",
+    "seccompiler",
     "serde",
     "serde_json",
     "sha2",

@@ -13,6 +13,7 @@ use libremodular_mcp::audit::AuditLog;
 use libremodular_mcp::config::Config;
 use libremodular_mcp::modules::Module;
 use libremodular_mcp::registry::Registry;
+use libremodular_mcp::sandbox::Sandbox;
 use libremodular_mcp::security::Token;
 use libremodular_mcp::server::{HubContext, HubServer, build_server};
 use libremodular_mcp::workspace::Workspace;
@@ -93,7 +94,9 @@ pub fn build_with_token(
     let clock_source = Arc::clone(&now);
     let audit = AuditLog::new(&audit_path, token.clone(), *config.limits())
         .with_script_text(config.security().audit_script_text);
-    let registry = Registry::with_modules(&config, &token, injected);
+    let sandbox =
+        Sandbox::new(PathBuf::from(super::binary::BINARY)).with_protected(vec![base.join("state")]);
+    let registry = Registry::with_modules_isolated(&config, &token, injected, sandbox);
     let server = build_server(HubContext {
         config,
         registry,

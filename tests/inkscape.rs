@@ -34,6 +34,7 @@ use libremodular_mcp::modules::inkscape::{
 use libremodular_mcp::modules::{ExecReply, Health, Module, ModuleError, StateReply};
 use libremodular_mcp::output::finalize;
 use libremodular_mcp::registry::HubWorkFiles;
+use libremodular_mcp::sandbox::Sandbox;
 use libremodular_mcp::security::Token;
 #[cfg(unix)]
 use rustix::process::{Pid, Signal, kill_process};
@@ -140,6 +141,11 @@ fn hub_environment() -> Vec<(OsString, OsString)> {
     ]
 }
 
+/// Le bac de ces tests : le binaire construit s'y relance, comme le Hub lui-même.
+fn sandbox() -> Arc<Sandbox> {
+    Arc::new(Sandbox::new(PathBuf::from(common::binary::BINARY)))
+}
+
 fn module(setup: &Setup) -> InkscapeModule {
     InkscapeModule::new(
         setup.paths.clone(),
@@ -147,6 +153,7 @@ fn module(setup: &Setup) -> InkscapeModule {
         hub_environment(),
         Arc::new(HubWorkFiles),
     )
+    .with_sandbox(sandbox())
 }
 
 fn execute(module: &InkscapeModule, setup: &Setup, script: &str, timeout_s: u32) -> ExecReply {
@@ -737,6 +744,7 @@ fn state_limits(setup: &Setup, memory: u64) -> Value {
         hub_environment(),
         Arc::new(HubWorkFiles),
     )
+    .with_sandbox(sandbox())
     .with_memory_limit(memory);
     let state = reading
         .state(&setup.captures.join("inkscape-1.png"), &setup.work)
@@ -764,7 +772,8 @@ fn check_output_is_bounded(setup: &Setup, limits: Limits) -> Verdict {
         limits,
         hub_environment(),
         Arc::new(HubWorkFiles),
-    );
+    )
+    .with_sandbox(sandbox());
     let started = Instant::now();
     let reply = module
         .execute(
@@ -820,7 +829,8 @@ fn check_overflow_is_flagged(setup: &Setup, keep: fn(&str, usize) -> String) -> 
         limits,
         hub_environment(),
         Arc::new(HubWorkFiles),
-    );
+    )
+    .with_sandbox(sandbox());
     let reply = module
         .execute(
             "import sys\nsys.stdout.write('x' * (3 * 1024 * 1024))\n",
@@ -883,7 +893,8 @@ fn check_a_linked_document_is_refused(setup: &Setup, files: Arc<dyn WorkFiles>) 
         Limits::default(),
         hub_environment(),
         files,
-    );
+    )
+    .with_sandbox(sandbox());
     let outcome = module.execute(
         "import os\nopen(os.environ['LMM_DOCUMENT'], 'w').write('changed')\n",
         20,
@@ -1304,10 +1315,13 @@ fn the_hub_runs_inkscape_scripts_in_its_work_directory_and_accepts_the_capture()
     let work = hub.volatile.join("work").join("inkscape");
     assert_eq!(answer["result"], json!(work.to_string_lossy()));
     assert_eq!(common::mode_of(&work.join("current.svg")), 0o600);
-    let refused = session.execute("inkscape", "import subprocess\n");
+    // Dans le bac la garde de motifs ne s'applique pas, et le journal le dit.
+    let isolated = session.execute("inkscape", "import subprocess\n");
+    assert_eq!(isolated["status"], "ok", "{isolated}");
+    let rows = hub.audit_rows();
     assert_eq!(
-        refused["status"], "refused",
-        "the guard still applies: {refused}"
+        rows.last().map(|row| &row["guard"]),
+        Some(&json!("isolated"))
     );
     let state = session.state("inkscape");
     assert_eq!(state["connected"], true, "{state}");

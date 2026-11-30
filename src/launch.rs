@@ -855,3 +855,12 @@ pub fn run_in_process(
         err,
     )
 }
+
+/// Remplace le processus en cours par `program`, avec l'environnement reçu moins le `PWD` que
+/// bubblewrap ajoute : la dernière étape du lancement d'un moteur dans son bac. Ne rend la main que
+/// sur échec.
+#[cfg(unix)]
+#[must_use]
+pub fn replace_process(program: &OsStr, args: &[OsString]) -> io::Error {
+    Command::new(program).args(args).env_remove("PWD").exec()
+}

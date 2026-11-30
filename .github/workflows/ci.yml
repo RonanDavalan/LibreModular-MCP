@@ -18,6 +18,13 @@ jobs:
         run: |
           rustup toolchain install 1.97 --profile minimal --component rustfmt --component clippy
           rustup default 1.97
+      # Les tests des moteurs en processus montent leur bac. Ubuntu réserve par AppArmor les espaces de
+      # noms sans privilège : le runner, jetable, lève la réserve.
+      - name: Sandbox requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Format
         run: cargo fmt --check
       - name: Lints

@@ -5,6 +5,7 @@
 //! jamais que ce trait. Les modules savent comment joindre une application et lire ses réponses ;
 //! chaque contrôle de sécurité reste dans le Hub qui les appelle.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -22,6 +23,16 @@ pub const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
 /// un pont libère sa place unique un instant après la fermeture de la connexion précédente, et
 /// une tentative immédiate serait refusée.
 pub const RECONNECT_DELAY: Duration = Duration::from_millis(100);
+
+/// Un processus à démarrer, décrit complètement avant que rien ne s'exécute.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessSpec {
+    pub program: PathBuf,
+    pub args: Vec<OsString>,
+    pub current_dir: PathBuf,
+    /// Tout l'environnement du processus : rien d'autre n'est hérité.
+    pub env: Vec<(OsString, OsString)>,
+}
 
 /// Dit si une application peut être jointe, pour autant qu'une sonde puisse le dire.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -79,6 +90,12 @@ impl std::error::Error for ModuleError {}
 
 /// Une application, telle que le Hub la joint.
 pub trait Module: Send + Sync {
+    /// Dit si les scripts de ce module tournent dans un bac : la garde de scripts du Hub ne
+    /// s'applique pas à eux. Faux tant qu'un module ne le dit pas.
+    fn isolated(&self) -> bool {
+        false
+    }
+
     /// Sonde l'application sans rien y exécuter.
     fn health(&self) -> Health;
 

@@ -84,6 +84,7 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("libreoffice-writer", "application", "document", "python"),
             ("libreoffice-calc", "application", "data", "python"),
             ("libreoffice-impress", "application", "document", "python"),
+            ("python", "interpreter", "script", "python"),
         ]
     );
 }
@@ -150,6 +151,10 @@ args = ["-c", "{file:inkscape.state.py}", "{document}", "{cpu_seconds}", "{memor
 program = "interpreter"
 args = ["--version"]
 prefix = "Python"
+
+[cli.sandbox]
+read = ["/usr", "/bin", "/lib", "/lib64"]
+processes = 64
 "#;
 
 fn leaked(text: String) -> &'static str {

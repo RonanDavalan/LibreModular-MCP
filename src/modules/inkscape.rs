@@ -4,8 +4,8 @@
 //! Pourquoi ce module existe
 //! Un moteur en processus ne garde aucune session de script à rejoindre : chaque script s'exécute
 //! donc dans un processus à lui. Ce processus ne doit hériter ni de l'environnement ni du jeton du
-//! Hub, ne doit pas passer par un interpréteur de commandes, et doit finir avec tous ses enfants
-//! quand son temps est écoulé. Les programmes, les arguments, l'environnement, le document, le
+//! Hub, ne doit pas passer par un interpréteur de commandes, tourne dans le bac de `sandbox.rs` et
+//! doit finir avec tous ses enfants quand son temps est écoulé. Les programmes, les arguments, l'environnement, le document, le
 //! script d'état et l'aperçu viennent de `engines/<nom>.toml`. Le fichier, le type et les fonctions
 //! qui portent le nom d'Inkscape sont l'interface que ses appelants emploient : le module sert tout
 //! moteur `cli`, et ces fonctions donnent les commandes de la description d'Inkscape.
@@ -36,7 +36,9 @@ use serde_json::{Map, Value, json};
 use crate::config;
 use crate::config::Limits;
 use crate::engines::{Argument, Catalog, CliSpec, CommandSpec, Connection, Piece};
+pub use crate::modules::ProcessSpec;
 use crate::modules::{ExecReply, Health, Module, ModuleError, StateReply};
+use crate::sandbox::{Access, OperatorRoots, Sandbox};
 #[cfg(windows)]
 use crate::windows_api::Job;
 
@@ -83,6 +85,12 @@ pub const OPEN_FILES_LIMIT: u64 = 256;
 pub const CAPTURE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Combien de temps `inkscape --version` peut prendre.
 pub const VERSION_TIMEOUT: Duration = Duration::from_secs(5);
+/// Combien de temps le bac peut mettre à se monter pour son épreuve.
+#[cfg(unix)]
+const SANDBOX_TIMEOUT: Duration = Duration::from_secs(10);
+/// Ce qu'une raison d'indisponibilité du bac peut citer de ce que bubblewrap a écrit.
+#[cfg(unix)]
+const SANDBOX_REASON_BYTES: usize = 4096;
 /// Le préfixe de la ligne qu'un script affiche en dernier pour rendre une valeur.
 pub const RESULT_PREFIX: &str = "LMM_RESULT: ";
 /// Le préfixe de la ligne que l'amorce écrit en dernier sur le flux d'erreur.
@@ -231,16 +239,6 @@ pub trait WorkFiles: Send + Sync {
     /// # Erreurs
     /// Pourquoi le script ne peut pas être écrit.
     fn write_script(&self, path: &Path, text: &[u8]) -> Result<(), String>;
-}
-
-/// Un processus à démarrer, décrit complètement avant que rien ne s'exécute.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProcessSpec {
-    pub program: PathBuf,
-    pub args: Vec<OsString>,
-    pub current_dir: PathBuf,
-    /// Tout l'environnement du processus : rien d'autre n'est hérité.
-    pub env: Vec<(OsString, OsString)>,
 }
 
 /// Ce qu'un processus terminé a laissé.
@@ -629,6 +627,21 @@ pub fn run(spec: &ProcessSpec, timeout: Duration, max_output: usize) -> Result<F
     })
 }
 
+/// bubblewrap rend la fin par un signal comme le fait un interpréteur de commandes, 128 plus son
+/// numéro : le statut redevient celui du signal, pour que la réponse le nomme.
+#[cfg(unix)]
+fn status_through_the_sandbox(mut finished: Finished) -> Finished {
+    if let Some(number) = finished
+        .status
+        .code()
+        .and_then(|code| code.checked_sub(128))
+        .filter(|number| (1..=64).contains(number))
+    {
+        finished.status = ExitStatus::from_raw(number);
+    }
+    finished
+}
+
 fn signal_name(number: i32) -> &'static str {
     match number {
         6 => " (SIGABRT)",
@@ -760,6 +773,7 @@ pub struct InkscapeModule {
     busy: Mutex<()>,
     calls: AtomicU64,
     exchange_dir: Option<PathBuf>,
+    sandbox: Option<Arc<Sandbox>>,
 }
 
 impl InkscapeModule {
@@ -803,7 +817,15 @@ impl InkscapeModule {
             busy: Mutex::new(()),
             calls: AtomicU64::new(0),
             exchange_dir: None,
+            sandbox: None,
         }
+    }
+
+    /// Le même module, dont les processus tournent dans ce bac. Sans bac, il est injoignable.
+    #[must_use]
+    pub fn with_sandbox(mut self, sandbox: Arc<Sandbox>) -> Self {
+        self.sandbox = Some(sandbox);
+        self
     }
 
     /// Le même module, dont les scripts reçoivent ce répertoire dans `LMM_SHARED_DIR`.
@@ -845,11 +867,110 @@ impl InkscapeModule {
         }
     }
 
+    /// Ce qu'une commande de ce moteur voit : les chemins de sa description et ses programmes, et
+    /// selon la commande l'atelier et les répertoires de l'opérateur.
+    fn access(&self, work_dir: Option<&Path>, operator: OperatorRoots) -> Access {
+        let mut system: Vec<PathBuf> = self.cli.sandbox.read.iter().map(PathBuf::from).collect();
+        system.extend(self.paths.values().cloned());
+        Access {
+            system,
+            work_dir: work_dir.map(Path::to_path_buf),
+            exchange_dir: work_dir.and(self.exchange_dir.clone()),
+            exchange_writable: operator == OperatorRoots::AsDeclared,
+            output: None,
+            operator,
+            processes: self.cli.sandbox.processes,
+        }
+    }
+
+    /// La commande telle qu'elle s'exécute : dans le bac, sans autre voie.
+    #[cfg(unix)]
+    fn confined(&self, spec: &ProcessSpec, access: &Access) -> Result<ProcessSpec, ModuleError> {
+        let unavailable = |why: String| {
+            ModuleError::Unavailable(format!(
+                "{} runs only inside its sandbox, which cannot be set up: {why}",
+                self.name
+            ))
+        };
+        self.sandbox
+            .as_deref()
+            .ok_or_else(|| unavailable("this Hub was given none".to_owned()))?
+            .wrap(spec, access)
+            .map_err(unavailable)
+    }
+
+    #[cfg(unix)]
+    fn launch(
+        &self,
+        spec: &ProcessSpec,
+        access: &Access,
+        timeout: Duration,
+    ) -> Result<Finished, ModuleError> {
+        let confined = self.confined(spec, access)?;
+        run(&confined, timeout, self.limits.max_output_bytes)
+            .map(status_through_the_sandbox)
+            .map_err(run_error)
+    }
+
+    /// Windows n'a pas ce bac : seul un moteur dont la description porte une table `windows` y
+    /// tourne, sous les limites de son objet de tâche et la garde de scripts du Hub.
+    #[cfg(windows)]
+    fn launch(
+        &self,
+        spec: &ProcessSpec,
+        _: &Access,
+        timeout: Duration,
+    ) -> Result<Finished, ModuleError> {
+        self.ready_for_windows()?;
+        run(spec, timeout, self.limits.max_output_bytes).map_err(run_error)
+    }
+
+    #[cfg(windows)]
+    fn ready_for_windows(&self) -> Result<(), ModuleError> {
+        if self.cli.windows.is_some() {
+            Ok(())
+        } else {
+            Err(ModuleError::Unavailable(format!(
+                "{} runs only inside its sandbox, which Windows does not have",
+                self.name
+            )))
+        }
+    }
+
+    /// Monte le bac avec ces accès sans rien y exécuter : un bac impossible se dit comme tel, et
+    /// jamais comme l'échec d'un script.
+    #[cfg(unix)]
+    fn ready(&self, access: &Access, current_dir: &Path) -> Result<(), ModuleError> {
+        let nothing = ProcessSpec {
+            program: PathBuf::new(),
+            args: Vec::new(),
+            current_dir: current_dir.to_path_buf(),
+            env: environment_of(self.cli, &self.paths, &self.inherited, None, None),
+        };
+        let finished = self.launch(&nothing, access, SANDBOX_TIMEOUT)?;
+        if finished.status.success() {
+            return Ok(());
+        }
+        let said = &finished.stderr;
+        let said = String::from_utf8_lossy(said.get(..SANDBOX_REASON_BYTES).unwrap_or(said));
+        Err(ModuleError::Unavailable(format!(
+            "{} runs only inside its sandbox, which cannot be set up: {}",
+            self.name,
+            said.lines().next().unwrap_or("bubblewrap gave no reason")
+        )))
+    }
+
+    #[cfg(windows)]
+    fn ready(&self, _: &Access, _: &Path) -> Result<(), ModuleError> {
+        self.ready_for_windows()
+    }
+
     fn version(&self) -> Option<String> {
         let version = &self.cli.version;
         let env = environment_of(self.cli, &self.paths, &self.inherited, None, None);
         let spec = spec_of(&version.command, &self.paths, env, &Values::default());
-        let finished = run(&spec, VERSION_TIMEOUT, self.limits.max_output_bytes).ok()?;
+        let access = self.access(None, OperatorRoots::Hidden);
+        let finished = self.launch(&spec, &access, VERSION_TIMEOUT).ok()?;
         if !finished.status.success() {
             return None;
         }
@@ -879,7 +1000,8 @@ impl InkscapeModule {
     ) -> Result<Value, ModuleError> {
         let spec = self.process(command, values);
         let timeout = Duration::from_secs(u64::from(self.limits.default_timeout_s));
-        let finished = run(&spec, timeout, self.limits.max_output_bytes).map_err(run_error)?;
+        let access = self.access(values.work_dir, OperatorRoots::Readable);
+        let finished = self.launch(&spec, &access, timeout)?;
         let (_, error) = split_error(&String::from_utf8_lossy(&finished.stderr));
         let parsed = serde_json::from_slice::<Value>(&finished.stdout).ok();
         let state = match (finished.status.success(), parsed, error) {
@@ -923,21 +1045,34 @@ impl InkscapeModule {
             ..*values
         };
         let spec = self.process(command, &values);
-        match run(&spec, CAPTURE_TIMEOUT, self.limits.max_output_bytes) {
-            Ok(finished) if finished.status.success() => Some(capture.to_path_buf()),
-            Ok(finished) => {
-                warnings.push(format!(
-                    "no capture: {} failed, {}",
-                    self.name,
-                    describe_status(finished.status)
-                ));
-                None
-            }
-            Err(error) => {
-                warnings.push(format!("no capture: {error}"));
-                None
-            }
+        // Le bac ne montre que ce fichier du répertoire des captures : il existe avant d'être monté.
+        // Sans bac, sous Windows, le moteur le crée lui-même.
+        if cfg!(unix)
+            && let Err(why) = self.files.write_script(capture, b"")
+        {
+            warnings.push(format!("no capture: the file cannot be created: {why}"));
+            return None;
         }
+        let mut access = self.access(values.work_dir, OperatorRoots::Readable);
+        access.output = Some(capture.to_path_buf());
+        let failure = match self.launch(&spec, &access, CAPTURE_TIMEOUT) {
+            Ok(finished) if !finished.status.success() => {
+                format!("{} failed, {}", self.name, describe_status(finished.status))
+            }
+            Ok(_)
+                if cfg!(windows) || std::fs::metadata(capture).is_ok_and(|made| made.len() > 0) =>
+            {
+                return Some(capture.to_path_buf());
+            }
+            Ok(_) => format!("{} wrote nothing", self.name),
+            Err(ModuleError::Timeout) => RunError::TimedOut.to_string(),
+            Err(error) => error.to_string(),
+        };
+        if cfg!(unix) {
+            let _ = std::fs::remove_file(capture);
+        }
+        warnings.push(format!("no capture: {failure}"));
+        None
     }
 }
 
@@ -976,6 +1111,11 @@ fn run_error(error: RunError) -> ModuleError {
 }
 
 impl Module for InkscapeModule {
+    /// Sous Windows un moteur décrit pour Windows n'a pas de bac : la garde de scripts reste.
+    fn isolated(&self) -> bool {
+        !cfg!(windows) || self.cli.windows.is_none()
+    }
+
     fn health(&self) -> Health {
         let interpreter = self.paths.get(&self.cli.run.program);
         if !interpreter.is_some_and(|program| program.is_file()) {
@@ -1002,6 +1142,8 @@ impl Module for InkscapeModule {
             Err(TryLockError::WouldBlock) => return Err(ModuleError::Busy),
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
         };
+        let access = self.access(Some(work_dir), OperatorRoots::AsDeclared);
+        self.ready(&access, work_dir)?;
         let document = self.document(work_dir)?;
         remove_leftover_scripts(work_dir, &self.cli.script_name);
         let script_file = work_dir.join(format!(
@@ -1021,16 +1163,10 @@ impl Module for InkscapeModule {
             ..self.values(work_dir, document.as_deref())
         };
         let spec = self.process(&self.cli.run, &values);
-        let outcome = run(
-            &spec,
-            Duration::from_secs(u64::from(timeout_s)),
-            self.limits.max_output_bytes,
-        );
+        let outcome = self.launch(&spec, &access, Duration::from_secs(u64::from(timeout_s)));
         // Le script ne reste sur le disque que pendant son exécution.
         let _ = std::fs::remove_file(&script_file);
-        outcome
-            .map(|finished| script_reply(&finished))
-            .map_err(run_error)
+        outcome.map(|finished| script_reply(&finished))
     }
 
     fn state(&self, capture_path: &Path, work_dir: &Path) -> Result<StateReply, ModuleError> {
@@ -1039,6 +1175,10 @@ impl Module for InkscapeModule {
             Err(TryLockError::WouldBlock) => return Err(ModuleError::Busy),
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
         };
+        self.ready(
+            &self.access(Some(work_dir), OperatorRoots::Readable),
+            work_dir,
+        )?;
         let app_version = self.version();
         let reply = |state: Value, screenshot: Option<PathBuf>, warnings: Vec<String>| StateReply {
             state,

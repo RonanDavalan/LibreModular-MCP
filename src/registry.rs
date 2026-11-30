@@ -18,15 +18,18 @@ use crate::modules::inkscape::{
 use crate::modules::libreoffice::{self, LibreOfficeModule};
 use crate::modules::{Module, SharedConnection, TcpModule, UnavailableModule, new_connection_slot};
 use crate::protocol::BridgeConnector;
+use crate::sandbox::Sandbox;
 use crate::security::{self, Token};
 
-/// Ce que les modules d'un registre ont en commun : le répertoire d'échange, et les connexions que
+/// Ce que les modules d'un registre ont en commun : le répertoire d'échange, le bac des moteurs en
+/// processus, et les connexions que
 /// plusieurs cibles d'un même pont partagent, créées une fois par registre (un pont ne sert qu'une
 /// connexion à la fois, donc les cibles qu'il sert ne doivent pas en ouvrir chacune une).
 #[derive(Default)]
 struct SharedLinks {
     by_port: Vec<(u16, SharedConnection)>,
     exchange_dir: Option<PathBuf>,
+    sandbox: Option<Arc<Sandbox>>,
 }
 
 impl SharedLinks {
@@ -105,17 +108,19 @@ fn build_cli(
     shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
     let paths: ProgramPaths = default_paths(cli);
-    Arc::new(
-        InkscapeModule::from_engine(
-            &engine.name,
-            cli,
-            paths,
-            *limits,
-            config::environment_values(&INHERITED_VARIABLES),
-            Arc::new(HubWorkFiles),
-        )
-        .with_exchange_dir(shared.exchange_dir.clone()),
+    let module = InkscapeModule::from_engine(
+        &engine.name,
+        cli,
+        paths,
+        *limits,
+        config::environment_values(&INHERITED_VARIABLES),
+        Arc::new(HubWorkFiles),
     )
+    .with_exchange_dir(shared.exchange_dir.clone());
+    Arc::new(match &shared.sandbox {
+        Some(sandbox) => module.with_sandbox(Arc::clone(sandbox)),
+        None => module,
+    })
 }
 
 /// Les cibles de LibreOffice atteignent un seul pont, que le Hub désigne par
@@ -157,20 +162,22 @@ pub struct Registry {
 }
 
 impl Registry {
-    /// Le registre de production : un module par application activée.
+    /// Un module par application activée, sans bac : les moteurs en processus y sont injoignables.
     #[must_use]
     pub fn from_config(config: &Config, token: &Token) -> Registry {
         Registry::with_modules(config, token, Vec::new())
     }
 
-    /// Le registre de production d'un Hub dont les scripts reçoivent un répertoire d'échange.
+    /// Le registre de production : les scripts reçoivent le répertoire d'échange, et les moteurs en
+    /// processus tournent dans `sandbox`, auquel s'ajoutent les répertoires de la configuration.
     #[must_use]
-    pub fn from_config_with_exchange(
+    pub fn from_config_isolated(
         config: &Config,
         token: &Token,
         exchange_dir: Option<PathBuf>,
+        sandbox: Sandbox,
     ) -> Registry {
-        Registry::build_all(config, token, Vec::new(), exchange_dir)
+        Registry::build_all(config, token, Vec::new(), exchange_dir, Some(sandbox))
     }
 
     /// Comme [`Registry::from_config`], avec certains modules fournis par l'appelant.
@@ -182,7 +189,18 @@ impl Registry {
         token: &Token,
         injected: Vec<(String, Arc<dyn Module>)>,
     ) -> Registry {
-        Registry::build_all(config, token, injected, None)
+        Registry::build_all(config, token, injected, None, None)
+    }
+
+    /// [`Registry::with_modules`] avec un bac pour les moteurs en processus.
+    #[must_use]
+    pub fn with_modules_isolated(
+        config: &Config,
+        token: &Token,
+        injected: Vec<(String, Arc<dyn Module>)>,
+        sandbox: Sandbox,
+    ) -> Registry {
+        Registry::build_all(config, token, injected, None, Some(sandbox))
     }
 
     fn build_all(
@@ -190,10 +208,15 @@ impl Registry {
         token: &Token,
         mut injected: Vec<(String, Arc<dyn Module>)>,
         exchange_dir: Option<PathBuf>,
+        sandbox: Option<Sandbox>,
     ) -> Registry {
         let mut entries = Vec::new();
+        let security = config.security();
         let mut shared = SharedLinks {
             exchange_dir,
+            sandbox: sandbox.map(|sandbox| {
+                Arc::new(sandbox.with_roots(&security.read_roots, &security.extra_write_roots))
+            }),
             ..SharedLinks::default()
         };
         for settings in config.apps().iter().filter(|app| app.enabled) {

@@ -72,6 +72,8 @@ pub enum GuardOutcome {
     Refused(Vec<Category>),
     /// L'opérateur a levé le garde-fou : écrit `"bypassed"`.
     Bypassed,
+    /// Le moteur tourne dans un bac, que le garde-fou ne regarde pas : écrit `"isolated"`.
+    Isolated,
 }
 
 impl GuardOutcome {
@@ -85,6 +87,7 @@ impl GuardOutcome {
                     .collect(),
             ),
             GuardOutcome::Bypassed => Value::String("bypassed".to_owned()),
+            GuardOutcome::Isolated => Value::String("isolated".to_owned()),
         }
     }
 }

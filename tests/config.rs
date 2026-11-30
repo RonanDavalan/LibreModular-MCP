@@ -46,7 +46,9 @@ fn absent_file_gives_strict_defaults_and_nothing_enabled() {
         Some(9304)
     );
     assert_eq!(config.app("inkscape").map(|a| a.mode), Some(Mode::Cli));
-    assert_eq!(config.apps().len(), 7);
+    assert_eq!(config.app("python").map(|a| a.mode), Some(Mode::Cli));
+    assert!(config.security().read_roots.is_empty());
+    assert_eq!(config.apps().len(), 8);
     assert!(config.apps().iter().all(|a| !a.enabled));
 }
 
@@ -74,7 +76,7 @@ fn values_are_read_and_applications_activate_in_registry_order() {
     assert_eq!(config.security().extra_write_roots, ["/home/alice/exports"]);
 }
 
-const INVALID: [&str; 22] = [
+const INVALID: [&str; 24] = [
     "[hub]\nbogus = 1\n",
     "[bogus]\nx = 1\n",
     "[apps.nosuchapp]\nenabled = true\n",
@@ -93,6 +95,8 @@ const INVALID: [&str; 22] = [
     "[hub]\nmax_line_bytes = -5\n",
     "[security]\nallow_dangerous_scripts = 1\n",
     "[security]\nextra_write_roots = ['relative/dir']\n",
+    "[security]\nread_roots = ['relative/dir']\n",
+    "[security]\nread_roots = ['']\n",
     "[security]\nextra_write_roots = ['']\n",
     "[security]\nextra_write_roots = 'x'\n",
     "this is not toml",
@@ -163,7 +167,7 @@ fn no_host_key_exists_anywhere() {
 fn the_example_configuration_is_valid_and_enables_nothing() {
     let config = parse(&example_config_text()).expect("example configuration");
     assert!(config.active_names().is_empty());
-    assert_eq!(config.apps().len(), 7);
+    assert_eq!(config.apps().len(), 8);
 }
 
 // --- le fichier de configuration est un fichier de contrôle -------------------------

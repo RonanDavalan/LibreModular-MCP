@@ -188,6 +188,17 @@ pub struct CliSpec {
     pub preview: Option<CommandSpec>,
     pub version: VersionSpec,
     pub windows: Option<WindowsSpec>,
+    pub sandbox: SandboxSpec,
+}
+
+/// Ce que le bac d'un moteur reçoit en plus de l'atelier et des répertoires de l'opérateur.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SandboxSpec {
+    /// Les chemins du système montés en lecture ; un chemin absent est laissé de côté.
+    pub read: Vec<String>,
+    /// Le nombre de processus et de fils que le bac peut tenir à la fois.
+    pub processes: u32,
 }
 
 /// Comment le Hub joint un moteur, avec ses réglages par défaut.
@@ -281,6 +292,7 @@ struct RawCli {
     preview: Option<RawCommand>,
     version: RawVersion,
     windows: Option<RawWindows>,
+    sandbox: SandboxSpec,
 }
 
 #[derive(Deserialize)]
@@ -547,7 +559,16 @@ fn cli_spec(raw: RawCli, files: &Files) -> Checked<CliSpec> {
         .windows
         .map(|windows| windows_spec(windows, files, &raw.paths, &preview_pieces))
         .transpose()?;
+    require(
+        raw.sandbox
+            .read
+            .iter()
+            .all(|path| path.starts_with('/') && path != "/"),
+        "cli.sandbox.read must be absolute paths below the root",
+    )?;
+    require(raw.sandbox.processes > 0, "cli.sandbox.processes is zero")?;
     Ok(CliSpec {
+        sandbox: raw.sandbox,
         script_name: raw.script_name,
         env,
         document,
