@@ -698,6 +698,59 @@ fn counter_proof_a_looser_capture_limit_is_detected() {
     must_fail(check_limits(&seen, MEMORY, u64::MAX >> 1));
 }
 
+/// Un faux interpréteur qui exécute l'amorce reçue puis laisse, dans son répertoire courant, les
+/// limites que le processus portait à sa fin.
+#[cfg(unix)]
+fn recording_python(path: &Path) {
+    let text = format!(
+        "#!{python}\n\
+         import atexit, json, resource, sys\n\
+         code = sys.argv[2]\n\
+         sys.argv = ['-c'] + sys.argv[3:]\n\
+         def dump():\n\
+         \x20   names = ('RLIMIT_AS', 'RLIMIT_CPU', 'RLIMIT_NOFILE', 'RLIMIT_CORE')\n\
+         \x20   with open('state-limits', 'w') as handle:\n\
+         \x20       json.dump({{n: resource.getrlimit(getattr(resource, n))[0] for n in names}}, handle)\n\
+         atexit.register(dump)\n\
+         exec(compile(code, '<bootstrap>', 'exec'), {{'__name__': '__main__'}})\n",
+        python = python().display()
+    );
+    fs::write(path, text).expect("recording python");
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).expect("mode 700");
+}
+
+/// Les limites du processus qui lit le document de travail.
+#[cfg(unix)]
+fn state_limits(setup: &Setup, memory: u64) -> Value {
+    execute(&module(setup), setup, "pass\n", 30);
+    let mut paths = setup.paths.clone();
+    paths.python = setup.work.join("recording-python");
+    recording_python(&paths.python);
+    let reading = InkscapeModule::new(
+        paths,
+        Limits::default(),
+        hub_environment(),
+        Arc::new(HubWorkFiles),
+    )
+    .with_memory_limit(memory);
+    let state = reading
+        .state(&setup.captures.join("inkscape-1.png"), &setup.work)
+        .expect("state");
+    assert!(state.state["layers"].is_array(), "{:?}", state.warnings);
+    let text = fs::read_to_string(setup.work.join("state-limits")).expect("limits");
+    serde_json::from_str(&text).expect("JSON")
+}
+
+#[cfg(unix)]
+#[test]
+fn the_state_process_carries_the_limits_too() {
+    let setup = setup();
+    let seen = state_limits(&setup, MEMORY);
+    let seconds = u64::from(Limits::default().default_timeout_s);
+    must_pass(check_limits(&seen, MEMORY, seconds));
+    must_fail(check_limits(&seen, MEMORY - 1, seconds));
+}
+
 /// Trois Mio sur chaque flux doivent revenir bornés à `max_output_bytes` et un octet, sans que le
 /// processus bloque sur un tube plein.
 fn check_output_is_bounded(setup: &Setup, limits: Limits) -> Verdict {
