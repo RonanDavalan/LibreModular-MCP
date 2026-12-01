@@ -1,0 +1,74 @@
+schema = 1
+name = "fluidsynth"
+order = 210
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that write a melody as a MIDI file and render it to a WAV file with FluidSynth and a General MIDI soundfont; one process per script."
+package = "fluidsynth"
+tried = ["2.4.4"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script that builds the tune with `Score` and ends with `render()`. `score = Score(bpm=120)`; \
+`score.program(channel, program, bank=0)` chooses the instrument of a channel (0 to 15; program and bank 0 to 127; \
+channel 9 plays percussion kits, selected by `program`, with no bank); `score.note(channel, pitch, beat, beats, \
+velocity=96)` adds a note, `beat` being its start and `beats` its length, in beats (a quarter note), pitch 60 being \
+middle C, velocity 1 to 127; `score.save()` writes the working document named by LMM_DOCUMENT, a Standard MIDI file \
+(you can write that file yourself). The first script creates an empty document; `get_state` then gives `soundfont`, \
+the soundfont of the last render or else the default one (a General MIDI bank of the system), `instruments`, every \
+instrument it holds as `bank`, `program` and `name`, the tune as it is in the document (`tempo`, `beats`, `channels`: \
+`program`, `bank`, `instrument` read from the soundfont, `notes` count, `lowest` and `highest`; `notes`: `channel`, \
+`pitch`, `beat`, `beats`, `velocity`, or `notes_file` when they are too many) and `render`, the measure of \
+LMM_SHARED_DIR/fluidsynth.wav as it is now: `duration_s`, `sample_rate`, `bits` and, for each channel, `peak_dbfs`, \
+`rms_dbfs` (null for silence) and `full_scale_samples`, with `stale` true when the document changed after the render. \
+`render(soundfont=None, gain=0.2, rate=44100, timeout=20)` runs `fluidsynth -ni -F` on the document and the soundfont (a \
+path to a `.sf2` or `.sf3` file that the script can read, by default the system one) with no sound server, as fast as the \
+machine computes, and writes LMM_SHARED_DIR/fluidsynth.wav, 16 bits, stereo; the file lasts a little longer than the \
+last note, which rings out. `gain` is above 0 and at most 10, `rate` from 8000 to 96000, the score at most 600 seconds. \
+It returns the measure of that file, with `stale` false. `render` raises RenderError, with the reason, when \
+FluidSynth would write silence or the wrong sound: a soundfont that does not exist or is not a SoundFont file, a \
+document that is not a MIDI file or holds no note, an instrument (a bank and a program) that the soundfont lacks, an \
+error or warning line, a file that is missing or shorter than the score, or a render that does not end. To process \
+the file with another engine, pass its path LMM_SHARED_DIR + "/fluidsynth.wav". You cannot hear: read the measure, \
+and say that the sound is measured, never that it sounds good. The script runs in a sandbox: no network, no sound \
+server, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. To \
+return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/fluidsynth"
+soundfont = "/usr/share/sounds/sf2/default-GM.sf2"
+
+[cli.document]
+name = "current.mid"
+initial = "fluidsynth.document.mid"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:fluidsynth.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:soundfont}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:fluidsynth.page.py}{file:fluidsynth.state.py}",
+    "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}", "{path:soundfont}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "FluidSynth", "{path:application}", "--version"]
+prefix = "FluidSynth"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

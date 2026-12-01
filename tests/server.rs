@@ -591,6 +591,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("pdf", "cli"),
             ("hydrogen", "cli"),
             ("puredata", "cli"),
+            ("fluidsynth", "cli"),
             ("jack", "tcp"),
         ]
     );

@@ -427,13 +427,14 @@ fn embedded(files: &Files, name: &str) -> Checked<&'static str> {
 /// de `engines/` qui pose des limites.
 pub const LIMITS_BOOTSTRAP: &str = "limits.py";
 /// Les amorces que le Hub fait précéder de [`LIMITS_BOOTSTRAP`], quelle que soit la description.
-pub const BOUNDED_BOOTSTRAPS: [&str; 6] = [
+pub const BOUNDED_BOOTSTRAPS: [&str; 7] = [
     "python.run.py",
     "python.exec.py",
     "inkscape.state.py",
     "pdf.state.py",
     "hydrogen.state.py",
     "puredata.state.py",
+    "fluidsynth.state.py",
 ];
 
 /// Ce qu'une commande peut employer.
