@@ -413,6 +413,12 @@ fn embedded(files: &Files, name: &str) -> Checked<&'static str> {
         .ok_or_else(|| format!("no embedded file {name}"))
 }
 
+/// La tête commune des amorces qui exécutent ou lisent ce qui vient d'un script : le seul endroit
+/// de `engines/` qui pose des limites.
+pub const LIMITS_BOOTSTRAP: &str = "limits.py";
+/// Les amorces que le Hub fait précéder de [`LIMITS_BOOTSTRAP`], quelle que soit la description.
+pub const BOUNDED_BOOTSTRAPS: [&str; 3] = ["python.run.py", "python.exec.py", "inkscape.state.py"];
+
 /// Ce qu'une commande peut employer.
 struct Context<'a> {
     files: &'a Files,
@@ -456,6 +462,12 @@ impl Context<'_> {
                 .ok_or_else(|| "a placeholder is not closed".to_owned())?;
             if !before.is_empty() {
                 pieces.push(Piece::Text(before.to_owned()));
+            }
+            if name
+                .strip_prefix("file:")
+                .is_some_and(|file| BOUNDED_BOOTSTRAPS.contains(&file))
+            {
+                pieces.push(Piece::File(embedded(self.files, LIMITS_BOOTSTRAP)?));
             }
             pieces.push(self.placeholder(name)?);
             rest = tail;

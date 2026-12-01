@@ -114,17 +114,26 @@ pub const EMPTY_DOCUMENT: &str = include_str!("../../engines/inkscape.document.s
 /// L'amorce qui exécute un script Python : elle applique les limites, compile le script sous le nom
 /// `<libremodular>` et signale une exception sur la dernière ligne du flux d'erreur.
 /// Arguments : fichier du script, secondes de processeur, octets d'espace d'adressage, fichiers ouverts.
-pub const SCRIPT_BOOTSTRAP: &str = include_str!("../../engines/python.run.py");
+pub const SCRIPT_BOOTSTRAP: &str = concat!(
+    include_str!("../../engines/limits.py"),
+    include_str!("../../engines/python.run.py")
+);
 /// Le script d'état d'Inkscape : il applique les limites, refuse toute déclaration d'entité, ne
 /// résout ni ne récupère jamais rien, et affiche l'état.
 /// Arguments : document, secondes de processeur, octets d'espace d'adressage, fichiers ouverts.
-pub const STATE_BOOTSTRAP: &str = include_str!("../../engines/inkscape.state.py");
+pub const STATE_BOOTSTRAP: &str = concat!(
+    include_str!("../../engines/limits.py"),
+    include_str!("../../engines/inkscape.state.py")
+);
 /// L'amorce qui pose les mêmes limites que pour un script puis remplace le processus par un
 /// programme : le document rendu vient d'un script, son rendu ne doit pas épuiser la machine.
 /// Arguments : programme, secondes de processeur, octets d'espace d'adressage, fichiers ouverts,
 /// puis les arguments du programme.
 #[cfg(unix)]
-pub const CAPTURE_BOOTSTRAP: &str = include_str!("../../engines/python.exec.py");
+pub const CAPTURE_BOOTSTRAP: &str = concat!(
+    include_str!("../../engines/limits.py"),
+    include_str!("../../engines/python.exec.py")
+);
 
 /// Les chemins nommés d'un moteur, tels que ses commandes les désignent.
 pub type ProgramPaths = BTreeMap<String, PathBuf>;

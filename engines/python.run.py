@@ -1,12 +1,5 @@
-import sys
-sys.path[:] = [entry for entry in sys.path if entry not in ("", ".")]
 import json
 import traceback
-
-try:
-    import resource
-except ImportError:
-    resource = None
 
 
 def report(kind, message, trace):
@@ -16,22 +9,9 @@ def report(kind, message, trace):
     sys.stderr.flush()
 
 
-def cap(limit, value):
-    if resource is None:
-        return
-    soft, hard = resource.getrlimit(limit)
-    if hard != resource.RLIM_INFINITY:
-        value = min(value, hard)
-    resource.setrlimit(limit, (value, value))
-
-
 try:
     target = sys.argv[1]
-    if resource is not None:
-        cap(resource.RLIMIT_CORE, 0)
-        cap(resource.RLIMIT_CPU, int(sys.argv[2]))
-        cap(resource.RLIMIT_AS, int(sys.argv[3]))
-        cap(resource.RLIMIT_NOFILE, int(sys.argv[4]))
+    bound(*sys.argv[2:5])
     with open(target, encoding="utf-8") as handle:
         source = handle.read()
 except Exception as error:

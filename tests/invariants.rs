@@ -2032,3 +2032,46 @@ fn counter_proof_a_readme_that_differs_from_a_guide_is_detected() {
         .collect();
     must_fail(check(&readme, &untried));
 }
+
+// --- les limites d'un processus ne se posent qu'à un endroit ------------------------------
+
+/// Ce qu'une amorce de `engines/` ne dit que dans `limits.py` : la pose d'une limite du système et le
+/// retrait du répertoire courant des chemins d'import.
+const BOOTSTRAP_RULES: [&str; 2] = ["resource.setrlimit", "sys.path[:]"];
+
+fn stray_bootstrap_rules(files: &[(&str, &str)]) -> Verdict {
+    let mut problems = Vec::new();
+    for rule in BOOTSTRAP_RULES {
+        let holders: Vec<&str> = files
+            .iter()
+            .filter(|(name, text)| name.ends_with(".py") && text.contains(rule))
+            .map(|(name, _)| *name)
+            .collect();
+        if holders != ["limits.py"] {
+            problems.push(format!("{rule} is written in {holders:?}"));
+        }
+    }
+    ensure!(problems.is_empty(), "{problems:?}");
+    Ok(())
+}
+
+#[test]
+fn the_limits_of_a_process_are_posed_by_one_bootstrap_alone() {
+    must_pass(stray_bootstrap_rules(
+        libremodular_mcp::engines::EMBEDDED_FILES,
+    ));
+}
+
+#[test]
+fn counter_proof_a_second_copy_of_the_limits_is_detected() {
+    let rules = "sys.path[:] = []\nresource.setrlimit(limit, (value, value))\n";
+    must_pass(stray_bootstrap_rules(&[("limits.py", rules)]));
+    must_fail(stray_bootstrap_rules(&[
+        ("limits.py", rules),
+        (
+            "other.run.py",
+            "resource.setrlimit(limit, (value, value))\n",
+        ),
+    ]));
+    must_fail(stray_bootstrap_rules(&[("other.run.py", rules)]));
+}
