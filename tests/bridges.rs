@@ -444,8 +444,10 @@ fn counter_proof_a_libreoffice_bridge_announcing_another_application_is_refused(
 
 // --- le pont de JACK, sans PipeWire ---------------------------------------------------
 
+#[cfg(unix)]
 const FAKE_PIPEWIRE: &str = "tests/fixtures/pipewire";
 
+#[cfg(unix)]
 /// Les faux `pw-link` et `pw-dump` copiés dans `directory` (mode 700) avec un graphe de trois ports : une
 /// sortie de métronome, l'entrée et la sortie d'un retard. Rend leurs deux chemins.
 fn install_fake_pipewire(directory: &Path) -> (PathBuf, PathBuf) {
@@ -474,6 +476,7 @@ fn install_fake_pipewire(directory: &Path) -> (PathBuf, PathBuf) {
     (copies.remove(0), copies.remove(0))
 }
 
+#[cfg(unix)]
 /// Le texte du pont généré de JACK dont les deux programmes sont ceux de `programs`.
 fn jack_bridge_over(programs: &(PathBuf, PathBuf), into: &Path) -> PathBuf {
     let text = fs::read_to_string(generated("jack_bridge.py")).expect("generated bridge");
@@ -499,6 +502,7 @@ fn jack_bridge_over(programs: &(PathBuf, PathBuf), into: &Path) -> PathBuf {
     file
 }
 
+#[cfg(unix)]
 /// La cible `jack` du Hub, pilotée contre un pont généré dont les programmes sont de faux : la version, les
 /// ports et les liaisons de l'état, une liaison posée puis retirée et relue, un refus qui nomme ses deux
 /// ports, un nom que `pw-link` lirait comme une option, un serveur qui ne répond pas. Chaque échec nomme
@@ -643,6 +647,7 @@ fn check_the_hub_drives_the_jack_bridge(
     outcome
 }
 
+#[cfg(unix)]
 #[test]
 fn the_hub_drives_the_generated_jack_bridge_over_fake_pipewire_programs() {
     must_pass(check_the_hub_drives_the_jack_bridge(|base, programs| {
@@ -650,6 +655,7 @@ fn the_hub_drives_the_generated_jack_bridge_over_fake_pipewire_programs() {
     }));
 }
 
+#[cfg(unix)]
 #[test]
 fn counter_proof_a_jack_bridge_announcing_another_application_is_refused() {
     must_fail(check_the_hub_drives_the_jack_bridge(|base, programs| {
