@@ -35,7 +35,7 @@ use serde_json::{Map, Value, json};
 #[cfg(windows)]
 use crate::config;
 use crate::config::Limits;
-use crate::engines::{Argument, Catalog, CliSpec, CommandSpec, Connection, Piece};
+use crate::engines::{Argument, Catalog, CliSpec, CommandSpec, Connection, Language, Piece};
 pub use crate::modules::ProcessSpec;
 use crate::modules::{ExecReply, Health, Module, ModuleError, StateReply};
 use crate::sandbox::{Access, OperatorRoots, Sandbox};
@@ -95,6 +95,10 @@ const SANDBOX_REASON_BYTES: usize = 4096;
 pub const RESULT_PREFIX: &str = "LMM_RESULT: ";
 /// Le préfixe de la ligne que l'amorce écrit en dernier sur le flux d'erreur.
 pub const ERROR_PREFIX: &str = "LMM_ERROR: ";
+
+/// La fin de la sortie d'erreur qui tient lieu de trace quand le langage n'en donne pas une que le
+/// Hub sait isoler.
+pub const TRACEBACK_BYTES: usize = 16 * 1024;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
 /// Combien de temps un groupe de processus tué peut mettre à disparaître avant que `run` rende quand même la main.
@@ -247,6 +251,9 @@ pub struct Finished {
     pub status: ExitStatus,
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
+    /// Les derniers [`TRACEBACK_BYTES`] de la sortie d'erreur, même quand `stderr` a été borné
+    /// avant eux.
+    pub stderr_tail: Vec<u8>,
 }
 
 /// Pourquoi un processus n'a produit aucun résultat.
@@ -472,22 +479,37 @@ pub fn capture_cpu_seconds() -> u32 {
     u32::try_from(CAPTURE_TIMEOUT.as_secs().saturating_mul(processors as u64)).unwrap_or(u32::MAX)
 }
 
-/// Lit un tube jusqu'au bout, en gardant au plus `limit` octets et un de plus : le reste est lu et
-/// jeté, pour qu'un processus bavard ne bloque jamais sur un tube plein. L'octet en trop fait
-/// dépasser la borne au point de sortie du Hub, qui coupe alors avec son marqueur et pose `truncated`.
-fn drain(mut pipe: impl Read + Send + 'static, limit: usize) -> Receiver<Vec<u8>> {
+/// Ce qu'un tube a donné : son début, borné, et sa fin.
+#[derive(Default)]
+struct Drained {
+    head: Vec<u8>,
+    tail: Vec<u8>,
+}
+
+/// Lit un tube jusqu'au bout, en gardant au plus `limit` octets et un de plus, et les derniers
+/// `tail_bytes` : le reste est lu et jeté, pour qu'un processus bavard ne bloque jamais sur un tube
+/// plein. L'octet en trop fait dépasser la borne au point de sortie du Hub, qui coupe alors avec son
+/// marqueur et pose `truncated`.
+fn drain(
+    mut pipe: impl Read + Send + 'static,
+    limit: usize,
+    tail_bytes: usize,
+) -> Receiver<Drained> {
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
-        let mut kept = Vec::new();
+        let mut kept = Drained::default();
         let mut chunk = vec![0_u8; READ_CHUNK];
         loop {
             match pipe.read(&mut chunk) {
                 Ok(0) => break,
                 Ok(count) => {
-                    let room = limit.saturating_add(1).saturating_sub(kept.len());
-                    if let Some(part) = chunk.get(..count.min(room)) {
-                        kept.extend_from_slice(part);
-                    }
+                    let read = chunk.get(..count).unwrap_or_default();
+                    let room = limit.saturating_add(1).saturating_sub(kept.head.len());
+                    kept.head
+                        .extend_from_slice(read.get(..count.min(room)).unwrap_or_default());
+                    kept.tail.extend_from_slice(read);
+                    let excess = kept.tail.len().saturating_sub(tail_bytes);
+                    kept.tail.drain(..excess);
                 }
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
                 Err(_) => break,
@@ -498,7 +520,7 @@ fn drain(mut pipe: impl Read + Send + 'static, limit: usize) -> Receiver<Vec<u8>
     receiver
 }
 
-fn collected(reader: Option<Receiver<Vec<u8>>>) -> Vec<u8> {
+fn collected(reader: Option<Receiver<Drained>>) -> Drained {
     // Un processus qui a quitté le groupe peut encore tenir le tube : sa sortie n'est pas attendue.
     reader
         .and_then(|receiver| receiver.recv_timeout(OUTPUT_GRACE).ok())
@@ -539,8 +561,11 @@ pub fn run(spec: &ProcessSpec, timeout: Duration, max_output: usize) -> Result<F
         .spawn()
         .map_err(RunError::Start)?;
     let group = Pid::from_child(&child);
-    let stdout = child.stdout.take().map(|pipe| drain(pipe, max_output));
-    let stderr = child.stderr.take().map(|pipe| drain(pipe, max_output));
+    let stdout = child.stdout.take().map(|pipe| drain(pipe, max_output, 0));
+    let stderr = child
+        .stderr
+        .take()
+        .map(|pipe| drain(pipe, max_output, TRACEBACK_BYTES));
     let deadline = Instant::now() + timeout;
     let finished = loop {
         // NOWAIT laisse le chef non récolté : l'identifiant de son groupe de processus ne peut pas être
@@ -566,8 +591,9 @@ pub fn run(spec: &ProcessSpec, timeout: Duration, max_output: usize) -> Result<F
     }
     Ok(Finished {
         status,
-        stdout,
-        stderr,
+        stdout: stdout.head,
+        stderr: stderr.head,
+        stderr_tail: stderr.tail,
     })
 }
 
@@ -599,8 +625,11 @@ pub fn run(spec: &ProcessSpec, timeout: Duration, max_output: usize) -> Result<F
         let _ = child.wait();
         return Err(RunError::Start(error));
     }
-    let stdout = child.stdout.take().map(|pipe| drain(pipe, max_output));
-    let stderr = child.stderr.take().map(|pipe| drain(pipe, max_output));
+    let stdout = child.stdout.take().map(|pipe| drain(pipe, max_output, 0));
+    let stderr = child
+        .stderr
+        .take()
+        .map(|pipe| drain(pipe, max_output, TRACEBACK_BYTES));
     let deadline = Instant::now() + timeout;
     let finished = loop {
         match child.try_wait() {
@@ -622,8 +651,9 @@ pub fn run(spec: &ProcessSpec, timeout: Duration, max_output: usize) -> Result<F
     }
     Ok(Finished {
         status,
-        stdout,
-        stderr,
+        stdout: stdout.head,
+        stderr: stderr.head,
+        stderr_tail: stderr.tail,
     })
 }
 
@@ -647,6 +677,7 @@ fn signal_name(number: i32) -> &'static str {
         6 => " (SIGABRT)",
         9 => " (SIGKILL)",
         11 => " (SIGSEGV)",
+        13 => " (SIGPIPE)",
         15 => " (SIGTERM)",
         24 => " (SIGXCPU)",
         25 => " (SIGXFSZ)",
@@ -748,6 +779,42 @@ pub fn script_reply(finished: &Finished) -> ExecReply {
         stderr,
         result: if error.is_none() { result } else { Value::Null },
         error: error.unwrap_or(Value::Null),
+    }
+}
+
+/// La fin d'une sortie d'erreur, depuis le début d'une ligne quand la coupe en tombe au milieu.
+fn traceback_of(finished: &Finished) -> String {
+    let tail = &finished.stderr_tail;
+    let text = String::from_utf8_lossy(tail);
+    if tail.len() < TRACEBACK_BYTES {
+        return text.into_owned();
+    }
+    match text.split_once('\n') {
+        Some((_, whole)) if !whole.is_empty() => whole.to_owned(),
+        _ => text.into_owned(),
+    }
+}
+
+/// La réponse à un script d'un langage que le Hub ne lit pas : l'échec est celui du processus, et sa
+/// trace est la fin de ce qu'il a écrit sur sa sortie d'erreur.
+#[must_use]
+pub fn process_reply(finished: &Finished) -> ExecReply {
+    let (stdout, result) = split_result(&String::from_utf8_lossy(&finished.stdout));
+    let ok = finished.status.success();
+    ExecReply {
+        ok,
+        stdout,
+        stderr: String::from_utf8_lossy(&finished.stderr).into_owned(),
+        result: if ok { result } else { Value::Null },
+        error: if ok {
+            Value::Null
+        } else {
+            json!({
+                "type": "ProcessError",
+                "message": describe_status(finished.status),
+                "traceback": traceback_of(finished),
+            })
+        },
     }
 }
 
@@ -978,6 +1045,31 @@ impl InkscapeModule {
             .or_else(|| parse_version(&String::from_utf8_lossy(&finished.stderr), &version.prefix))
     }
 
+    /// Le premier programme ou fichier que la commande d'exécution nomme et qui manque : sans lui,
+    /// aucun script ne peut partir.
+    fn missing_program(&self) -> Option<&Path> {
+        let run = &self.cli.run;
+        let named = run.args.iter().flatten().filter_map(|piece| match piece {
+            Piece::Path(name) => Some(name),
+            _ => None,
+        });
+        std::iter::once(&run.program)
+            .chain(named)
+            .filter_map(|name| self.paths.get(name))
+            .map(PathBuf::as_path)
+            .find(|path| !path.exists())
+    }
+
+    fn installed(&self) -> Result<(), ModuleError> {
+        self.missing_program().map_or(Ok(()), |missing| {
+            Err(ModuleError::Unavailable(format!(
+                "{} is not installed: {} is missing; `libremodular-mcp engines` names the package",
+                self.name,
+                missing.display()
+            )))
+        })
+    }
+
     /// Le document de travail, créé s'il n'existe pas ; `None` pour un moteur qui n'en garde pas.
     fn document(&self, work_dir: &Path) -> Result<Option<PathBuf>, ModuleError> {
         let Some(described) = &self.cli.document else {
@@ -1117,8 +1209,7 @@ impl Module for InkscapeModule {
     }
 
     fn health(&self) -> Health {
-        let interpreter = self.paths.get(&self.cli.run.program);
-        if !interpreter.is_some_and(|program| program.is_file()) {
+        if self.paths.is_empty() || self.missing_program().is_some() {
             return Health::default();
         }
         match self.version() {
@@ -1144,6 +1235,7 @@ impl Module for InkscapeModule {
         };
         let access = self.access(Some(work_dir), OperatorRoots::AsDeclared);
         self.ready(&access, work_dir)?;
+        self.installed()?;
         let document = self.document(work_dir)?;
         remove_leftover_scripts(work_dir, &self.cli.script_name);
         let script_file = work_dir.join(format!(
@@ -1166,7 +1258,12 @@ impl Module for InkscapeModule {
         let outcome = self.launch(&spec, &access, Duration::from_secs(u64::from(timeout_s)));
         // Le script ne reste sur le disque que pendant son exécution.
         let _ = std::fs::remove_file(&script_file);
-        outcome.map(|finished| script_reply(&finished))
+        let reply = if self.cli.language == Language::Python {
+            script_reply
+        } else {
+            process_reply
+        };
+        outcome.map(|finished| reply(&finished))
     }
 
     fn state(&self, capture_path: &Path, work_dir: &Path) -> Result<StateReply, ModuleError> {
@@ -1179,6 +1276,7 @@ impl Module for InkscapeModule {
             &self.access(Some(work_dir), OperatorRoots::Readable),
             work_dir,
         )?;
+        self.installed()?;
         let app_version = self.version();
         let reply = |state: Value, screenshot: Option<PathBuf>, warnings: Vec<String>| StateReply {
             state,

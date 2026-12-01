@@ -29,7 +29,8 @@ use tokio::signal::windows::{ctrl_break, ctrl_c};
 
 use crate::audit::{AuditLog, AuditUnavailable};
 use crate::config::{self, APP_DEFAULTS, ConfigError, Limits, Paths};
-use crate::registry::Registry;
+use crate::engines::Catalog;
+use crate::registry::{self, Registry};
 use crate::sandbox::{self, Sandbox};
 use crate::security::{
     ControlAccess, SecurityError, create_token, ensure_private_dir, harden_process, load_token,
@@ -58,6 +59,8 @@ enum Command {
         #[arg(long, help = "Replace the existing token")]
         rotate: bool,
     },
+    #[command(about = "List the engines, those installed here and the lines that enable them")]
+    Engines,
     /// La commande que le Hub se donne à lui-même dans le bac ; elle n'est pas pour l'opérateur.
     #[command(name = sandbox::LAUNCHER_COMMAND, hide = true)]
     Sandbox {
@@ -125,8 +128,7 @@ pub fn example_config_text() -> String {
         "# audit_script_text = false".to_owned(),
         "# Absolute directories scripts may write to, besides their own work directory.".to_owned(),
         "# extra_write_roots = []".to_owned(),
-        "# Absolute directories a script of an isolated engine (inkscape, python) may read."
-            .to_owned(),
+        "# Absolute directories a script of a process engine (mode cli) may read.".to_owned(),
         "# read_roots = []".to_owned(),
         String::new(),
     ];
@@ -145,6 +147,62 @@ pub fn example_config_text() -> String {
         }
         lines.push(String::new());
     }
+    lines.join("\n")
+}
+
+/// La liste des moteurs embarqués et, pour ceux dont le programme est installé, les lignes qui les
+/// activent. Ne lit ni n'écrit la configuration.
+#[must_use]
+pub fn engines_report(config_file: Option<&Path>) -> String {
+    let engines = Catalog::embedded().engines();
+    let mut lines = vec![
+        format!("Engines embedded in this binary: {}", engines.len()),
+        String::new(),
+        format!(
+            "{:<20} {:<12} {:<11} {:<5} {:<12} Debian package",
+            "name", "family", "language", "mode", "installed"
+        ),
+    ];
+    let mut present = Vec::new();
+    for engine in engines {
+        let installed = match registry::installed(engine) {
+            Some(true) => "yes",
+            Some(false) => "no",
+            None => "not checked",
+        };
+        lines.push(format!(
+            "{:<20} {:<12} {:<11} {:<5} {:<12} {}",
+            engine.name,
+            engine.family.as_str(),
+            engine.language.as_str(),
+            engine.mode().as_str(),
+            installed,
+            engine.package
+        ));
+        if installed == "yes" {
+            present.push(engine.name.as_str());
+        }
+    }
+    lines.push(String::new());
+    if present.is_empty() {
+        lines.push("No program of these engines was found.".to_owned());
+    } else {
+        let file = config_file.map_or_else(
+            || "the configuration file".to_owned(),
+            |path| path.display().to_string(),
+        );
+        lines.push(format!(
+            "To enable an installed target, write these lines in {file}; when its section is already \
+             there, change its `enabled` line instead of adding a second section."
+        ));
+        lines.push("This command changes nothing.".to_owned());
+        for name in present {
+            lines.push(String::new());
+            lines.push(format!("[apps.{name}]"));
+            lines.push("enabled = true".to_owned());
+        }
+    }
+    lines.push(String::new());
     lines.join("\n")
 }
 
@@ -282,6 +340,16 @@ pub fn run_with(
             write,
             command,
         }) => run_in_sandbox(processes, &read, &write, &command, err),
+        Some(Command::Engines) => {
+            let config_file = locate().ok().map(|paths| paths.config_file());
+            match out.write_all(engines_report(config_file.as_deref()).as_bytes()) {
+                Ok(()) => 0,
+                Err(error) => {
+                    let _ = writeln!(err, "error: cannot write the report: {error}");
+                    1
+                }
+            }
+        }
         Some(Command::Init { rotate }) => match locate() {
             Ok(paths) => run_init(&paths, rotate, out, err),
             Err(error) => {

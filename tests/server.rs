@@ -579,6 +579,10 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("libreoffice-calc", "uno"),
             ("libreoffice-impress", "uno"),
             ("python", "cli"),
+            ("bash", "cli"),
+            ("lua", "cli"),
+            ("nodejs", "cli"),
+            ("ruby", "cli"),
         ]
     );
     let base = common::private_tempdir();

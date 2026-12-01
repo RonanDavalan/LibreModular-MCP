@@ -1992,7 +1992,7 @@ fn counter_proof_a_readme_that_differs_from_a_guide_is_detected() {
     };
     must_pass(check(&readme, &guides));
     let other_version = readme.replacen("| 3.0.4,", "| 3.0.5,", 1);
-    let other_answer = readme.replacen("\"duration_ms\": 170", "\"duration_ms\": 17", 1);
+    let other_answer = readme.replacen("\"duration_ms\": 328", "\"duration_ms\": 32", 1);
     let other_script = readme.replacen("setValue(42)", "setValue(43)", 1);
     for defective in [&other_version, &other_answer, &other_script] {
         assert_ne!(

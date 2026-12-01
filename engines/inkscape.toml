@@ -11,6 +11,12 @@ mode = "cli"
 
 [cli]
 script_name = "script.py"
+usage = """
+Write a Python script with inkex that edits the SVG file named by LMM_DOCUMENT; the document stays \
+between two calls and get_state renders it. The script runs in a sandbox (on Windows, under the script \
+guard instead): write only in LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. \
+To return a value, print `LMM_RESULT: ` followed by JSON as the last line of standard output. Files \
+written are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to another engine."""
 
 [cli.paths]
 interpreter = "/usr/bin/python3"

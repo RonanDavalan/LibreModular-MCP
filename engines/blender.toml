@@ -7,6 +7,8 @@ language = "python"
 description = "Blender, joined through a bridge loaded in the running application."
 package = "blender"
 tried = ["4.3.2"]
+# Le programme que `libremodular-mcp engines` cherche pour dire l'application installée.
+program = "/usr/bin/blender"
 mode = "tcp"
 
 [tcp]

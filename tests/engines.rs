@@ -85,6 +85,10 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("libreoffice-calc", "application", "data", "python"),
             ("libreoffice-impress", "application", "document", "python"),
             ("python", "interpreter", "script", "python"),
+            ("bash", "interpreter", "script", "bash"),
+            ("lua", "interpreter", "script", "lua"),
+            ("nodejs", "interpreter", "script", "javascript"),
+            ("ruby", "interpreter", "script", "ruby"),
         ]
     );
 }
@@ -201,8 +205,52 @@ fn a_description_of_another_schema_or_mode_is_refused() {
 fn a_description_of_another_language_is_refused() {
     refused_for(
         "language = \"python\"",
-        "language = \"lua\"",
+        "language = \"cobol\"",
         "unknown variant",
+    );
+}
+
+/// Seul le bac protège un script d'un autre langage que Python : ni pont, ni Windows sans bac.
+#[test]
+fn another_language_needs_the_sandbox() {
+    assert_eq!(
+        read_changed("language = \"python\"", "language = \"lua\""),
+        Ok(())
+    );
+    let bridged = FAKE
+        .split_once("[cli]")
+        .map(|(head, _)| {
+            head.replace("language = \"python\"", "language = \"lua\"")
+                .replace("mode = \"cli\"", "mode = \"tcp\"\n[tcp]\nport = 9400")
+        })
+        .expect("head");
+    let reason = Catalog::extended(&[("fake.toml", leaked(bridged))])
+        .expect_err("a bridge of another language")
+        .reason;
+    assert!(reason.contains("needs the mode cli"), "{reason}");
+    let windows = FAKE.replace("language = \"python\"", "language = \"lua\"")
+        + "\n[cli.windows]\ninstall_dirs = []\nfallback_dir = \"C:\\\\x\"\nmarker = \"interpreter\"\n\n\
+           [cli.windows.paths]\ninterpreter = \"python.exe\"\n";
+    let reason = Catalog::extended(&[("fake.toml", leaked(windows))])
+        .expect_err("another language without a sandbox")
+        .reason;
+    assert!(
+        reason.contains("cli.windows needs the language python"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn a_program_to_look_for_belongs_to_a_bridged_engine() {
+    refused_for(
+        "mode = \"cli\"",
+        "program = \"/usr/bin/python3\"\nmode = \"cli\"",
+        "joined by a bridge",
+    );
+    refused_for(
+        "script_name",
+        "usage = \"\"\nscript_name",
+        "cli.usage is empty",
     );
 }
 

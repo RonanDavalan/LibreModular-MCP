@@ -7,6 +7,8 @@ language = "python"
 description = "LibreOffice Calc, joined through the UNO bridge that runs beside LibreOffice."
 package = "libreoffice-calc"
 tried = ["24.2.7.2", "25.2.3.2"]
+# Le programme que `libremodular-mcp engines` cherche pour dire l'application installée.
+program = "/usr/bin/soffice"
 mode = "uno"
 
 [uno]

@@ -92,11 +92,16 @@ impl Domain {
     }
 }
 
-/// Le langage des scripts. La liste est fermée aux langages que la garde de scripts analyse.
+/// Le langage des scripts. La garde de scripts n'analyse que Python : un autre langage n'est admis
+/// que pour un moteur que son seul bac protège.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
     Python,
+    Bash,
+    Lua,
+    Javascript,
+    Ruby,
 }
 
 impl Language {
@@ -104,6 +109,10 @@ impl Language {
     pub const fn as_str(self) -> &'static str {
         match self {
             Language::Python => "python",
+            Language::Bash => "bash",
+            Language::Lua => "lua",
+            Language::Javascript => "javascript",
+            Language::Ruby => "ruby",
         }
     }
 }
@@ -178,6 +187,10 @@ pub struct WindowsSpec {
 /// Un moteur en processus : un processus par requête.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CliSpec {
+    /// Le langage des scripts : il dit comment une erreur se lit.
+    pub language: Language,
+    /// La note d'usage que `get_state` donne au modèle.
+    pub usage: Option<String>,
     /// La fin du nom du fichier où un script est écrit.
     pub script_name: String,
     pub paths: BTreeMap<String, String>,
@@ -229,10 +242,21 @@ pub struct Engine {
     pub package: String,
     /// Les versions sur lesquelles le moteur a été essayé.
     pub tried: Vec<String>,
+    /// Le programme d'une application jointe par un pont, pour dire si elle est installée.
+    pub program: Option<String>,
     pub connection: Connection,
 }
 
 impl Engine {
+    /// La note d'usage d'un moteur en processus.
+    #[must_use]
+    pub fn usage(&self) -> Option<&str> {
+        match &self.connection {
+            Connection::Cli(cli) => cli.usage.as_deref(),
+            Connection::Tcp { .. } | Connection::Uno { .. } => None,
+        }
+    }
+
     #[must_use]
     pub fn mode(&self) -> Mode {
         match self.connection {
@@ -259,6 +283,7 @@ struct RawEngine {
     description: String,
     package: String,
     tried: Vec<String>,
+    program: Option<String>,
     mode: String,
     tcp: Option<RawTcp>,
     uno: Option<RawUno>,
@@ -283,6 +308,7 @@ struct RawUno {
 #[serde(deny_unknown_fields)]
 struct RawCli {
     script_name: String,
+    usage: Option<String>,
     paths: BTreeMap<String, String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
@@ -476,7 +502,15 @@ fn windows_spec(
     })
 }
 
-fn cli_spec(raw: RawCli, files: &Files) -> Checked<CliSpec> {
+fn cli_spec(raw: RawCli, language: Language, files: &Files) -> Checked<CliSpec> {
+    require(
+        language == Language::Python || raw.windows.is_none(),
+        "cli.windows needs the language python, which the script guard reads",
+    )?;
+    require(
+        raw.usage.as_deref().is_none_or(|usage| !usage.is_empty()),
+        "cli.usage is empty",
+    )?;
     require(
         is_file_name(&raw.script_name),
         "cli.script_name is not a file name",
@@ -568,6 +602,8 @@ fn cli_spec(raw: RawCli, files: &Files) -> Checked<CliSpec> {
     )?;
     require(raw.sandbox.processes > 0, "cli.sandbox.processes is zero")?;
     Ok(CliSpec {
+        language,
+        usage: raw.usage,
         sandbox: raw.sandbox,
         script_name: raw.script_name,
         env,
@@ -586,6 +622,7 @@ fn connection(
     tcp: Option<RawTcp>,
     uno: Option<RawUno>,
     cli: Option<RawCli>,
+    language: Language,
     files: &Files,
 ) -> Checked<Connection> {
     match (mode, tcp, uno, cli) {
@@ -601,7 +638,9 @@ fn connection(
                 document_family: uno.document_family,
             })
         }
-        ("cli", None, None, Some(cli)) => Ok(Connection::Cli(Box::new(cli_spec(cli, files)?))),
+        ("cli", None, None, Some(cli)) => {
+            Ok(Connection::Cli(Box::new(cli_spec(cli, language, files)?)))
+        }
         _ => Err("mode must be tcp, uno or cli, with its table and no other".to_owned()),
     }
 }
@@ -619,8 +658,19 @@ fn parse(file: &str, text: &str, files: &Files) -> Checked<Engine> {
     )?;
     require(!raw.description.is_empty(), "description is empty")?;
     require(!raw.package.is_empty(), "package is empty")?;
+    require(
+        raw.language == Language::Python || raw.mode == "cli",
+        "a language other than python needs the mode cli",
+    )?;
+    require(
+        raw.program
+            .as_deref()
+            .is_none_or(|program| raw.mode != "cli" && program.starts_with('/')),
+        "program is an absolute path, for an engine joined by a bridge",
+    )?;
     Ok(Engine {
-        connection: connection(&raw.mode, raw.tcp, raw.uno, raw.cli, files)?,
+        connection: connection(&raw.mode, raw.tcp, raw.uno, raw.cli, raw.language, files)?,
+        program: raw.program,
         name: raw.name,
         order: raw.order,
         family: raw.family,

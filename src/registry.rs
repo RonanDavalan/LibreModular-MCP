@@ -62,6 +62,23 @@ pub static KNOWN_APPS: LazyLock<Vec<KnownApp>> = LazyLock::new(|| {
         .collect()
 });
 
+/// Dit si le programme d'un moteur est sur ce système ; `None` quand sa description n'en nomme pas
+/// que ce système puisse porter.
+#[must_use]
+pub fn installed(engine: &Engine) -> Option<bool> {
+    match &engine.connection {
+        Connection::Cli(cli) => {
+            let paths = default_paths(cli);
+            Some(!paths.is_empty() && paths.values().all(|path| path.exists()))
+        }
+        Connection::Tcp { .. } | Connection::Uno { .. } => engine
+            .program
+            .as_deref()
+            .filter(|_| cfg!(unix))
+            .map(|program| Path::new(program).is_file()),
+    }
+}
+
 /// Le seul nom que le pont d'une cible `tcp` peut annoncer est celui de la cible.
 fn build_tcp(
     settings: &AppSettings,

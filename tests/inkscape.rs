@@ -341,6 +341,7 @@ fn run_killing_only_the_leader(
                 status,
                 stdout: Vec::new(),
                 stderr: Vec::new(),
+                stderr_tail: Vec::new(),
             });
         }
         if Instant::now() >= deadline {

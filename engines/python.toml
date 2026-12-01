@@ -11,6 +11,12 @@ mode = "cli"
 
 [cli]
 script_name = "script.py"
+usage = """
+Write a Python 3 script; it runs in a sandbox: no network, an empty home, write access only to \
+LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared (read them from os.environ). \
+To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output. \
+Files written in the two directories are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to \
+another engine."""
 
 [cli.paths]
 interpreter = "/usr/bin/python3"
