@@ -86,7 +86,7 @@ L'entrée du client MCP lance le binaire avec l'argument `serve` :
 À adapter : `/home/alice/LibreModular-MCP/` est le chemin absolu de votre clone ; avec un paquet, la commande est `/usr/bin/libremodular-mcp` ; sous Windows, c'est le chemin complet de `libremodular-mcp.exe` dans le dossier d'installation. Le fichier où cette
 entrée se place, et le nom de ses clés, dépendent de votre client : la forme ci-dessus est courante, et le
 Hub a été essayé avec un client écrit pour ses tests (des lignes JSON-RPC sur son entrée et sa sortie
-standard) ; dans Claude Code 2.1.312 et dans opencode 2.2.0 il a répondu à `get_state` sur `hub`, sans aucun appel d'`execute_script` depuis l'un ni l'autre. Aucun autre client MCP n'a été essayé. Le Hub parle le Model Context Protocol sur son entrée et sa sortie standard : un objet JSON par ligne, `initialize` d'abord, puis `tools/list` et `tools/call` avec un `name` et un objet `arguments` ; le texte de chaque réponse est dans `result.content[0].text`. Sous Linux, le Hub a besoin de la variable `XDG_RUNTIME_DIR`, que définit une
+standard) ; dans Claude Code 2.1.312 et dans opencode 2.2.0 il a répondu à `get_state` sur `hub`, sans aucun appel d'`execute_script` depuis l'un ni l'autre. Aucun autre client MCP n'a été essayé. Le Hub parle le Model Context Protocol sur son entrée et sa sortie standard : un objet JSON par ligne, `initialize` d'abord, puis `tools/list` et `tools/call` avec un `name` et un objet `arguments` ; le texte de chaque réponse est dans `result.content[0].text`, et le même objet dans `result.structuredContent`. Sous Linux, le Hub a besoin de la variable `XDG_RUNTIME_DIR`, que définit une
 session de bureau ; sans elle, il refuse de démarrer. Un client lancé hors d'une session de bureau, un service par exemple, doit transmettre cette variable au Hub.
 
 `init` crée `~/.config/libremodular-mcp/config.toml` et le fichier de jeton à côté, tous deux en mode 600. Il
@@ -104,6 +104,10 @@ application a un module côté Hub et un pont côté application, et les ponts s
 seules dépendances sont la bibliothèque standard et l'interface Python de l'application elle-même.
 
 ## Les deux outils
+
+Chaque outil déclare un `outputSchema` et rend sa réponse deux fois, à l'identique : en texte JSON et en
+`structuredContent`, refus compris. Un client qui exécute du code sur les outils (Code Mode) lit le second ;
+le [guide pour le modèle](GUIDE_LLM.md) montre comment.
 
 `execute_script(target_app: str, script_content: str) -> str` exécute un script complet, dans le langage de la
 cible, dans l'application nommée par `target_app`, ou dans le moteur de ce nom. Il rend le texte d'un objet JSON avec `status` (`ok`, `error`,

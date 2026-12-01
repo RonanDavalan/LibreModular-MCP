@@ -85,7 +85,7 @@ La entrada para el cliente MCP ejecuta el binario con el argumento `serve`:
 
 Qué adaptar: `/home/alice/LibreModular-MCP/` es la ruta absoluta de su clon; con un paquete, el comando es `/usr/bin/libremodular-mcp`; en Windows, es la ruta completa de `libremodular-mcp.exe` en la carpeta de instalación. En qué archivo va esta entrada y cómo
 se llaman sus claves depende de su cliente: la forma de arriba es habitual, y el Hub se probó con un cliente
-escrito para sus pruebas (líneas JSON-RPC por su entrada y su salida estándar); en Claude Code 2.1.312 y en opencode 2.2.0 respondió a `get_state` sobre `hub`, sin ninguna llamada a `execute_script` desde uno ni otro. No se probó ningún otro cliente MCP. El Hub habla el Model Context Protocol por su entrada y su salida estándar: un objeto JSON por línea, primero `initialize`, luego `tools/list` y `tools/call` con un `name` y un objeto `arguments`; el texto de cada respuesta está en `result.content[0].text`. En Linux, el Hub necesita la variable `XDG_RUNTIME_DIR`, que define una sesión de escritorio; sin ella, se niega a iniciarse. Un cliente que se inicia fuera de una sesión de escritorio, un servicio por ejemplo, debe pasar esa variable al Hub.
+escrito para sus pruebas (líneas JSON-RPC por su entrada y su salida estándar); en Claude Code 2.1.312 y en opencode 2.2.0 respondió a `get_state` sobre `hub`, sin ninguna llamada a `execute_script` desde uno ni otro. No se probó ningún otro cliente MCP. El Hub habla el Model Context Protocol por su entrada y su salida estándar: un objeto JSON por línea, primero `initialize`, luego `tools/list` y `tools/call` con un `name` y un objeto `arguments`; el texto de cada respuesta está en `result.content[0].text`, y el mismo objeto en `result.structuredContent`. En Linux, el Hub necesita la variable `XDG_RUNTIME_DIR`, que define una sesión de escritorio; sin ella, se niega a iniciarse. Un cliente que se inicia fuera de una sesión de escritorio, un servicio por ejemplo, debe pasar esa variable al Hub.
 
 `init` crea `~/.config/libremodular-mcp/config.toml` y el archivo de token a su lado, ambos con modo 600. Nunca
 sobrescribe la configuración y solo sustituye el token con `init --rotate`. Después no queda nada activado: ponga
@@ -102,6 +102,10 @@ del lado del Hub y un puente del lado de la aplicación, y los puentes son archi
 dependencias son la biblioteca estándar y la interfaz de Python de la propia aplicación.
 
 ## Las dos herramientas
+
+Cada herramienta declara un `outputSchema` y devuelve su respuesta dos veces, idéntica: como texto en
+JSON y como `structuredContent`, rechazos incluidos. Un cliente que ejecuta código sobre las herramientas
+(Code Mode) lee el segundo; la [guía para el modelo](GUIDE_LLM.md) muestra cómo.
 
 `execute_script(target_app: str, script_content: str) -> str` ejecuta un script completo, en el lenguaje del
 destino, en la aplicación que nombra `target_app`, o en el motor de ese nombre. Devuelve el texto de un objeto JSON con `status` (`ok`, `error`, `timeout`,

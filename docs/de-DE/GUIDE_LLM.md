@@ -82,3 +82,65 @@ außer in den Verzeichnissen, die der Bediener angegeben hat. Sonst weist die Sk
 sie sehen kann (ein Schreibzugriff auf einen im Skript ausgeschriebenen Pfad außerhalb dieses Verzeichnisses; das Lesen eines solchen Pfads wird nur in `stderr` gemeldet); sie sieht nicht alles, und die
 Speicher- und Exportfunktionen der Anwendungen deckt sie nicht ab. Ein geöffnetes Dokument gehört dem Bediener:
 Speichern Sie es nicht, schließen Sie es nicht und exportieren Sie nicht darüber, es sei denn, er verlangt es.
+
+## Wenn Ihr Client Ihren Code über die Werkzeuge ausführt
+
+Bei manchen Clients können Sie Code schreiben, der die Werkzeuge aufruft (Code Mode): Ihr Code liest jede Antwort und
+gibt nur zurück, was er auswählt. Der Hub führt keinen solchen Code aus und fügt dafür kein Werkzeug hinzu: Jede
+Prüfung und jede Zeile des Audit-Journals gilt Aufruf für Aufruf. Die sechs Schritte oben gelten weiterhin.
+
+- Jede Antwort kommt zweimal, identisch: als Text in JSON und als `structuredContent`, das das `outputSchema` des
+  Werkzeugs beschreibt. Lesen Sie `structuredContent`.
+- Eine Ablehnung oder ein gescheitertes Skript ist eine gewöhnliche Antwort, keine Ausnahme: Prüfen Sie `status` nach
+  jedem Aufruf (bei `get_state` `connected` und `warnings`). Nur ein Aufruf mit falschen Parametern scheitert auf der
+  Ebene des Protokolls.
+- Aufrufe an verschiedene Ziele können gleichzeitig laufen. Ein Ziel führt ein Skript zur Zeit aus: Ein zweiter
+  Aufruf an dasselbe Ziel antwortet `busy`.
+- Geben Sie Dateien über `LMM_SHARED_DIR` von einem Ziel an ein anderes weiter und entnehmen Sie ihre Pfade aus
+  `artifacts`. Wählen Sie sie nach dem Namen aus: Eine Datei, die ein gleichzeitiger Aufruf dort schreibt, kann
+  ebenfalls aufgeführt sein.
+
+Das Beispiel führt drei Engines gleichzeitig aus und gibt dann ihre drei Dateien an eine vierte. Dafür müssen die
+Engines `python`, `bash`, `nodejs` und `gnuplot` aktiviert sein. `call` steht für die Funktion, die Ihr Client Ihrem
+Code gibt: Sie nimmt den Namen eines Werkzeugs und seine Argumente entgegen und liefert `structuredContent` zurück.
+
+```python
+import asyncio
+import os
+
+SCRIPTS = {
+    "python": r"""
+import os
+with open(os.environ["LMM_SHARED_DIR"] + "/squares.csv", "w") as out:
+    out.writelines(f"{n} {n * n}\n" for n in range(1, 11))
+""",
+    "bash": """
+set -euo pipefail
+for n in {1..10}; do echo "$n $((10 * n))"; done > "$LMM_SHARED_DIR/line.csv"
+""",
+    "nodejs": r"""
+const fs = require("fs");
+const rows = Array.from({length: 10}, (_, i) => `${i + 1} ${2 ** (i + 1) / 10}`);
+fs.writeFileSync(process.env.LMM_SHARED_DIR + "/powers.csv", rows.join("\n") + "\n");
+""",
+}
+
+
+async def main(call):
+    def run(target, script):
+        return call("execute_script", {"target_app": target, "script_content": script})
+
+    answers = await asyncio.gather(*(run(name, text) for name, text in SCRIPTS.items()))
+    for answer in answers:
+        if answer["status"] != "ok":
+            return {key: answer.get(key) for key in ("app", "status", "reason", "error")}
+    paths = {os.path.basename(f["path"]): f["path"] for a in answers for f in a["artifacts"]}
+    curves = ", ".join(
+        f'"{paths[name]}" using 1:2 with linespoints title "{name}"'
+        for name in ("squares.csv", "line.csv", "powers.csv")
+    )
+    chart = await run("gnuplot", f"set key left\nplot {curves}\n")
+    if chart["status"] != "ok":
+        return {key: chart.get(key) for key in ("app", "status", "reason", "error")}
+    return {"image": next(f["path"] for f in chart["artifacts"] if f["type"] == "image/png")}
+```

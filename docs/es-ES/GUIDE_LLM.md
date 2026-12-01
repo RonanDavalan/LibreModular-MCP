@@ -70,3 +70,65 @@ salvo en los directorios que el operador declaró. En los demás, la
 compuerta de scripts rechaza lo que ve (una escritura en una ruta literal fuera de ese directorio; la lectura de una ruta así solo se señala en `stderr`); no lo ve todo,
 y las funciones de guardado y exportación de las aplicaciones no están cubiertas por ella. Un documento que está
 abierto pertenece al operador: no lo guarde, ni lo cierre, ni exporte sobre él, salvo que el operador se lo pida.
+
+## Si su cliente ejecuta su código sobre las herramientas
+
+Algunos clientes le permiten escribir código que llama a las herramientas (Code Mode): su código lee cada respuesta y
+devuelve solo lo que elige. El Hub no ejecuta ningún código de ese tipo ni añade ninguna herramienta para ello: cada
+control y cada línea del diario de auditoría valen llamada por llamada. Los seis pasos anteriores siguen
+aplicándose.
+
+- Cada respuesta llega dos veces, idéntica: como texto en JSON y como `structuredContent`, que el `outputSchema` de la
+  herramienta describe. Lea `structuredContent`.
+- Un rechazo o un script fallido es una respuesta ordinaria, no una excepción: compruebe `status` después de cada
+  llamada (para `get_state`, `connected` y `warnings`). Solo una llamada con parámetros erróneos falla en el nivel del
+  protocolo.
+- Las llamadas a destinos distintos pueden ejecutarse al mismo tiempo. Un destino ejecuta un script cada vez: una
+  segunda llamada al mismo responde `busy`.
+- Pase archivos de un destino a otro mediante `LMM_SHARED_DIR` y tome sus rutas de `artifacts`. Elíjalos por su
+  nombre: un archivo que una llamada simultánea escriba allí también puede figurar en la lista.
+
+El ejemplo ejecuta tres motores a la vez y luego entrega sus tres archivos a un cuarto. Necesita que los motores
+`python`, `bash`, `nodejs` y `gnuplot` estén activados. `call` representa la función que su cliente da a su código:
+recibe el nombre de una herramienta y sus argumentos, y devuelve `structuredContent`.
+
+```python
+import asyncio
+import os
+
+SCRIPTS = {
+    "python": r"""
+import os
+with open(os.environ["LMM_SHARED_DIR"] + "/squares.csv", "w") as out:
+    out.writelines(f"{n} {n * n}\n" for n in range(1, 11))
+""",
+    "bash": """
+set -euo pipefail
+for n in {1..10}; do echo "$n $((10 * n))"; done > "$LMM_SHARED_DIR/line.csv"
+""",
+    "nodejs": r"""
+const fs = require("fs");
+const rows = Array.from({length: 10}, (_, i) => `${i + 1} ${2 ** (i + 1) / 10}`);
+fs.writeFileSync(process.env.LMM_SHARED_DIR + "/powers.csv", rows.join("\n") + "\n");
+""",
+}
+
+
+async def main(call):
+    def run(target, script):
+        return call("execute_script", {"target_app": target, "script_content": script})
+
+    answers = await asyncio.gather(*(run(name, text) for name, text in SCRIPTS.items()))
+    for answer in answers:
+        if answer["status"] != "ok":
+            return {key: answer.get(key) for key in ("app", "status", "reason", "error")}
+    paths = {os.path.basename(f["path"]): f["path"] for a in answers for f in a["artifacts"]}
+    curves = ", ".join(
+        f'"{paths[name]}" using 1:2 with linespoints title "{name}"'
+        for name in ("squares.csv", "line.csv", "powers.csv")
+    )
+    chart = await run("gnuplot", f"set key left\nplot {curves}\n")
+    if chart["status"] != "ok":
+        return {key: chart.get(key) for key in ("app", "status", "reason", "error")}
+    return {"image": next(f["path"] for f in chart["artifacts"] if f["type"] == "image/png")}
+```

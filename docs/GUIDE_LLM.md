@@ -81,3 +81,64 @@ sandboxed target enforces this, except in the directories the operator declared.
 guard refuses what it can see (a write to a literal path outside that directory; a read of such a path is only reported in `stderr`); it cannot see everything,
 and the save and export functions of the applications are not covered by it. A document that is
 open is the operator's: do not save it, close it or export over it unless asked.
+
+## If your client runs your code over the tools
+
+Some clients let you write code that calls the tools (Code Mode): your code reads each answer and
+returns only what it chooses. The Hub runs no such code and adds no tool for it: every check and every
+journal line holds call by call. The six steps above still apply.
+
+- Each answer comes twice, identical: as text in JSON and as `structuredContent`, which the
+  `outputSchema` of the tool describes. Read `structuredContent`.
+- A refusal or a failed script is an ordinary answer, not an exception: test `status` after each call
+  (for `get_state`, `connected` and `warnings`). Only a call with wrong parameters fails at the
+  protocol level.
+- Calls to different targets can run at the same time. A target runs one script at a time: a second
+  call to it answers `busy`.
+- Pass files from one target to another through `LMM_SHARED_DIR`, and take their paths from
+  `artifacts`. Pick them by name: a file that a simultaneous call writes there can be listed too.
+
+The example runs three engines at once, then gives their three files to a fourth. It needs the
+`python`, `bash`, `nodejs` and `gnuplot` engines enabled. `call` stands for the function your client
+gives your code: it takes the name of a tool and its arguments, and returns `structuredContent`.
+
+```python
+import asyncio
+import os
+
+SCRIPTS = {
+    "python": r"""
+import os
+with open(os.environ["LMM_SHARED_DIR"] + "/squares.csv", "w") as out:
+    out.writelines(f"{n} {n * n}\n" for n in range(1, 11))
+""",
+    "bash": """
+set -euo pipefail
+for n in {1..10}; do echo "$n $((10 * n))"; done > "$LMM_SHARED_DIR/line.csv"
+""",
+    "nodejs": r"""
+const fs = require("fs");
+const rows = Array.from({length: 10}, (_, i) => `${i + 1} ${2 ** (i + 1) / 10}`);
+fs.writeFileSync(process.env.LMM_SHARED_DIR + "/powers.csv", rows.join("\n") + "\n");
+""",
+}
+
+
+async def main(call):
+    def run(target, script):
+        return call("execute_script", {"target_app": target, "script_content": script})
+
+    answers = await asyncio.gather(*(run(name, text) for name, text in SCRIPTS.items()))
+    for answer in answers:
+        if answer["status"] != "ok":
+            return {key: answer.get(key) for key in ("app", "status", "reason", "error")}
+    paths = {os.path.basename(f["path"]): f["path"] for a in answers for f in a["artifacts"]}
+    curves = ", ".join(
+        f'"{paths[name]}" using 1:2 with linespoints title "{name}"'
+        for name in ("squares.csv", "line.csv", "powers.csv")
+    )
+    chart = await run("gnuplot", f"set key left\nplot {curves}\n")
+    if chart["status"] != "ok":
+        return {key: chart.get(key) for key in ("app", "status", "reason", "error")}
+    return {"image": next(f["path"] for f in chart["artifacts"] if f["type"] == "image/png")}
+```
