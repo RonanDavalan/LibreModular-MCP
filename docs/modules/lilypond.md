@@ -95,8 +95,8 @@ the work and exchange directories, newest first.
 
 | Limit | Value |
 |---|---|
-| Wall-clock time | `default_timeout_s` (30 s by default); every process of the sandbox is then killed, and the answer is `timeout` |
-| `RLIMIT_CPU` | The same number of seconds, per process |
+| Wall-clock time | `default_timeout_s` (30 s by default); every process of the sandbox is then killed, and the answer is `timeout`. A background job runs for at most `background_timeout_s` (3600 s by default) instead. |
+| `RLIMIT_CPU` | The same number of seconds, per process; for a background job, its seconds multiplied by the number of processors |
 | `RLIMIT_AS` (address space) | 2 GiB per process |
 | `RLIMIT_NOFILE` | 256 open files |
 | `RLIMIT_CORE` | 0: no core dump |

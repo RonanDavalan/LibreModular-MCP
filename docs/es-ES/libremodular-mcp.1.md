@@ -26,6 +26,8 @@ de la aplicación o a su lado; el Hub no inicia ninguno, salvo el puente de Libr
 
 Cada proceso de los motores (los destinos cuyo modo es **cli**: **inkscape**, **python**, **bash**, **lua**, **nodejs**, **ruby**, **povray**, **openscad**, **graphviz**, **lilypond** y **gnuplot**) se ejecuta en un entorno aislado que construye **bwrap**(1), versión 0.8 o posterior: ve los archivos del sistema que necesita, sus directorios de trabajo y de intercambio, y los directorios de **read_roots** (lectura) y **extra_write_roots** (lectura y escritura) de la configuración; no tiene red y su directorio personal está vacío; nunca se le muestran el token, la configuración ni el diario de auditoría. Cuando el entorno aislado no se puede montar, el destino responde **unavailable** con el motivo. En Windows, que no tiene ese entorno aislado, **inkscape** se ejecuta sin él y los demás motores no están disponibles.
 
+Un script de un destino cuyo modo es **cli** y que puede durar más que **default_timeout_s** se envía con **background** a verdadero: **execute_script** responde enseguida con el estado **running** y un **job**, y **get_state** con el destino **job:**_id_ devuelve el mismo objeto, todavía **running** y después definitivo. Un trabajo pasa los controles de cualquier llamada, dura como máximo **background_timeout_s**, termina con el Hub y escribe una línea en el diario de auditoría cuando empieza y otra cuando termina, ambas con la clave **job**. Las respuestas de los 32 últimos trabajos terminados se conservan en memoria. Una aplicación conectada por un puente ejecuta un script cada vez y rechaza un trabajo.
+
 Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación está activada mientras usted no ponga **enabled = true** para ella en el archivo de configuración.
 
 # COMANDOS
@@ -55,7 +57,7 @@ Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación est
 # ARCHIVOS
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   La configuración, modo 600. La ubicación por defecto es *~/.config/libremodular-mcp/config.toml*. Su sección **[security]** contiene **read_roots**, los directorios absolutos que los motores aislados pueden leer, vacía por defecto, y **extra_write_roots**, los que pueden escribir.
+:   La configuración, modo 600. La ubicación por defecto es *~/.config/libremodular-mcp/config.toml*. Su sección **[hub]** limita tamaños y tiempos: **default_timeout_s** (30) es el tiempo que una llamada espera su script, como máximo **max_timeout_s** (300); **max_background_jobs** (4, de 0 a 64) es el número de trabajos en segundo plano que pueden ejecutarse a la vez, 0 los rechaza todos; **background_timeout_s** (3600, al menos **default_timeout_s**) es el tiempo que puede durar un trabajo, que la descripción de un motor puede acortar. Su sección **[security]** contiene **read_roots**, los directorios absolutos que los motores aislados pueden leer, vacía por defecto, y **extra_write_roots**, los que pueden escribir.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   El token de los puentes, modo 600. Nunca se muestra.

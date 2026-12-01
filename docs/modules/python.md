@@ -68,8 +68,8 @@ their directory in `read_roots`; the packages of the system are.
 
 | Limit | Value |
 |---|---|
-| Wall-clock time | `default_timeout_s` (30 s by default); every process of the sandbox is then killed |
-| `RLIMIT_CPU` | The same number of seconds |
+| Wall-clock time | `default_timeout_s` (30 s by default); every process of the sandbox is then killed. A background job runs for at most `background_timeout_s` (3600 s by default) instead. |
+| `RLIMIT_CPU` | The same number of seconds; for a background job, its seconds multiplied by the number of processors |
 | `RLIMIT_AS` (address space) | 2 GiB |
 | `RLIMIT_NOFILE` | 256 open files |
 | Processes and threads at once | 256 |

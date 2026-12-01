@@ -141,8 +141,8 @@ under the limits of a job object, and the script guard applies.
 
 | Limit | Value |
 |---|---|
-| Wall-clock time | The Hub's `default_timeout_s` (30 s by default). When it runs out, every process of the sandbox, children included, is killed with `SIGKILL`, and the answer is `timeout`. |
-| `RLIMIT_CPU` | The same number of seconds |
+| Wall-clock time | The Hub's `default_timeout_s` (30 s by default). When it runs out, every process of the sandbox, children included, is killed with `SIGKILL`, and the answer is `timeout`. A background job runs for at most `background_timeout_s` (3600 s by default) instead. |
+| `RLIMIT_CPU` | The same number of seconds; for a background job, its seconds multiplied by the number of processors |
 | `RLIMIT_AS` (address space) | 2 GiB: a larger allocation fails with `MemoryError` or ends the process |
 | `RLIMIT_NOFILE` | 256 open files |
 | `RLIMIT_CORE` | 0: no core dump |

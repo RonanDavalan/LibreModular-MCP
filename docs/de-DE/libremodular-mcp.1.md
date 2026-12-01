@@ -26,6 +26,8 @@ Brücke ist eine Python-Datei, die in der Anwendung oder neben ihr läuft; der H
 
 Jeder Prozess der Engines (die Ziele mit dem Modus **cli**: **inkscape**, **python**, **bash**, **lua**, **nodejs**, **ruby**, **povray**, **openscad**, **graphviz**, **lilypond** und **gnuplot**) läuft in einer Sandbox, die **bwrap**(1), Version 0.8 oder neuer, baut: Er sieht die Systemdateien, die er braucht, seine Arbeits- und Austauschverzeichnisse und die Verzeichnisse von **read_roots** (lesend) und **extra_write_roots** (lesend und schreibend) der Konfiguration; er hat kein Netzwerk und ein leeres Home-Verzeichnis; das Token, die Konfiguration und das Audit-Journal werden ihm nie gezeigt. Lässt sich die Sandbox nicht aufbauen, antwortet das Ziel mit **unavailable** und dem Grund. Unter Windows, das diese Sandbox nicht hat, läuft **inkscape** ohne sie, und die anderen Engines sind nicht verfügbar.
 
+Ein Skript eines Ziels im Modus **cli**, das länger als **default_timeout_s** dauern kann, wird mit **background** auf wahr gesendet: **execute_script** antwortet sofort mit dem Status **running** und einem **job**, und **get_state** mit dem Ziel **job:**_id_ liefert dasselbe Objekt, noch **running**, danach endgültig. Ein Auftrag durchläuft die Prüfungen jedes Aufrufs, läuft höchstens **background_timeout_s**, endet mit dem Hub und schreibt eine Zeile ins Audit-Journal, wenn er startet, und eine, wenn er endet, beide mit dem Schlüssel **job**. Die Antworten der 32 zuletzt beendeten Aufträge bleiben im Speicher. Eine über eine Brücke angebundene Anwendung führt ein Skript zur Zeit aus und lehnt einen Auftrag ab.
+
 Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist aktiviert, solange Sie für sie in der Konfigurationsdatei nicht **enabled = true** setzen.
 
 # BEFEHLE
@@ -55,7 +57,7 @@ Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist a
 # DATEIEN
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   Die Konfiguration, Modus 600. Der Standardort ist *~/.config/libremodular-mcp/config.toml*. Ihr Abschnitt **[security]** enthält **read_roots**, die absoluten Verzeichnisse, die die Engines in der Sandbox lesen dürfen, standardmäßig leer, und **extra_write_roots**, die sie beschreiben dürfen.
+:   Die Konfiguration, Modus 600. Der Standardort ist *~/.config/libremodular-mcp/config.toml*. Ihr Abschnitt **[hub]** begrenzt Größen und Zeiten: **default_timeout_s** (30) ist die Zeit, die ein Aufruf auf sein Skript wartet, höchstens **max_timeout_s** (300); **max_background_jobs** (4, von 0 bis 64) ist die Zahl der Hintergrundaufträge, die gleichzeitig laufen dürfen, 0 lehnt alle ab; **background_timeout_s** (3600, mindestens **default_timeout_s**) ist die Zeit, die ein Auftrag laufen darf; die Beschreibung einer Engine kann sie verkürzen. Ihr Abschnitt **[security]** enthält **read_roots**, die absoluten Verzeichnisse, die die Engines in der Sandbox lesen dürfen, standardmäßig leer, und **extra_write_roots**, die sie beschreiben dürfen.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   Das Token der Brücken, Modus 600. Es wird nie ausgegeben.

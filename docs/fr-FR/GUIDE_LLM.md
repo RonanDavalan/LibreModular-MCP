@@ -46,6 +46,15 @@ Le script d'une cible `cli` tourne dans un bac à sable : il lit les fichiers d
 répertoires d'écriture déclarés ; il n'a pas de réseau et son répertoire personnel est vide. Si un fichier dont vous
 avez besoin y manque, demandez à l'opérateur de déclarer son répertoire. (Sous Windows, Inkscape n'a pas de bac.)
 
+Un appel attend son script le temps que l'opérateur permet, 30 secondes par défaut. Pour un script d'une cible `cli`
+qui peut durer plus longtemps, comme un long rendu, ajoutez `background: true` à `execute_script` : la réponse vient
+aussitôt, avec `status` à `running` et un `job`. Lisez-le par `get_state` avec `target_app` valant `job:` suivi de
+cette valeur : il rend le même objet qu'`execute_script`, `running` tant que le script tourne, puis définitif, avec
+`stdout`, `result`, `error` et `artifacts`. Attendez entre deux lectures et faites autre chose pendant ce temps : les
+autres cibles répondent, et la cible du travail répond `busy` jusqu'à sa fin. Un travail a son propre délai, plus
+long ; il finit quand votre client ferme la session, et seuls les 32 derniers travaux terminés restent lisibles.
+Une application jointe par un pont exécute un script à la fois et refuse tout travail.
+
 ## 4. Lisez `status` et, en cas d'erreur, la trace d'erreur
 
 | `status` | Signification et conduite à tenir |
@@ -53,8 +62,9 @@ avez besoin y manque, demandez à l'opérateur de déclarer son répertoire. (So
 | `ok` | Le script est allé jusqu'au bout. Lisez `result`, `stdout` et `artifacts`. |
 | `error` | Le script ou l'application a levé une exception, ou le processus a échoué. `error.traceback` est la trace d'erreur propre à l'application, ou la fin de la sortie d'erreur du processus ; ses numéros de ligne sont ceux de votre script. Un moteur de rendu qui s'est terminé sans erreur et n'a écrit aucun fichier répond `error` avec le type `NoOutput`. Corrigez la cause. |
 | `refused` | Le Hub n'a pas envoyé le script, et `reason` en donne la raison. Pour le garde-fou de script (qui ne s'applique pas à une cible en bac à sable), il nomme la catégorie (`G-1` suppression de fichier, `G-2` lancement de processus, `G-3` accès réseau, `G-4` écriture hors du répertoire de travail, `G-5` contournement de l'analyse), la construction et la ligne : réécrivez sans elle, et n'essayez pas de la dissimuler au garde-fou, que seul l'opérateur peut lever. Les autres raisons sont un script qui dépasse la limite de taille, une cible absente de la liste, ou un journal d'audit que le Hub ne peut pas écrire. |
-| `timeout` | Le script a duré plus longtemps que le délai accordé. Raccourcissez le travail ou découpez-le. |
-| `busy` | L'application exécute encore un script précédent, qui peut être celui d'un autre client. N'en envoyez pas un autre ; demandez à l'opérateur ou attendez. |
+| `running` | Un travail en arrière-plan est parti, ou tourne encore. Lisez-le plus tard par `get_state("job:<id>")`. |
+| `timeout` | Le script a duré plus longtemps que le délai accordé. Raccourcissez le travail, découpez-le ou, sur une cible `cli`, lancez-le avec `background: true`. |
+| `busy` | La cible exécute encore un script précédent, qui peut être celui d'un autre client ou votre propre travail, ou autant de travaux en arrière-plan tournent que l'opérateur en permet : `reason` dit lequel. N'en envoyez pas un autre ; attendez ou demandez à l'opérateur. |
 | `unavailable` | L'application est injoignable ; `reason` en donne la raison. Dites-le à l'opérateur. |
 
 `artifacts` liste les fichiers que l'appel a créés ou changés dans les répertoires de travail et d'échange, avec
@@ -94,6 +104,8 @@ contrôle et chaque ligne du journal d'audit valent appel par appel. Les six ét
   (pour `get_state`, `connected` et `warnings`). Seul un appel aux paramètres erronés échoue au niveau du protocole.
 - Des appels à des cibles différentes peuvent s'exécuter en même temps. Une cible exécute un script à la fois : un
   second appel vers elle répond `busy`.
+- Un travail en arrière-plan se lit de la même façon : appelez `get_state("job:<id>")` en boucle, avec une pause,
+  jusqu'à ce que `status` ne soit plus `running`.
 - Passez les fichiers d'une cible à une autre par `LMM_SHARED_DIR`, et prenez leurs chemins dans `artifacts`.
   Choisissez-les par leur nom : un fichier qu'un appel simultané y écrit peut aussi figurer dans la liste.
 

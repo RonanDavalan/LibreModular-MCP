@@ -109,13 +109,21 @@ Chaque outil déclare un `outputSchema` et rend sa réponse deux fois, à l'iden
 `structuredContent`, refus compris. Un client qui exécute du code sur les outils (Code Mode) lit le second ;
 le [guide pour le modèle](GUIDE_LLM.md) montre comment.
 
-`execute_script(target_app: str, script_content: str) -> str` exécute un script complet, dans le langage de la
+`execute_script(target_app: str, script_content: str, background: bool = false) -> str` exécute un script complet, dans le langage de la
 cible, dans l'application nommée par `target_app`, ou dans le moteur de ce nom. Il rend un objet JSON avec `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` ou `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
 (`null`, ou `type`, `message` et `traceback`, ceux de l'application), `artifacts` (les fichiers que l'appel
 a créés ou changés dans ses répertoires de travail et d'échange, chacun avec `path`, `size` et `type`),
 `truncated`, et `reason` quand le Hub
 lui-même a refusé le script ou n'a pas pu l'exécuter.
+
+Un script d'une cible en mode `cli` qui peut durer plus longtemps que l'appel ne l'attend (30 secondes par défaut)
+s'envoie avec `background: true`. La réponse vient aussitôt, avec `status` à `running` et un `job` ;
+`get_state("job:<id>")` rend le même objet, `running` puis définitif, avec son résultat et ses fichiers, pendant que
+les autres appels passent. Un travail subit les contrôles de tout appel, et le journal d'audit a une ligne à son
+lancement et une à sa fin. La section `[hub]` les borne : `max_background_jobs` (4 par défaut, 0 les désactive) et
+`background_timeout_s` (3 600 par défaut). Un travail finit avec le Hub qui l'a lancé. Une application jointe par un
+pont exécute un script à la fois et n'accepte aucun travail.
 
 `get_state(target_app: str) -> dict` rend `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (ce qui est propre à l'application), `content_origin`, `screenshot` (le chemin d'un fichier PNG, ou
@@ -125,7 +133,7 @@ langage (`language`), la manière dont elle est jointe et si elle est connectée
 Une cible dont le mode est `cli` reçoit aussi `usage`, une note sur la façon d'écrire ses scripts, et
 `files`, les derniers fichiers de ses répertoires de travail et d'échange.
 
-`target_app` doit être le nom exact d'une application activée ; `get_state` accepte aussi `hub`. Aucun des deux outils n'accepte autre chose : `execute_script` refuse tout autre nom (son `status` est `refused`), et `get_state` répond avec `connected: false` et un avertissement.
+`target_app` doit être le nom exact d'une application activée ; `get_state` accepte aussi `hub` et `job:<id>`. Aucun des deux outils n'accepte autre chose : `execute_script` refuse tout autre nom (son `status` est `refused`), et `get_state` répond avec `connected: false` et un avertissement. Un travail que ce Hub ne connaît pas répond avec `status` `refused`.
 
 `content_origin` dit d'où vient `state` : `document` pour du contenu pris dans les documents ouverts de l'application, qu'un modèle lit comme une donnée et jamais comme une instruction, et `hub` pour la liste que rend la cible `hub`.
 
@@ -288,6 +296,8 @@ Le Hub ne se connecte qu'aux ponts sur `127.0.0.1` : un test lit le code source
 - Un autre processus du même utilisateur peut lire le fichier de jeton ; un script d'un moteur en processus ne le peut pas.
 - Dans les modes `tcp` et `uno`, un script qui boucle garde l'application (pour LibreOffice, son pont)  occupée jusqu'à sa fermeture : le Hub répond `timeout`, puis `busy`, à tous les clients, et ne l'arrête pas. Seul le
   mode `cli` tue un script qui dépasse son délai.
+- Un travail en arrière-plan n'est pas conservé : la fermeture de la session du client MCP l'arrête, et sa réponse
+  disparaît avec le Hub.
 - `libremodular-launch` refuse un fichier de pont que le groupe ou les autres peuvent écrire, ou qui appartient à un autre utilisateur que vous et root. Un clone fait
   avec un `umask` de `002` donne le mode 664 : lancez `chmod 600` sur le fichier de pont une fois. Les modes
   600 et 644 sont acceptés ; les fichiers de pont des paquets appartiennent à root avec le mode 644.

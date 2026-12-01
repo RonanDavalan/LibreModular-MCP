@@ -136,8 +136,8 @@ Grenzen eines Job-Objekts, und die Skriptsperre gilt.
 
 | Grenzwert | Wert |
 |---|---|
-| Tatsächliche Laufzeit | `default_timeout_s` des Hubs (standardmäßig 30 s). Läuft sie ab, wird jeder Prozess der Sandbox, Kindprozesse eingeschlossen, mit `SIGKILL` beendet, und die Antwort lautet `timeout`. |
-| `RLIMIT_CPU` | Dieselbe Anzahl Sekunden |
+| Tatsächliche Laufzeit | `default_timeout_s` des Hubs (standardmäßig 30 s). Läuft sie ab, wird jeder Prozess der Sandbox, Kindprozesse eingeschlossen, mit `SIGKILL` beendet, und die Antwort lautet `timeout`. Ein Hintergrundauftrag läuft stattdessen höchstens `background_timeout_s` (standardmäßig 3600 s). |
+| `RLIMIT_CPU` | Dieselbe Anzahl Sekunden; bei einem Hintergrundauftrag dessen Sekunden, multipliziert mit der Zahl der Prozessoren |
 | `RLIMIT_AS` (Adressraum) | 2 GiB: Eine größere Speicheranforderung schlägt mit `MemoryError` fehl oder beendet den Prozess |
 | `RLIMIT_NOFILE` | 256 offene Dateien |
 | `RLIMIT_CORE` | 0: kein Core-Dump |

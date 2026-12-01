@@ -26,6 +26,8 @@ that runs inside the application or next to it; the Hub starts none of them, apa
 
 Every process of the engines (the targets whose mode is **cli**: **inkscape**, **python**, **bash**, **lua**, **nodejs**, **ruby**, **povray**, **openscad**, **graphviz**, **lilypond** and **gnuplot**) runs in a sandbox made by **bwrap**(1), version 0.8 or later: it sees the system files it needs, its work and exchange directories and the directories of **read_roots** (read) and **extra_write_roots** (read and write) of the configuration; it has no network and an empty home directory; the token, the configuration and the audit journal are never shown to it. When the sandbox cannot be set up, the target answers **unavailable** with the reason. On Windows, which has no such sandbox, **inkscape** runs without it and the other engines are unavailable.
 
+A script of a target whose mode is **cli** that may run longer than **default_timeout_s** is sent with **background** set to true: **execute_script** answers at once with the status **running** and a **job**, and **get_state** with the target **job:**_id_ returns the same object, still running, then final. A job passes the checks of any other call, runs for at most **background_timeout_s**, ends with the Hub, and writes one line in the audit journal when it starts and one when it ends, both with the key **job**. The answers of the 32 latest finished jobs are kept in memory. An application joined by a bridge runs one script at a time and refuses a job.
+
 An MCP client starts the Hub with the argument **serve**. No application is enabled until you set **enabled = true** for it in the configuration file.
 
 # COMMANDS
@@ -55,7 +57,7 @@ An MCP client starts the Hub with the argument **serve**. No application is enab
 # FILES
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   The configuration, mode 600. The default location is *~/.config/libremodular-mcp/config.toml*. Its section **[security]** holds **read_roots**, the absolute directories the sandboxed engines may read, empty by default, and **extra_write_roots**, those they may write.
+:   The configuration, mode 600. The default location is *~/.config/libremodular-mcp/config.toml*. Its section **[hub]** bounds sizes and times: **default_timeout_s** (30) is the time a call waits for its script, at most **max_timeout_s** (300); **max_background_jobs** (4, from 0 to 64) is the number of background jobs that may run at the same time, 0 refusing them all; **background_timeout_s** (3600, at least **default_timeout_s**) is the time a job may run, which the description of an engine may shorten. Its section **[security]** holds **read_roots**, the absolute directories the sandboxed engines may read, empty by default, and **extra_write_roots**, those they may write.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   The token of the bridges, mode 600. It is never printed.

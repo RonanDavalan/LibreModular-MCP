@@ -45,6 +45,16 @@ A script of a `cli` target runs in a sandbox: it reads the system files, `LMM_WO
 declared write directories; it has no network and an empty home directory. If a file you need is
 missing there, ask the operator to declare its directory. (On Windows, Inkscape has no sandbox.)
 
+A call waits for its script for the time the operator allows, 30 seconds by default. For a script
+of a `cli` target that may take longer, such as a long render, add `background: true` to
+`execute_script`: the answer comes at once with `status` `running` and a `job`. Read it with
+`get_state` and `target_app` `job:` followed by that value: it returns the same object as
+`execute_script`, `running` while the script runs, then final, with `stdout`, `result`, `error`
+and `artifacts`. Wait between two readings, and do other work meanwhile: other targets answer,
+and the target of the job answers `busy` until it ends. A job has its own, longer, time limit; it
+ends when your client closes the session, and only the 32 latest finished jobs can still be read.
+An application joined by a bridge runs one script at a time and refuses a job.
+
 ## 4. Read `status`, and on an error read the trace
 
 | `status` | Meaning and what to do |
@@ -52,8 +62,9 @@ missing there, ask the operator to declare its directory. (On Windows, Inkscape 
 | `ok` | The script ran to its end. Read `result`, `stdout` and `artifacts`. |
 | `error` | The script or the application raised, or the process failed. `error.traceback` is the application's own trace, or the end of the error output of the process; its line numbers are the lines of your script. A renderer that ended without error and wrote no file answers `error` with the type `NoOutput`. Fix the cause. |
 | `refused` | The Hub did not send the script, and `reason` says why. For the safety guard (which does not apply to a sandboxed target) it names the category (`G-1` file deletion, `G-2` process launch, `G-3` network access, `G-4` write outside the work directory, `G-5` analysis bypass), the construct and the line: rewrite without it, and do not try to hide it from the guard, which only the operator can lift. Other reasons are a script over the size limit, a target that is not listed, or a journal the Hub cannot write. |
-| `timeout` | The script ran longer than the time allowed. Shorten the work or split it. |
-| `busy` | The application is still running an earlier script, which may be another client's. Do not send another one; ask the operator or wait. |
+| `running` | A background job started, or is still running. Read it later with `get_state("job:<id>")`. |
+| `timeout` | The script ran longer than the time allowed. Shorten the work, split it, or, in a `cli` target, run it with `background: true`. |
+| `busy` | The target is still running an earlier script, which may be another client's or your own job, or as many background jobs are running as the operator allows: `reason` says which. Do not send another one; wait or ask the operator. |
 | `unavailable` | The application cannot be reached; `reason` says why. Tell the operator. |
 
 `artifacts` lists the files the call created or changed in the work and exchange directories, with
@@ -95,6 +106,8 @@ journal line holds call by call. The six steps above still apply.
   protocol level.
 - Calls to different targets can run at the same time. A target runs one script at a time: a second
   call to it answers `busy`.
+- A background job is read the same way: call `get_state("job:<id>")` in a loop with a pause,
+  until `status` is no longer `running`.
 - Pass files from one target to another through `LMM_SHARED_DIR`, and take their paths from
   `artifacts`. Pick them by name: a file that a simultaneous call writes there can be listed too.
 

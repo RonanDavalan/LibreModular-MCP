@@ -26,6 +26,8 @@ qui s'exécute dans l'application ou à côté d'elle ; le Hub n'en démarre au
 
 Chaque processus des moteurs (les cibles dont le mode est **cli** : **inkscape**, **python**, **bash**, **lua**, **nodejs**, **ruby**, **povray**, **openscad**, **graphviz**, **lilypond** et **gnuplot**) tourne dans un bac à sable construit par **bwrap**(1), version 0.8 ou plus récente : il voit les fichiers du système dont il a besoin, ses répertoires de travail et d'échange, et les répertoires de **read_roots** (lecture) et d'**extra_write_roots** (lecture et écriture) de la configuration ; il n'a pas de réseau et son répertoire personnel est vide ; le jeton, la configuration et le journal d'audit ne lui sont jamais montrés. Quand le bac ne peut pas être monté, la cible répond **unavailable** avec la raison. Sous Windows, qui n'a pas ce bac, **inkscape** tourne sans lui et les autres moteurs sont indisponibles.
 
+Un script d'une cible dont le mode est **cli** et qui peut durer plus longtemps que **default_timeout_s** s'envoie avec **background** à vrai : **execute_script** répond aussitôt avec le statut **running** et un **job**, et **get_state** avec la cible **job:**_id_ rend le même objet, encore **running**, puis définitif. Un travail subit les contrôles de tout appel, dure au plus **background_timeout_s**, finit avec le Hub, et écrit une ligne au journal d'audit à son lancement et une à sa fin, toutes deux avec la clé **job**. Les réponses des 32 derniers travaux terminés restent en mémoire. Une application jointe par un pont exécute un script à la fois et refuse tout travail.
+
 Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'est activée tant que vous n'avez pas mis **enabled = true** pour elle dans le fichier de configuration.
 
 # COMMANDES
@@ -55,7 +57,7 @@ Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'es
 # FICHIERS
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   La configuration, mode 600. L'emplacement par défaut est *~/.config/libremodular-mcp/config.toml*. Sa section **[security]** porte **read_roots**, les répertoires absolus que les moteurs en bac à sable peuvent lire, vide par défaut, et **extra_write_roots**, ceux qu'ils peuvent écrire.
+:   La configuration, mode 600. L'emplacement par défaut est *~/.config/libremodular-mcp/config.toml*. Sa section **[hub]** borne les tailles et les durées : **default_timeout_s** (30) est le temps qu'un appel attend son script, au plus **max_timeout_s** (300) ; **max_background_jobs** (4, de 0 à 64) est le nombre de travaux en arrière-plan qui peuvent tourner à la fois, 0 les refusant tous ; **background_timeout_s** (3 600, au moins **default_timeout_s**) est le temps qu'un travail peut durer, que la description d'un moteur peut raccourcir. Sa section **[security]** porte **read_roots**, les répertoires absolus que les moteurs en bac à sable peuvent lire, vide par défaut, et **extra_write_roots**, ceux qu'ils peuvent écrire.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   Le jeton des ponts, mode 600. Il n'est jamais affiché.

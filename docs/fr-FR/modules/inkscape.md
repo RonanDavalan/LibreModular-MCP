@@ -133,8 +133,8 @@ les limites d'un objet de tâche, et le garde-fou de script s'applique.
 
 | Limite | Valeur |
 |---|---|
-| Durée réelle | `default_timeout_s` du Hub (30 s par défaut). Une fois écoulée, tous les processus du bac, enfants compris, sont tués par `SIGKILL`, et la réponse est `timeout`. |
-| `RLIMIT_CPU` | Le même nombre de secondes |
+| Durée réelle | `default_timeout_s` du Hub (30 s par défaut). Une fois écoulée, tous les processus du bac, enfants compris, sont tués par `SIGKILL`, et la réponse est `timeout`. Un travail en arrière-plan dure au plus `background_timeout_s` (3 600 s par défaut). |
+| `RLIMIT_CPU` | Le même nombre de secondes ; pour un travail en arrière-plan, ses secondes multipliées par le nombre de processeurs |
 | `RLIMIT_AS` (espace d'adressage) | 2 Gio : une allocation plus grande échoue avec `MemoryError` ou met fin au processus |
 | `RLIMIT_NOFILE` | 256 fichiers ouverts |
 | `RLIMIT_CORE` | 0 : aucun vidage mémoire |

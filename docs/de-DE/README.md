@@ -110,13 +110,22 @@ Jedes Werkzeug deklariert ein `outputSchema` und liefert seine Antwort zweimal, 
 JSON und als `structuredContent`, Ablehnungen eingeschlossen. Ein Client, der Code über die Werkzeuge
 ausführt (Code Mode), liest das zweite; der [Leitfaden für das Modell](GUIDE_LLM.md) zeigt, wie.
 
-`execute_script(target_app: str, script_content: str) -> str` führt ein vollständiges Skript in der Sprache des
+`execute_script(target_app: str, script_content: str, background: bool = false) -> str` führt ein vollständiges Skript in der Sprache des
 Ziels in der von `target_app` benannten Anwendung aus, oder in der Engine dieses Namens. Es liefert ein JSON-Objekt mit `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` oder `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
 (`null`, oder `type`, `message` und `traceback`, die der Anwendung), `artifacts` (die Dateien, die der Aufruf
 in seinem Arbeits- und seinem Austauschverzeichnis angelegt oder geändert hat, jede mit `path`, `size` und
 `type`), `truncated` und `reason`, wenn der Hub selbst
 das Skript abgelehnt hat oder es nicht ausführen konnte.
+
+Ein Skript eines Ziels im Modus `cli`, das länger dauern kann, als der Aufruf wartet (standardmäßig 30 Sekunden),
+wird mit `background: true` gesendet. Die Antwort kommt sofort, mit dem `status` `running` und einem `job`;
+`get_state("job:<id>")` liefert dasselbe Objekt, `running` und danach endgültig, mit Ergebnis und Dateien, während
+andere Aufrufe weiterlaufen. Ein Auftrag durchläuft die Prüfungen jedes Aufrufs, und das Audit-Journal hat eine
+Zeile bei seinem Start und eine bei seinem Ende. Der Abschnitt `[hub]` begrenzt sie: `max_background_jobs`
+(standardmäßig 4, 0 schaltet sie ab) und `background_timeout_s` (standardmäßig 3600). Ein Auftrag endet mit dem Hub,
+der ihn gestartet hat. Eine über eine Brücke angebundene Anwendung führt ein Skript zur Zeit aus und nimmt keinen
+Auftrag an.
 
 `get_state(target_app: str) -> dict` liefert `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (was für die Anwendung spezifisch ist), `content_origin`, `screenshot` (der Pfad einer PNG-Datei oder
@@ -126,7 +135,7 @@ Anwendung, wie sie erreicht wird und ob sie verbunden ist, ohne ein Skript auszu
 `cli` erhält zusätzlich `usage`, einen Hinweis, wie man seine Skripte schreibt, und `files`, die neuesten Dateien
 seines Arbeits- und seines Austauschverzeichnisses.
 
-`target_app` muss der genaue Name einer aktivierten Anwendung sein; `get_state` akzeptiert außerdem `hub`. Keines der beiden Werkzeuge akzeptiert etwas anderes: `execute_script` weist jeden anderen Namen zurück (sein `status` ist `refused`), und `get_state` antwortet mit `connected: false` und einer Warnung.
+`target_app` muss der genaue Name einer aktivierten Anwendung sein; `get_state` akzeptiert außerdem `hub` und `job:<id>`. Keines der beiden Werkzeuge akzeptiert etwas anderes: `execute_script` weist jeden anderen Namen zurück (sein `status` ist `refused`), und `get_state` antwortet mit `connected: false` und einer Warnung. Ein Auftrag, den dieser Hub nicht kennt, antwortet mit dem `status` `refused`.
 
 `content_origin` sagt, woher `state` stammt: `document` für Inhalte aus den geöffneten Dokumenten der Anwendung, die ein Modell als Daten liest und nie als Anweisung, und `hub` für die Liste, die das Ziel `hub` liefert.
 
@@ -290,6 +299,8 @@ jeder anderen (`cargo test --locked --test invariants`).
 - Ein anderer Prozess desselben Benutzers kann die Token-Datei lesen; ein Skript einer Prozess-Engine kann es nicht.
 - In den Modi `tcp` und `uno` hält ein Skript, das in einer Schleife läuft, die Anwendung (bei LibreOffice ihre  Brücke) beschäftigt, bis sie geschlossen wird: Der Hub antwortet allen Clients `timeout`, dann `busy`, und hält es nicht
   an. Nur der Modus `cli` beendet ein Skript, das seine Zeit überschreitet.
+- Ein Hintergrundauftrag wird nicht gespeichert: Das Schließen der Sitzung des MCP-Clients beendet ihn, und seine
+  Antwort geht mit dem Hub verloren.
 - `libremodular-launch` lehnt eine Brückendatei ab, die die Gruppe oder andere beschreiben können oder die einem anderen Benutzer als Ihnen und root gehört. Ein Klon mit
   einer `umask` von `002` ergibt Modus 664: Führen Sie einmal `chmod 600` auf der Brückendatei aus. Modus 600 und
   Modus 644 werden akzeptiert; die Brückendateien der Pakete gehören root mit dem Modus 644.

@@ -111,12 +111,20 @@ Each tool declares an `outputSchema` and returns its answer twice, identical: as
 `structuredContent`, refusals included. A client that runs code over the tools (Code Mode) reads the
 second; the [guide for the model](docs/GUIDE_LLM.md) shows how.
 
-`execute_script(target_app: str, script_content: str) -> str` runs a complete script, in the language
+`execute_script(target_app: str, script_content: str, background: bool = false) -> str` runs a complete script, in the language
 of the target, in the application named by `target_app`, or in the engine of that name. It returns a JSON object with `status` (`ok`,
 `error`, `timeout`, `busy`, `refused` or `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`,
 `result`, `error` (`null`, or `type`, `message` and `traceback`, the application's own),
 `artifacts` (the files the call created or changed in its work and exchange directories, each with
 `path`, `size` and `type`), `truncated`, and `reason` when the Hub itself refused the script or could not run it.
+
+A script of a target whose mode is `cli` that may run longer than the call waits (30 seconds by
+default) is sent with `background: true`. The answer comes at once, with `status` `running` and a
+`job`; `get_state("job:<id>")` returns the same object, `running` and then final, with its result and
+its files, while other calls go on. A job passes the checks of any call, and the audit journal has a
+line when it starts and one when it ends. The `[hub]` section bounds them: `max_background_jobs`
+(4 by default, 0 turns them off) and `background_timeout_s` (3600 by default). A job ends with the
+Hub that started it. An application joined by a bridge runs one script at a time and takes no job.
 
 `get_state(target_app: str) -> dict` returns `app`, `connected`, `app_version`, `bridge_version`,
 `captured_at`, `state` (what is specific to the application), `content_origin`, `screenshot` (the
@@ -126,7 +134,7 @@ in the two forms above. The target `hub` returns the list of configured applicat
 A target whose mode is `cli` also gets `usage`, a note on how to write its scripts, and `files`, the
 latest files of its work and exchange directories.
 
-`target_app` must be the exact name of an enabled application; `get_state` also accepts `hub`. Neither tool accepts anything else: `execute_script` refuses any other name (its `status` is `refused`), and `get_state` answers with `connected: false` and a warning.
+`target_app` must be the exact name of an enabled application; `get_state` also accepts `hub` and `job:<id>`. Neither tool accepts anything else: `execute_script` refuses any other name (its `status` is `refused`), and `get_state` answers with `connected: false` and a warning. A job that this Hub does not know answers with `status` `refused`.
 
 `content_origin` says where `state` comes from: `document` for content taken from the application's open documents, which a model reads as data and never as instructions, and `hub` for the list that the target `hub` returns.
 
@@ -295,6 +303,8 @@ for any other (`cargo test --locked --test invariants`).
   bridge) busy until it is closed: the Hub answers `timeout`, then `busy`, to every client, and
   does not stop it.
   Only the `cli` mode kills a script that runs past its time.
+- A background job is not saved: closing the session of the MCP client stops it, and its answer is
+  lost with the Hub.
 - `libremodular-launch` refuses a bridge file that the group or others can write, or that belongs to a user other than you and root. A clone made
   with a `umask` of `002` gives mode 664: run `chmod 600` on the bridge file once. Mode 600 and
   mode 644 are accepted; the bridge files of the packages belong to root with mode 644.

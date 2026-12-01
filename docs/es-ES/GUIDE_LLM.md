@@ -35,6 +35,15 @@ Cada script de un destino `cli` es un proceso nuevo: de él solo quedan los arch
 
 El script de un destino `cli` se ejecuta en un entorno aislado: lee los archivos del sistema, `LMM_WORK_DIR`, `LMM_SHARED_DIR` y los directorios que el operador declaró; solo escribe en los dos primeros y en los directorios de escritura declarados; no tiene red y su directorio personal está vacío. Si allí falta un archivo que usted necesita, pida al operador que declare su directorio. (En Windows, Inkscape no tiene entorno aislado.)
 
+Una llamada espera su script el tiempo que el operador permite, 30 segundos por defecto. Para un script de un destino
+`cli` que puede durar más, como un renderizado largo, añada `background: true` a `execute_script`: la respuesta llega
+enseguida, con `status` en `running` y un `job`. Léalo con `get_state` y como `target_app` `job:` seguido de ese
+valor: devuelve el mismo objeto que `execute_script`, `running` mientras se ejecuta el script y después definitivo,
+con `stdout`, `result`, `error` y `artifacts`. Espere entre dos lecturas y haga otro trabajo mientras tanto: los demás
+destinos responden, y el destino del trabajo responde `busy` hasta que termina. Un trabajo tiene su propio límite de
+tiempo, más largo; termina cuando su cliente cierra la sesión, y solo se pueden leer los 32 últimos trabajos
+terminados. Una aplicación conectada por un puente ejecuta un script cada vez y rechaza un trabajo.
+
 ## 4. Lea `status` y, ante un error, lea la traza de error
 
 | `status` | Significado y qué hacer |
@@ -42,8 +51,9 @@ El script de un destino `cli` se ejecuta en un entorno aislado: lee los archivos
 | `ok` | El script se ejecutó hasta el final. Lea `result`, `stdout` y `artifacts`. |
 | `error` | El script o la aplicación lanzaron una excepción, o el proceso falló. `error.traceback` es la traza de error propia de la aplicación, o el final de la salida de error del proceso; sus números de línea son las líneas de su script. Un motor de renderizado que terminó sin error y no escribió ningún archivo responde `error` con el tipo `NoOutput`. Corrija la causa. |
 | `refused` | El Hub no envió el script y `reason` dice por qué. Si la causa es la compuerta de scripts (que no se aplica a un destino aislado), esa razón nombra la categoría (`G-1` eliminación de archivos, `G-2` lanzamiento de procesos, `G-3` acceso a la red, `G-4` escritura fuera del directorio de trabajo, `G-5` evasión del análisis), la construcción y la línea: reescriba sin esa construcción y no intente ocultársela a la compuerta, que solo el operador puede levantar. Otras causas son un script que supera el límite de tamaño, un destino que no está listado o un diario de auditoría en el que el Hub no puede escribir. |
-| `timeout` | El script se ejecutó más tiempo del permitido. Acorte el trabajo o divídalo. |
-| `busy` | La aplicación aún está ejecutando un script anterior, que puede ser de otro cliente. No envíe otro; pregunte al operador o espere. |
+| `running` | Un trabajo en segundo plano ha empezado o sigue en ejecución. Léalo más tarde con `get_state("job:<id>")`. |
+| `timeout` | El script se ejecutó más tiempo del permitido. Acorte el trabajo, divídalo o, en un destino `cli`, ejecútelo con `background: true`. |
+| `busy` | El destino aún está ejecutando un script anterior, que puede ser de otro cliente o su propio trabajo, o se ejecutan tantos trabajos en segundo plano como permite el operador: `reason` dice cuál. No envíe otro; espere o pregunte al operador. |
 | `unavailable` | No se puede contactar con la aplicación; `reason` dice por qué. Avise al operador. |
 
 `artifacts` enumera los archivos que la llamada creó o cambió en los directorios de trabajo y de intercambio, con
@@ -85,6 +95,8 @@ aplicándose.
   protocolo.
 - Las llamadas a destinos distintos pueden ejecutarse al mismo tiempo. Un destino ejecuta un script cada vez: una
   segunda llamada al mismo responde `busy`.
+- Un trabajo en segundo plano se lee igual: llame a `get_state("job:<id>")` en un bucle, con una pausa, hasta que
+  `status` deje de ser `running`.
 - Pase archivos de un destino a otro mediante `LMM_SHARED_DIR` y tome sus rutas de `artifacts`. Elíjalos por su
   nombre: un archivo que una llamada simultánea escriba allí también puede figurar en la lista.
 

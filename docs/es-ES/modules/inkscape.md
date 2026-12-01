@@ -119,8 +119,8 @@ bajo los límites de un objeto de trabajo, y la compuerta de scripts se aplica.
 
 | Límite | Valor |
 |---|---|
-| Tiempo real transcurrido | `default_timeout_s` del Hub (30 s por defecto). Cuando se agota, todos los procesos del entorno aislado, hijos incluidos, se matan con `SIGKILL` y la respuesta es `timeout`. |
-| `RLIMIT_CPU` | El mismo número de segundos |
+| Tiempo real transcurrido | `default_timeout_s` del Hub (30 s por defecto). Cuando se agota, todos los procesos del entorno aislado, hijos incluidos, se matan con `SIGKILL` y la respuesta es `timeout`. Un trabajo en segundo plano dura como máximo `background_timeout_s` (3600 s por defecto). |
+| `RLIMIT_CPU` | El mismo número de segundos; para un trabajo en segundo plano, sus segundos multiplicados por el número de procesadores |
 | `RLIMIT_AS` (espacio de direcciones) | 2 GiB: una asignación mayor falla con `MemoryError` o termina el proceso |
 | `RLIMIT_NOFILE` | 256 archivos abiertos |
 | `RLIMIT_CORE` | 0: ningún volcado de memoria |

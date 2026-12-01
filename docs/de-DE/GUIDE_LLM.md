@@ -45,6 +45,16 @@ die vom Bediener angegebenen Verzeichnisse; es schreibt nur in die ersten beiden
 Schreibverzeichnisse; es hat kein Netzwerk und sein Home-Verzeichnis ist leer. Fehlt dort eine Datei, die Sie
 brauchen, bitten Sie den Bediener, ihr Verzeichnis anzugeben. (Unter Windows hat Inkscape keine Sandbox.)
 
+Ein Aufruf wartet auf sein Skript so lange, wie der Bediener es erlaubt, standardmäßig 30 Sekunden. Für ein Skript
+eines `cli`-Ziels, das länger dauern kann, etwa ein langes Rendern, geben Sie `execute_script` zusätzlich
+`background: true`: Die Antwort kommt sofort, mit dem `status` `running` und einem `job`. Lesen Sie ihn mit
+`get_state` und als `target_app` `job:`, gefolgt von diesem Wert: Es liefert dasselbe Objekt wie `execute_script`,
+`running`, solange das Skript läuft, danach endgültig, mit `stdout`, `result`, `error` und `artifacts`. Warten Sie
+zwischen zwei Abfragen und erledigen Sie inzwischen anderes: Andere Ziele antworten, und das Ziel des Auftrags
+antwortet `busy`, bis er endet. Ein Auftrag hat ein eigenes, längeres Zeitlimit; er endet, wenn Ihr Client die
+Sitzung schließt, und nur die 32 zuletzt beendeten Aufträge bleiben lesbar. Eine über eine Brücke angebundene
+Anwendung führt ein Skript zur Zeit aus und lehnt einen Auftrag ab.
+
 ## 4. Lesen Sie `status` und bei einem Fehler die Fehlerspur
 
 | `status` | Bedeutung und was zu tun ist |
@@ -52,8 +62,9 @@ brauchen, bitten Sie den Bediener, ihr Verzeichnis anzugeben. (Unter Windows hat
 | `ok` | Das Skript ist bis zum Ende gelaufen. Lesen Sie `result`, `stdout` und `artifacts`. |
 | `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst, oder der Prozess ist gescheitert. `error.traceback` ist die eigene Fehlerspur der Anwendung oder das Ende der Fehlerausgabe des Prozesses; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Eine Render-Engine, die ohne Fehler endet und keine Datei schreibt, antwortet mit `error` und dem Typ `NoOutput`. Beheben Sie die Ursache. |
 | `refused` | Der Hub hat das Skript nicht abgeschickt, und `reason` nennt den Grund. Bei der Skriptsperre (die für ein Ziel in der Sandbox nicht gilt) nennt er die Kategorie (`G-1` Dateilöschung, `G-2` Prozessstart, `G-3` Netzwerkzugriff, `G-4` Schreiben außerhalb des Arbeitsverzeichnisses, `G-5` Umgehung der Analyse), das Konstrukt und die Zeile: Schreiben Sie das Skript ohne dieses Konstrukt neu und versuchen Sie nicht, es vor der Sperre zu verbergen; nur der Bediener kann sie aufheben. Andere Gründe sind ein Skript, das die Größenbegrenzung überschreitet, ein Ziel, das nicht in der Liste steht, oder ein Audit-Journal, das der Hub nicht schreiben kann. |
-| `timeout` | Das Skript ist länger gelaufen, als erlaubt ist. Verkürzen Sie die Arbeit oder teilen Sie sie auf. |
-| `busy` | Die Anwendung führt noch ein früheres Skript aus, das von einem anderen Client stammen kann. Senden Sie kein weiteres; fragen Sie den Bediener oder warten Sie. |
+| `running` | Ein Hintergrundauftrag ist gestartet oder läuft noch. Lesen Sie ihn später mit `get_state("job:<id>")`. |
+| `timeout` | Das Skript ist länger gelaufen, als erlaubt ist. Verkürzen Sie die Arbeit, teilen Sie sie auf oder starten Sie sie bei einem `cli`-Ziel mit `background: true`. |
+| `busy` | Das Ziel führt noch ein früheres Skript aus, das von einem anderen Client oder von Ihrem eigenen Auftrag stammen kann, oder es laufen so viele Hintergrundaufträge, wie der Bediener erlaubt: `reason` sagt, welches. Senden Sie kein weiteres; warten Sie oder fragen Sie den Bediener. |
 | `unavailable` | Die Anwendung ist nicht erreichbar; `reason` nennt den Grund. Sagen Sie es dem Bediener. |
 
 `artifacts` listet die Dateien, die der Aufruf im Arbeits- und im Austauschverzeichnis angelegt oder geändert hat, mit
@@ -96,6 +107,8 @@ Prüfung und jede Zeile des Audit-Journals gilt Aufruf für Aufruf. Die sechs Sc
   Ebene des Protokolls.
 - Aufrufe an verschiedene Ziele können gleichzeitig laufen. Ein Ziel führt ein Skript zur Zeit aus: Ein zweiter
   Aufruf an dasselbe Ziel antwortet `busy`.
+- Ein Hintergrundauftrag wird ebenso gelesen: Rufen Sie `get_state("job:<id>")` in einer Schleife mit einer Pause
+  auf, bis `status` nicht mehr `running` ist.
 - Geben Sie Dateien über `LMM_SHARED_DIR` von einem Ziel an ein anderes weiter und entnehmen Sie ihre Pfade aus
   `artifacts`. Wählen Sie sie nach dem Namen aus: Eine Datei, die ein gleichzeitiger Aufruf dort schreibt, kann
   ebenfalls aufgeführt sein.
