@@ -3,8 +3,8 @@
 **Status: tried with FluidSynth 2.4.4 and the General MIDI soundfont `fluid-soundfont-gm` (Debian 13), driven by the Hub over MCP on stdio.**
 The answer to `get_state("fluidsynth")` before any script, a melody of eight notes written by a script and rendered to a WAV file, the
 soundfont, the instruments, the notes and the measure of that file read by the Hub and by a calculation of its own, an instrument chosen in
-another bank of the soundfont, documents and soundfonts refused with their reason, a script that fails, three minutes of sound in the
-background, and attempts to read the token and a file of the home directory, to reach a sound server and to write outside the declared
+another bank of the soundfont and a percussion kit, documents and soundfonts refused with their reason, a script that fails, three minutes
+of sound, ten minutes in the background, and attempts to read the token and a file of the home directory, to reach a sound server and to write outside the declared
 directories were observed through the Hub. It is not available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
