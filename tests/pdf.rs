@@ -271,3 +271,22 @@ print("placed")
     assert!(reply.ok, "{reply:?}");
     assert_eq!(reply.stdout.trim(), "placed");
 }
+
+/// Un calque préparé et jamais enregistré se dit quand le script finit bien, et ne cache pas
+/// l'erreur d'un script qui échoue.
+#[test]
+fn an_unsaved_overlay_is_told_and_never_hides_the_error_of_a_script() {
+    let base = common::private_tempdir();
+    let work = base.path().join("pdf");
+    private_directory(&work);
+    let module = real_python("pdf", base.path());
+    let pending = "sheet = Overlay.__new__(Overlay)\nsheet.path = 'form'\n\
+                   sheet._pending = {1: []}\nOverlay.sheets.append(sheet)\n";
+    let reply = module.execute(pending, 30, &work).expect("execute");
+    assert!(reply.ok, "{reply:?}");
+    assert!(reply.stderr.contains("save() was not called"), "{reply:?}");
+    let reply = module
+        .execute(&format!("{pending}raise KeyError('kept')\n"), 30, &work)
+        .expect("execute");
+    assert_eq!(reply.error["type"], "KeyError", "{reply:?}");
+}

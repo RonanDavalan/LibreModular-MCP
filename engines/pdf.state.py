@@ -222,13 +222,11 @@ def grid(sheet, width, height):
 
 def gridded(reader, renderer, folder, count):
     """Les mêmes pages sous le repère, depuis une copie jetée aussitôt rendue."""
-    from pypdf import PdfWriter
-
     if count == 0:
         return {}, None
     marked = os.path.join(folder, "grid.pdf")
     try:
-        writer = PdfWriter(clone_from=reader)
+        writer = writer_of(reader)
         stamped(writer, {number: [grid] for number in range(1, count + 1)})
         writer.write(marked)
         return rendered(renderer, marked, folder, "grid", count)

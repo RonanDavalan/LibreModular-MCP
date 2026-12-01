@@ -8,6 +8,11 @@ on a two-page form without fields, the page sizes, words and grid images, and te
 the pages; the overlay was also checked on cropped and rotated pages. The filled copies were opened in
 Okular 25.04.2. It is not available on Windows.
 
+With the pypdf of other distributions, in containers and without the Hub, the filling script below was
+checked with pypdf 4.0.2, 4.2.0, 6.20.1 and 7.2.0. It does not run with pypdf 3.4.1 (Debian 12), which
+has neither `clone_from` nor `auto_regenerate`; there `get_state` reads the form and `Overlay` writes on
+the pages.
+
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.
 
@@ -115,7 +120,7 @@ document = os.environ["LMM_DOCUMENT"]
 writer = PdfWriter(clone_from=document)
 
 # Text, drop-down, check box and radio button fields: full name and value.
-writer.update_page_form_field_values(None, {
+values = {
     "nom": "Lefèvre-Œuillet",
     "prénom": "Zoé",
     "civilite": "/madame",
@@ -125,7 +130,10 @@ writer.update_page_form_field_values(None, {
     "observations": "Première ligne : été, où, ça.\nSeconde ligne.",
     "adresse.rue": "12, allée des Frênes",
     "adresse.ville": "Orléans",
-}, auto_regenerate=False)
+}
+for page in writer.pages:
+    if "/Annots" in page:
+        writer.update_page_form_field_values(page, values, auto_regenerate=False)
 
 # List fields are set by hand: the value and the position of its option.
 lists = {"langue": "de"}
@@ -140,13 +148,13 @@ for page in writer.pages:
             field[NameObject("/I")] = ArrayObject([NumberObject(values.index(lists[name]))])
             field.pop("/AP", None)
 
-# pypdf 5.4.0 stores the value of radio buttons as text; a PDF reader expects a name.
+# pypdf 5.4.0 stores the value of radio buttons as text, pypdf 4 that of check boxes too; a PDF
+# reader expects a name.
 for page in writer.pages:
     for annotation in page.get("/Annots", []):
-        parent = annotation.get_object().get("/Parent")
-        if parent is None:
-            continue
-        field = parent.get_object()
+        field = annotation.get_object()
+        if "/T" not in field and "/Parent" in field:
+            field = field["/Parent"].get_object()
         value = field.get("/V")
         if field.get("/FT") == "/Btn" and isinstance(value, TextStringObject) and value.startswith("/"):
             field[NameObject("/V")] = NameObject(value)
@@ -248,6 +256,9 @@ last of the three scripts above.
   `max_width` at size 5, a tab or another control character, and an XFA or password-protected document.
   It does not know where the lines of the form are: only the page image shows a text over a label.
 - A script that ends without `save()` writes nothing, and says so in `stderr`.
+- Where the standard PDF fonts are not installed, the page images draw Helvetica with a substitute font,
+  whose spacing differs a little from what a PDF reader shows. With no font at all, as in a bare Arch
+  Linux container, the text is missing from the images: install DejaVu.
 - `save()` called twice on new calls writes both layers; to move a text, start again from a fresh copy.
 - A field name given without its parent (`rue` for `adresse.rue`) also fills every other field that
   ends with that name: give the full name.

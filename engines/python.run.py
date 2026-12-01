@@ -35,3 +35,5 @@ except BaseException as error:
     trace = "".join(traceback.format_exception(type(error), error, frames))
     report(type(error).__name__, message, trace)
     sys.exit(1)
+if "script_ended" in globals():
+    script_ended()

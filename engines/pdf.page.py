@@ -95,6 +95,19 @@ def placement(page):
     }[turn]
 
 
+def writer_of(reader):
+    """Une copie modifiable du document."""
+    from pypdf import PdfWriter
+
+    try:
+        return PdfWriter(clone_from=reader)
+    except TypeError:
+        # pypdf 3, celui de Debian 12 : sa copie par clone rend des pages sans leurs méthodes.
+        writer = PdfWriter()
+        writer.append(reader)
+        return writer
+
+
 def stamped(writer, drawings):
     """Pose sur les pages de `writer` ce que `drawings` dessine : numéro de page vers des fonctions
     `(canvas, largeur, hauteur)`, dans le repère de reportlab, origine en bas à gauche."""
@@ -167,8 +180,9 @@ class Overlay:
     downward. Nothing is written before `save()`.
     """
 
+    sheets = []
+
     def __init__(self, path=None):
-        import atexit
         import os
 
         self.path = path or os.environ["LMM_DOCUMENT"]
@@ -184,7 +198,7 @@ class Overlay:
             ) from None
         self._sizes = [size_of(page) for page in reader.pages]
         self._pending = {}
-        atexit.register(self._unsaved)
+        Overlay.sheets.append(self)
 
     def size(self, page):
         """The width and height of a page, in points, as it is displayed."""
@@ -260,11 +274,9 @@ class Overlay:
         import os
         import tempfile
 
-        from pypdf import PdfWriter
-
         if not self._pending:
             raise ValueError("nothing to write: call text() or tick() before save()")
-        writer = PdfWriter(clone_from=opened(self.path))
+        writer = writer_of(opened(self.path))
         stamped(writer, self._pending)
         folder = os.path.dirname(os.path.abspath(self.path))
         handle, temporary = tempfile.mkstemp(prefix=".overlay-", suffix=".pdf", dir=folder)
@@ -277,13 +289,16 @@ class Overlay:
                 os.unlink(temporary)
         self._pending = {}
 
-    def _unsaved(self):
-        import sys
-
-        if self._pending:
-            sys.stderr.write("Overlay: save() was not called, nothing was written on %s\n" % self.path)
-
 
 def provided_names():
     """Les noms que le script du moteur reçoit."""
     return {"Overlay": Overlay}
+
+
+def script_ended():
+    """Après un script qui a fini sans erreur : ce qu'il a préparé et jamais enregistré se dit."""
+    import sys
+
+    for sheet in Overlay.sheets:
+        if sheet._pending:
+            sys.stderr.write("Overlay: save() was not called, nothing was written on %s\n" % sheet.path)
