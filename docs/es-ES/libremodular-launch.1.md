@@ -43,9 +43,10 @@ salida 2.
 
     Con el paquete instalado:
 
-    */usr/share/libremodular-mcp/bridges/uno_bridge.py*, */usr/share/libremodular-mcp/bridges/jack_bridge.py*
+    */usr/share/libremodular-mcp/bridges/uno_bridge.py*\
+    */usr/share/libremodular-mcp/bridges/jack_bridge.py*
 
-    En un clon de las fuentes es *bridges/generated/uno_bridge.py* o *bridges/generated/jack_bridge.py*, cuyo modo 664 hay que cambiar antes, por ejemplo con **chmod 600**.
+    En un clon de las fuentes es el archivo *uno_bridge.py* o *jack_bridge.py* de *bridges/generated/*, cuyo modo 664 hay que cambiar antes, por ejemplo con **chmod 600**.
 
 **--stop**
 :   Termina el puente iniciado por un inicio anterior, tras comprobar que el proceso registrado sigue siendo ese puente. LibreOffice sigue abierto: cerrarlo le corresponde a usted. Con **jack**, el servidor de sonido no se toca.

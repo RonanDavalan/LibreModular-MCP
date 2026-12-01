@@ -97,9 +97,10 @@ for node in kit.iter():
     node.tag = node.tag.rpartition("}")[2]
 
 # The whole song is written each time, so the script can be played again to correct it.
-song = ET.fromstring("""<song><version>1.2.2</version><bpm>120</bpm><volume>0.5</volume><name>four beats</name>
-<loopEnabled>false</loopEnabled><mode>song</mode>
-<componentList><drumkitComponent><id>0</id><name>Main</name><volume>1</volume></drumkitComponent></componentList>
+song = ET.fromstring("""<song><version>1.2.2</version><bpm>120</bpm><volume>0.5</volume>
+<name>four beats</name><loopEnabled>false</loopEnabled><mode>song</mode>
+<componentList><drumkitComponent><id>0</id><name>Main</name><volume>1</volume>
+</drumkitComponent></componentList>
 <instrumentList /><patternList /><virtualPatternList /><patternSequence /></song>""")
 
 voices = {}
@@ -114,9 +115,9 @@ for index, name in enumerate(("Kick", "Snare", "Hat Closed")):
 
 def note(position, instrument, velocity):
     node = ET.Element("note")
-    for tag, value in (("position", position), ("leadlag", 0), ("velocity", velocity), ("pan", 0), ("pitch", 0),
-                       ("probability", 1), ("key", "C0"), ("length", -1), ("instrument", instrument),
-                       ("note_off", "false")):
+    for tag, value in (("position", position), ("leadlag", 0), ("velocity", velocity), ("pan", 0),
+                       ("pitch", 0), ("probability", 1), ("key", "C0"), ("length", -1),
+                       ("instrument", instrument), ("note_off", "false")):
         ET.SubElement(node, tag).text = str(value)
     return node
 

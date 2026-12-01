@@ -126,10 +126,12 @@ import os
 source = os.environ["LMM_SHARED_DIR"] + "/hydrogen.wav"
 lines = [
     "#N canvas 0 0 450 300 12;",
-    "#N canvas 0 0 450 300 left 0;", "#X array left 100 float 2;", "#X restore 20 200 graph;",     # 0
-    "#N canvas 0 0 450 300 right 0;", "#X array right 100 float 2;", "#X restore 200 200 graph;",  # 1
+    "#N canvas 0 0 450 300 left 0;", "#X array left 100 float 2;",
+    "#X restore 20 200 graph;",                                # 0
+    "#N canvas 0 0 450 300 right 0;", "#X array right 100 float 2;",
+    "#X restore 200 200 graph;",                               # 1
     "#X obj 20 20 loadbang;",                                  # 2
-    "#X msg 20 50 read -resize %s left right;" % source,       # 3: reads the two channels, resizing the arrays
+    "#X msg 20 50 read -resize %s left right;" % source,       # 3: reads the two channels
     "#X obj 20 80 soundfiler;",                                # 4
     "#X obj 300 20 loadbang;",                                 # 5
     "#X obj 300 60 tabplay~ left;",                            # 6

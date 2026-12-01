@@ -74,7 +74,8 @@ port = 9305
 Create the token once, if it does not exist yet (`libremodular-mcp init`), then:
 
 ```sh
-libremodular-launch jack --bridge-file /home/alice/LibreModular-MCP/bridges/generated/jack_bridge.py
+libremodular-launch jack \
+    --bridge-file /home/alice/LibreModular-MCP/bridges/generated/jack_bridge.py
 ```
 
 From the installed package:
@@ -83,12 +84,14 @@ From the installed package:
 libremodular-launch jack --bridge-file /usr/share/libremodular-mcp/bridges/jack_bridge.py
 ```
 
-It starts the bridge and returns. Output of a run:
+It starts the bridge and returns. Output of a run, two lines of which are wrapped here:
 
 ```text
 bridge started (process 846570), listening on 127.0.0.1:9305
-a script lists and links the ports of the sound server with ports(), links(), connect() and disconnect()
-stop the bridge with 'libremodular-launch jack --stop'; the sound server is not started, stopped or changed
+a script lists and links the ports of the sound server with ports(), links(), connect() and
+disconnect()
+stop the bridge with 'libremodular-launch jack --stop'; the sound server is not started,
+stopped or changed
 ```
 
 What the launcher does, and does not do:

@@ -74,7 +74,8 @@ import json
 score = Score(bpm=120)
 score.program(0, 24)                       # channel 0 plays program 24 of the soundfont
 for beat, pitch in enumerate((60, 62, 64, 65, 67, 69, 71, 72)):
-    score.note(0, pitch, beat, 1)          # pitch 60 is middle C; the note starts at `beat` and lasts one beat
+    # pitch 60 is middle C; the note starts at `beat` and lasts one beat
+    score.note(0, pitch, beat, 1)
 score.save()
 print("LMM_RESULT: " + json.dumps(render()))
 ```

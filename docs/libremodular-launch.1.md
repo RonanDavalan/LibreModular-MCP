@@ -42,9 +42,10 @@ The other applications have no launcher: start their bridge by hand, as their gu
 
     With the installed package:
 
-    */usr/share/libremodular-mcp/bridges/uno_bridge.py*, */usr/share/libremodular-mcp/bridges/jack_bridge.py*
+    */usr/share/libremodular-mcp/bridges/uno_bridge.py*\
+    */usr/share/libremodular-mcp/bridges/jack_bridge.py*
 
-    In a clone of the sources it is *bridges/generated/uno_bridge.py* or *bridges/generated/jack_bridge.py*, and a mode of 664 must first be changed, for example with **chmod 600**.
+    In a clone of the sources it is the file *uno_bridge.py* or *jack_bridge.py* in *bridges/generated/*, and a mode of 664 must first be changed, for example with **chmod 600**.
 
 **--stop**
 :   End the bridge started by an earlier launch, after checking that the recorded process still is that bridge. LibreOffice is left running: closing it is up to you. For **jack** the sound server is not touched.
