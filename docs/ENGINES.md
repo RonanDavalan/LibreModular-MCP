@@ -32,6 +32,7 @@ the Hub.
 | [`graphviz`](modules/graphviz.md) | renderer | 2d | dot | `cli` | `graphviz` | 2.42.4 |
 | [`lilypond`](modules/lilypond.md) | renderer | sound | lilypond | `cli` | `lilypond` | 2.24.4 |
 | [`gnuplot`](modules/gnuplot.md) | renderer | data | gnuplot | `cli` | `gnuplot-nox` | 6.0 |
+| [`pdf`](modules/pdf.md) | interpreter | document | python | `cli` | `python3-pypdf` | 5.4.0 |
 
 ## `gimp`
 
@@ -268,3 +269,20 @@ What `get_state` tells the model about writing its scripts:
 > Write a Gnuplot 6 script. The terminal is already `pngcairo size 960,600` and the output is `LMM_SHARED_DIR/gnuplot.png`, replaced by each call that plots into it; a script may choose another terminal and `set output`. The variables `LMM_SHARED_DIR` and `LMM_WORK_DIR` are defined: `plot LMM_SHARED_DIR."/data.csv" using 1:2`. To return a value: `set print "-"` then `print "LMM_RESULT: 1"` as the last output. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/gnuplot.md](modules/gnuplot.md).
+
+## `pdf`
+
+Python scripts with pypdf that fill the fields of a copy of a PDF form; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script with pypdf that fills a PDF form. The working document is the file named by `LMM_DOCUMENT`: first copy the form there with shutil.copyfile from a directory the operator declared, then fill that copy; the original is never rewritten. `get_state` lists the fields (name, type, page, value, allowed options) and renders the pages to PNG files: look at them before you say the form is filled. Read docs/modules/pdf.md before the first script: check boxes take one of their options, and list boxes are set by hand. XFA forms are refused. The script runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/pdf.md](modules/pdf.md).

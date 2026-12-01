@@ -521,6 +521,37 @@ pub fn ensure_private_file(path: &Path, initial: &[u8]) -> Result<(), SecurityEr
     }
 }
 
+/// Rend à l'utilisateur seul le fichier `path` qu'un script a pu récrire avec d'autres droits, par
+/// exemple en copiant un document avec les siens : le contrôle de [`ensure_private_file`] le
+/// refuserait ensuite à jamais. Les droits ne font que se resserrer ; un lien, un fichier non
+/// ordinaire ou celui d'un autre est refusé et laissé tel quel. Un fichier absent n'est pas une
+/// erreur.
+///
+/// # Erreurs
+/// Un lien, un fichier non ordinaire, un propriétaire étranger, ou un échec d'E/S.
+#[cfg(unix)]
+pub fn reclaim_private_file(path: &Path) -> Result<(), SecurityError> {
+    let file = match open_regular_nofollow(path, ControlAccess::Read) {
+        Ok(file) => file,
+        Err(SecurityError::NotFound { .. }) => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    let info = file.metadata().map_err(|e| io_error("inspect", path, e))?;
+    if owner_id(&file, &info).map_err(|e| io_error("inspect", path, e))? != current_uid() {
+        return Err(SecurityError::ForeignOwner {
+            path: path.to_path_buf(),
+        });
+    }
+    file.set_permissions(fs::Permissions::from_mode(PRIVATE_FILE_MODE))
+        .map_err(|e| io_error("protect", path, e))
+}
+
+/// Sous Windows un fichier hérite de la liste de contrôle d'accès de son répertoire, privé.
+#[cfg(windows)]
+pub fn reclaim_private_file(_path: &Path) -> Result<(), SecurityError> {
+    Ok(())
+}
+
 /// Prend sans attendre le verrou exclusif du fichier privé `path`, créé vide au besoin. `None`
 /// quand un autre le tient. Le verrou vit tant que le fichier rendu reste ouvert ; le système le
 /// libère à la mort du processus.

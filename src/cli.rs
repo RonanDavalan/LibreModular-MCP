@@ -130,7 +130,8 @@ pub fn example_config_text() -> String {
         "[security]".to_owned(),
         "# Lifts the script guard. The audit journal then records: guard: bypassed.".to_owned(),
         "# allow_dangerous_scripts = false".to_owned(),
-        "# Write the script text into the audit journal.".to_owned(),
+        "# Write the script text into the audit journal; never for pdf, whose scripts carry personal data."
+            .to_owned(),
         "# audit_script_text = false".to_owned(),
         "# Absolute directories scripts may write to, besides their own work directory.".to_owned(),
         "# extra_write_roots = []".to_owned(),

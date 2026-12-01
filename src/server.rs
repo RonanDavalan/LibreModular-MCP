@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use crate::artifacts::{self, Listing};
 use crate::audit::{AuditEntry, AuditLog, GuardOutcome, format_timestamp, script_fingerprint};
 use crate::config::{Config, Mode};
-use crate::engines::Connection;
+use crate::engines::{Catalog, Connection, Engine};
 use crate::jobs::{self, Jobs, Reading, Refusal, elapsed_ms};
 use crate::modules::{ExecReply, Module, ModuleError};
 use crate::output;
@@ -222,9 +222,23 @@ impl HubServer {
         // La réponse d'un travail, au lancement comme à la lecture, le nomme dans le journal ; la
         // lecture d'un travail le nomme déjà par sa cible.
         let launched = script.and_then(|_| safe.get("job").and_then(Value::as_str));
+        // Le texte d'un script qui porte des données personnelles n'est pas confié au journal, quelle
+        // que soit sa configuration, que la cible soit activée ou non.
+        let logged = script.filter(|_| {
+            !entry
+                .target_app
+                .as_deref()
+                .and_then(|name| {
+                    context
+                        .registry
+                        .engine(name)
+                        .or_else(|| Catalog::embedded().get(name))
+                })
+                .is_some_and(Engine::private_script)
+        });
         let recorded = match launched {
-            Some(job) => context.audit.record_job(&entry, job, script),
-            None => context.audit.record(&entry, script),
+            Some(job) => context.audit.record_job(&entry, job, logged),
+            None => context.audit.record(&entry, logged),
         };
         if let Err(error) = recorded {
             eprintln!("libremodular-mcp: {error}");

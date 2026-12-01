@@ -248,6 +248,12 @@ pub trait WorkFiles: Send + Sync {
     /// Pourquoi le document ne peut pas être utilisé.
     fn ensure_document(&self, path: &Path, initial: &[u8]) -> Result<(), String>;
 
+    /// Après un script, rend le document à l'utilisateur seul ; ses droits ne font que se resserrer.
+    ///
+    /// # Erreurs
+    /// Pourquoi le document ne peut pas être repris.
+    fn reclaim_document(&self, path: &Path) -> Result<(), String>;
+
     /// Écrit le script dans un fichier privé créé pour lui.
     ///
     /// # Erreurs
@@ -886,6 +892,7 @@ impl Drop for Held {
 struct Prepared {
     _held: Held,
     script_file: PathBuf,
+    document: Option<PathBuf>,
     access: Access,
     spec: ProcessSpec,
     /// Les répertoires où un moteur de rendu doit avoir écrit, et ce qu'ils contenaient.
@@ -1179,6 +1186,7 @@ impl InkscapeModule {
         Ok(Prepared {
             _held: held,
             script_file,
+            document,
             access,
             spec,
             rendered,
@@ -1191,6 +1199,11 @@ impl InkscapeModule {
         let outcome = self.launch(&prepared.spec, &prepared.access, prepared.timeout);
         // Le script ne reste sur le disque que pendant son exécution.
         let _ = std::fs::remove_file(&prepared.script_file);
+        // Que le script ait réussi ou non. Un document qui ne peut pas être repris (lien, autre
+        // type) est refusé avec sa raison au script ou à l'état suivant.
+        if let Some(document) = &prepared.document {
+            let _ = self.files.reclaim_document(document);
+        }
         let reply = if self.cli.language == Language::Python {
             script_reply
         } else {

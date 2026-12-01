@@ -923,6 +923,10 @@ impl WorkFiles for FollowingFiles {
         Ok(())
     }
 
+    fn reclaim_document(&self, _: &Path) -> Result<(), String> {
+        Ok(())
+    }
+
     fn write_script(&self, path: &Path, text: &[u8]) -> Result<(), String> {
         fs::write(path, text).map_err(|e| e.to_string())
     }

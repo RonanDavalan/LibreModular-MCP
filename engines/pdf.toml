@@ -1,0 +1,61 @@
+schema = 1
+name = "pdf"
+order = 180
+family = "interpreter"
+domain = "document"
+language = "python"
+description = "Python scripts with pypdf that fill the fields of a copy of a PDF form; one process per script."
+package = "python3-pypdf"
+tried = ["5.4.0"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+# Un script de formulaire porte les valeurs saisies : son texte n'entre jamais au journal.
+private_script = true
+usage = """
+Write a Python script with pypdf that fills a PDF form. The working document is the file named by LMM_DOCUMENT: \
+first copy the form there with shutil.copyfile from a directory the operator declared, then fill that copy; the \
+original is never rewritten. get_state lists the fields (name, type, page, value, allowed options) and renders \
+the pages to PNG files: look at them before you say the form is filled. Read docs/modules/pdf.md before the \
+first script: check boxes take one of their options, and list boxes are set by hand. XFA forms are refused. The \
+script runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the \
+directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line \
+of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+renderer = "/usr/bin/pdftoppm"
+
+[cli.document]
+name = "current.pdf"
+# Vide : le premier script y copie le formulaire.
+initial = "pdf.document.pdf"
+
+[cli.run]
+program = "interpreter"
+# Le script ne reçoit pas le dernier argument ; le nommer rend le moteur `unavailable` sans pdftoppm.
+args = [
+    "-c", "{file:python.run.py}", "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:renderer}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:pdf.state.py}", "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:renderer}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-c", "import pypdf; print('pypdf', pypdf.__version__)"]
+prefix = "pypdf"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256

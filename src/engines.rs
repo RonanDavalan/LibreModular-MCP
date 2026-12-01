@@ -213,6 +213,8 @@ pub struct CliSpec {
     /// Un programme qui occupe tous les processeurs : le temps processeur d'un script vaut son délai
     /// sur chacun d'eux.
     pub every_processor: bool,
+    /// Un script qui porte des données personnelles : son texte n'entre jamais au journal.
+    pub private_script: bool,
     pub paths: BTreeMap<String, String>,
     pub env: Vec<(String, Argument)>,
     pub document: Option<Document>,
@@ -277,6 +279,12 @@ impl Engine {
         }
     }
 
+    /// Dit si le texte d'un script de ce moteur est interdit au journal.
+    #[must_use]
+    pub fn private_script(&self) -> bool {
+        matches!(&self.connection, Connection::Cli(cli) if cli.private_script)
+    }
+
     #[must_use]
     pub fn mode(&self) -> Mode {
         match self.connection {
@@ -332,6 +340,8 @@ struct RawCli {
     background_timeout_s: Option<u32>,
     #[serde(default)]
     every_processor: bool,
+    #[serde(default)]
+    private_script: bool,
     paths: BTreeMap<String, String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
@@ -417,7 +427,12 @@ fn embedded(files: &Files, name: &str) -> Checked<&'static str> {
 /// de `engines/` qui pose des limites.
 pub const LIMITS_BOOTSTRAP: &str = "limits.py";
 /// Les amorces que le Hub fait précéder de [`LIMITS_BOOTSTRAP`], quelle que soit la description.
-pub const BOUNDED_BOOTSTRAPS: [&str; 3] = ["python.run.py", "python.exec.py", "inkscape.state.py"];
+pub const BOUNDED_BOOTSTRAPS: [&str; 4] = [
+    "python.run.py",
+    "python.exec.py",
+    "inkscape.state.py",
+    "pdf.state.py",
+];
 
 /// Ce qu'une commande peut employer.
 struct Context<'a> {
@@ -647,6 +662,7 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         usage: raw.usage,
         background_timeout_s: raw.background_timeout_s,
         every_processor: raw.every_processor,
+        private_script: raw.private_script,
         sandbox: raw.sandbox,
         script_name: raw.script_name,
         env,

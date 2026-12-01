@@ -54,6 +54,9 @@ but the sandbox protects such an engine.
   a script that leaves no file has failed), and
   `tests/engines.rs` runs an engine that exists only as a description. `[cli] usage` is the note
   `get_state` gives the model.
+- An engine whose scripts carry personal data sets `private_script = true` in `[cli]`: the audit
+  journal then never receives their text, even with `audit_script_text = true`. `engines/pdf.toml`
+  is the example.
 - An application that stays open (`mode = "tcp"`) needs its description and a bridge on the
   application's side, made from an adapter in `bridges/adapters/`.
 

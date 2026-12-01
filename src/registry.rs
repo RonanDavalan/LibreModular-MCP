@@ -111,6 +111,10 @@ impl WorkFiles for HubWorkFiles {
         security::ensure_private_file(path, initial).map_err(|error| error.to_string())
     }
 
+    fn reclaim_document(&self, path: &Path) -> Result<(), String> {
+        security::reclaim_private_file(path).map_err(|error| error.to_string())
+    }
+
     fn write_script(&self, path: &Path, text: &[u8]) -> Result<(), String> {
         security::replace_private_file(path, text).map_err(|error| error.to_string())
     }
