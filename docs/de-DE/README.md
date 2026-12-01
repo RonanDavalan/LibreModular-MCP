@@ -181,7 +181,7 @@ des Laufs war.
 Die Modi: `tcp`, eine in die Anwendung geladene Brücke lauscht an einem lokalen Port; `uno`, eine eigenständige
 Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein Prozess führt jedes Skript aus, in einer Sandbox.
 
-Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` und `gnuplot`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts.
+Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` und `gnuplot`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
 
 In den Modi `tcp` und `uno` startet, schließt oder beendet der Hub nie eine Anwendung auf Wunsch des Modells:
 Brücken und Anwendungen starten auf eine ausdrückliche Geste des Bedieners, die in jedem Leitfaden beschrieben

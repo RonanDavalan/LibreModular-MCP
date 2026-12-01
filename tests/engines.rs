@@ -358,3 +358,47 @@ fn an_engine_added_by_its_description_alone_is_run_by_the_hub() {
     assert_eq!(state["screenshot"], serde_json::Value::Null, "{state}");
     assert_eq!(state["warnings"], json!([]), "{state}");
 }
+
+// --- la documentation des moteurs vient des descriptions ------------------------------
+
+/// Le contrôle du script qui écrit `docs/ENGINES.md`, sur les descriptions d'un répertoire.
+#[cfg(unix)]
+fn check_engine_documentation(engines: &Path) -> Verdict {
+    let output = std::process::Command::new("python3")
+        .arg("-B")
+        .arg(root().join("scripts/generate_engines_doc.py"))
+        .arg("--check")
+        .arg("--engines")
+        .arg(engines)
+        .output()
+        .map_err(|e| e.to_string())?;
+    ensure!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn the_engine_documentation_is_up_to_date() {
+    must_pass(check_engine_documentation(&root().join("engines")));
+}
+
+#[cfg(unix)]
+#[test]
+fn counter_proof_a_changed_description_makes_the_documentation_stale() {
+    let copy = common::private_tempdir();
+    for entry in fs::read_dir(root().join("engines")).expect("engines") {
+        let entry = entry.expect("entry");
+        fs::copy(entry.path(), copy.path().join(entry.file_name())).expect("copy");
+    }
+    must_pass(check_engine_documentation(copy.path()));
+    let changed = copy.path().join("python.toml");
+    let text = fs::read_to_string(&changed).expect("python.toml");
+    let newer = text.replacen("tried = [\"3.13.5\"]", "tried = [\"3.14.0\"]", 1);
+    assert_ne!(text, newer, "the change must change the description");
+    fs::write(&changed, newer).expect("write");
+    must_fail(check_engine_documentation(copy.path()));
+}

@@ -179,7 +179,7 @@ conditions, et ce qui n'a pas fait partie de l'essai.
 Les modes : `tcp`, un pont chargé dans l'application écoute sur un port local ; `uno`, un pont autonome se
 connecte au port UNO sur lequel écoute LibreOffice ; `cli`, un processus exécute chaque script, dans un bac à sable.
 
-La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` et `gnuplot`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien.
+La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` et `gnuplot`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien. La liste des moteurs, avec les versions essayées et, pour chaque moteur du mode `cli`, la note que le modèle lit, est dans [docs/ENGINES.md](../ENGINES.md), produit à partir de leurs descriptions.
 
 Dans les modes `tcp` et `uno`, le Hub ne démarre, ne ferme ni n'arrête jamais une application à la demande du
 modèle : les ponts et les applications démarrent sur un geste explicite de l'opérateur, décrit dans chaque

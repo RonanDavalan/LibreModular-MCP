@@ -8,7 +8,7 @@ your clone before opening a pull request.
 
 - Rust 1.97 or later, with `rustfmt` and `clippy` (`rustup toolchain install 1.97 --profile minimal --component rustfmt --component clippy`).
 - A C compiler and linker (on Debian, `sudo apt install build-essential`).
-- Python 3, for the bridge tests and the bridge generator.
+- Python 3.11 or later, for the bridge tests, the bridge generator and the engine documentation.
 - `bubblewrap` 0.8 or later and unprivileged user namespaces, for the tests of the process engines.
 
 The tests need no GIMP, Krita, Blender, Inkscape or LibreOffice: they run the Hub against test
@@ -56,6 +56,9 @@ but the sandbox protects such an engine.
   `get_state` gives the model.
 - An application that stays open (`mode = "tcp"`) needs its description and a bridge on the
   application's side, made from an adapter in `bridges/adapters/`.
+
+After adding or changing a description, run `python3 scripts/generate_engines_doc.py`: it writes
+[docs/ENGINES.md](docs/ENGINES.md) from the files of `engines/`, and a test fails while that file is out of date.
 
 Either one comes with its guide in `docs/modules/`. Every claim in a guide comes from a run you made: give the version of the application,
 the command that started it and what you did not try.
