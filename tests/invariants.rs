@@ -630,9 +630,17 @@ fn single_exit_point(source: &str) -> Vec<String> {
             if !matches!((finalize, to_text), (Some(a), Some(b)) if a < b) {
                 problems.push("finish does not finalize before serialising".to_owned());
             }
+            if !body.contains("structured_content = Some(safe);") {
+                problems.push("finish does not give the finalized value as structured".to_owned());
+            }
         }
     }
     let code = code_lines(source).join("\n");
+    if code.matches("structured_content").count() != 1
+        || code.contains("CallToolResult::structured")
+    {
+        problems.push("a structured result is built outside finish".to_owned());
+    }
     for needle in [
         "serde_json::to_string",
         "serde_json::to_vec",
@@ -675,6 +683,16 @@ fn counter_proof_a_tool_that_serialises_on_its_own_is_detected() {
     must_fail(check(&bypass));
     let unscrubbed = real.replacen("output::finalize(", "output::skip_finalize(", 1);
     must_fail(check(&unscrubbed));
+    let raw = real.replacen(
+        "structured_content = Some(safe);",
+        "structured_content = Some(payload.clone());",
+        1,
+    );
+    assert_ne!(raw, real, "the counter-proof must change the source");
+    must_fail(check(&raw));
+    must_fail(check(&format!(
+        "{real}\nfn other(v: Value) {{ let _ = CallToolResult::structured(v); }}\n"
+    )));
     must_fail(check(
         "fn finish(&self) -> String { output::to_text(&payload) }\nfn execute_script() { self.finish() }\nfn get_state() { self.finish() }",
     ));
@@ -1795,8 +1813,8 @@ fn counter_proof_a_third_tool_an_application_module_or_a_new_security_item_is_de
     };
     must_pass(check(&real));
     let third_tool = real.replacen(
-        "#[tool(name = \"get_state\"",
-        "#[tool(name = \"delete_everything\", description = \"no\")]\n    async fn third(&self) -> String { String::new() }\n\n    #[tool(name = \"get_state\"",
+        "#[tool(\n        name = \"get_state\"",
+        "#[tool(name = \"delete_everything\", description = \"no\")]\n    async fn third(&self) -> String { String::new() }\n\n    #[tool(\n        name = \"get_state\"",
         1,
     );
     let renamed_tool = real.replacen("name = \"get_state\"", "name = \"get_status\"", 1);

@@ -12,6 +12,7 @@ use std::time::{Instant, SystemTime};
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
+use rmcp::model::{CallToolResult, ContentBlock};
 use rmcp::schemars::{self, JsonSchema};
 use rmcp::{ServerHandler, tool, tool_handler, tool_router};
 use serde::Deserialize;
@@ -23,6 +24,7 @@ use crate::config::{Config, Mode};
 use crate::modules::{ExecReply, ModuleError};
 use crate::output;
 use crate::registry::Registry;
+use crate::schema;
 use crate::security::{
     self, GuardPolicy, Token, accept_capture, capture_path_for, check_script_size, check_target,
     discard_capture, ensure_private_dir, format_refusal, guard_script, purge_captures,
@@ -127,8 +129,15 @@ pub fn build_server(context: HubContext) -> HubServer {
 
 #[tool_router(vis = "pub")]
 impl HubServer {
-    #[tool(name = "execute_script", description = EXECUTE_DESCRIPTION)]
-    async fn execute_script(&self, Parameters(params): Parameters<ExecuteScriptParams>) -> String {
+    #[tool(
+        name = "execute_script",
+        description = EXECUTE_DESCRIPTION,
+        output_schema = schema::execute_output()
+    )]
+    async fn execute_script(
+        &self,
+        Parameters(params): Parameters<ExecuteScriptParams>,
+    ) -> CallToolResult {
         let context = Arc::clone(&self.context);
         let script = params.script_content;
         let target = params.target_app;
@@ -140,8 +149,12 @@ impl HubServer {
         self.finish(&payload, entry, Some(&script))
     }
 
-    #[tool(name = "get_state", description = STATE_DESCRIPTION)]
-    async fn get_state(&self, Parameters(params): Parameters<GetStateParams>) -> String {
+    #[tool(
+        name = "get_state",
+        description = STATE_DESCRIPTION,
+        output_schema = schema::state_output()
+    )]
+    async fn get_state(&self, Parameters(params): Parameters<GetStateParams>) -> CallToolResult {
         let context = Arc::clone(&self.context);
         let target = params.target_app;
         let (payload, entry) = tokio::task::spawn_blocking(move || run_state(&context, &target))
@@ -159,20 +172,30 @@ impl HubServer {
 impl ServerHandler for HubServer {}
 
 impl HubServer {
-    /// La seule sortie : nettoie et borne la charge utile, puis enregistre l'appel.
-    fn finish(&self, payload: &Value, mut entry: AuditEntry, script: Option<&str>) -> String {
+    /// La seule sortie : nettoie et borne la charge utile, enregistre l'appel, et la rend comme texte
+    /// et comme résultat structuré, de la même valeur. Un refus n'est pas une erreur du protocole :
+    /// `isError` reste faux, et le client lit `status`.
+    fn finish(
+        &self,
+        payload: &Value,
+        mut entry: AuditEntry,
+        script: Option<&str>,
+    ) -> CallToolResult {
         let context = &self.context;
-        let text = output::finalize(payload, &context.token, context.config.limits())
-            .and_then(|safe| output::to_text(&safe))
+        let (safe, text) = output::finalize(payload, &context.token, context.config.limits())
+            .and_then(|safe| output::to_text(&safe).map(|text| (safe, text)))
             .unwrap_or_else(|error| {
                 eprintln!("libremodular-mcp: {error}");
-                UNSAFE_ANSWER.to_owned()
+                let fallback = serde_json::from_str(UNSAFE_ANSWER).unwrap_or(Value::Null);
+                (fallback, UNSAFE_ANSWER.to_owned())
             });
         entry.output_bytes = u64::try_from(text.len()).ok();
         if let Err(error) = context.audit.record(&entry, script) {
             eprintln!("libremodular-mcp: {error}");
         }
-        text
+        let mut answer = CallToolResult::success(vec![ContentBlock::text(text)]);
+        answer.structured_content = Some(safe);
+        answer
     }
 
     /// Le contexte avec lequel le serveur a été construit.
