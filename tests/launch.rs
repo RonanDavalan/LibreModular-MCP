@@ -1678,6 +1678,41 @@ fn stopping_jack_never_signals_a_number_another_program_has_taken() {
 
 #[cfg(unix)]
 #[test]
+fn a_jack_bridge_file_that_cannot_be_trusted_is_refused_and_nothing_starts() {
+    let setup = setup();
+    let victim = setup.root.join("elsewhere.py");
+    write_file(&victim, 0o644, "pass\n");
+    symlink(&victim, setup.root.join("link.py")).expect("link");
+    write_file(&setup.root.join("open.py"), 0o666, "pass\n");
+    for (label, file) in [
+        ("a link", setup.root.join("link.py")),
+        ("a file others can write", setup.root.join("open.py")),
+        ("a directory", setup.root.clone()),
+        ("a relative path", PathBuf::from("jack_bridge.py")),
+        ("a missing file", setup.root.join("missing.py")),
+    ] {
+        let plan = JackPlan {
+            bridge_file: file,
+            ..setup.jack_plan()
+        };
+        let _turn = one_at_a_time();
+        let error = launch_jack(
+            &setup.programs,
+            &setup.paths,
+            &plan,
+            &environment(),
+            &mut Vec::new(),
+        )
+        .expect_err(label);
+        assert_eq!(error.exit_code(), 2, "{label}: {error}");
+    }
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!setup.bridge_report.exists());
+    assert!(!setup.jack_record_file().exists());
+}
+
+#[cfg(unix)]
+#[test]
 fn the_two_launchers_keep_their_own_records_and_stops() {
     let setup = setup();
     setup.launch().expect("libreoffice launch");
