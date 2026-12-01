@@ -155,7 +155,7 @@ def checked_song(path, data):
     installed = None
     for number, instrument in instruments.items():
         name = instrument.findtext("name")
-        layers = instrument.findall("instrumentComponent/layer")
+        layers = instrument.findall("instrumentComponent/layer") or instrument.findall("layer")
         if number in wanted and not layers:
             raise RenderError("the instrument %r is played and has no sample layer" % name)
         kit = kit_of(instrument)

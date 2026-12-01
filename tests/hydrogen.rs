@@ -424,6 +424,30 @@ fn a_song_hydrogen_would_render_silent_is_refused_with_its_reason_before_hydroge
     assert_eq!(first["stale"], false);
 }
 
+/// Quatorze des seize kits installés gardent les couches d'un instrument directement sous lui, sans
+/// `instrumentComponent` : Hydrogen les joue, le rendu ne les refuse pas.
+#[test]
+fn an_instrument_with_its_layers_directly_under_it_is_rendered_and_its_samples_are_checked() {
+    let fixture = Fixture::new();
+    let module = fixture.module();
+    let direct = SONG
+        .replace("<instrumentComponent><component_id>0</component_id>", "")
+        .replace("</layer></instrumentComponent>", "</layer>");
+    assert!(!direct.contains("instrumentComponent"));
+    let reply = run(&fixture, &module, &rendering(&direct, "render()"));
+    assert!(reply.ok, "{reply:?}");
+    assert_eq!(reply.result["duration_s"], json!(2.0), "{}", reply.result);
+    let missing = direct.replace("Tick.wav", "Absent.wav");
+    let reply = run(&fixture, &module, &rendering(&missing, "render()"));
+    assert_eq!(reply.error["type"], "RenderError", "{reply:?}");
+    let message = reply.error["message"].as_str().expect("message");
+    assert!(
+        message.contains("'Absent.wav' of the instrument 'Tick'"),
+        "{message}"
+    );
+    assert_eq!(fixture.launches().len(), 1, "hydrogen was run");
+}
+
 #[test]
 fn a_program_that_fails_hangs_or_writes_nothing_is_reported_and_the_last_render_stays() {
     let fixture = Fixture::new();
