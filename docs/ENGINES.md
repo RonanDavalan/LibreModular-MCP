@@ -34,6 +34,7 @@ the Hub.
 | [`gnuplot`](modules/gnuplot.md) | renderer | data | gnuplot | `cli` | `gnuplot-nox` | 6.0 |
 | [`pdf`](modules/pdf.md) | interpreter | document | python | `cli` | `python3-pypdf` | 5.4.0 |
 | [`hydrogen`](modules/hydrogen.md) | interpreter | sound | python | `cli` | `hydrogen` | 1.2.2 |
+| [`puredata`](modules/puredata.md) | interpreter | sound | python | `cli` | `puredata` | 0.55.2 |
 | [`jack`](modules/jack.md) | application | sound | python | `tcp` | `pipewire-bin` | 1.4.2 |
 
 ## `gimp`
@@ -305,6 +306,23 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script that writes the Hydrogen song named by `LMM_DOCUMENT` (an XML .h2song file, with xml.etree from the standard library) and ends with `render()`. The first script creates an empty song; `get_state` then gives the song (bpm, instruments, patterns with their number of notes, the sequence), every installed drum kit with the id and name of its instruments, and `render`, the measure of `LMM_SHARED_DIR/hydrogen.wav` as it is now: `duration_s`, `sample_rate`, `bits` and, for each channel, `peak_dbfs`, `rms_dbfs` (null for silence) and `full_scale_samples`, with `stale` true when the song changed after the render. To add an instrument, copy an <instrument> element of /usr/share/hydrogen/data/drumkits/<kit>/drumkit.xml (the files of the kit are read there; remove the XML namespace from its tags first), give it an unused <id>, and add <drumkit> with the kit name and <drumkitLookup>2</drumkitLookup>; a sample you wrote yourself is named by its absolute path in <filename>, with an empty <drumkit>. A pattern holds <name>, <size> (192 for four beats), <denominator> and a <noteList> of <note> with <position> (48 per beat), <velocity>, <instrument> (the id) and the usual fields: <pan> runs from -1 (left only) to 1 (right only), 0 being the centre, and <leadlag> from -1 to 1 moves the note by up to about 0.045 s at 120 beats per minute, earlier when negative and later when positive; <patternSequence> lists, group by group, the <patternID> that play one after the other. `render(rate=44100, bits=16)` writes `LMM_SHARED_DIR/hydrogen.wav` and returns its measure; it raises RenderError, with the reason, when Hydrogen would write silence: a song that cannot be read, with no pattern, no sequence or no note, an element in an XML namespace, a pattern, an instrument, a kit or a sample that does not exist. You cannot hear: read the measure, and say that the sound is measured, never that it sounds good. The script runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/hydrogen.md](modules/hydrogen.md).
+
+## `puredata`
+
+Python scripts that write a Pure Data patch and render it to a WAV file with pd, off line; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script that writes the Pure Data patch named by `LMM_DOCUMENT` (a .pd text file: `#N canvas 0 0 450 300 12;` then one `#X obj x y name args;`, `#X msg x y text;` or `#X connect from outlet to inlet;` per line, objects numbered from 0 in the order written; a semicolon or a comma inside a message is written `\;` or `\,`, and a space in a file name `\ `; in a Python string write r"..." or double each backslash) and ends with `render(seconds)`. The first script creates an empty patch. The patch sends its sound to the two buses `[throw~ lmm-left]` and `[throw~ lmm-right]` (left only, or right only, is fine) and does nothing else about the output: it does not start the audio (`pd dsp 1`), does not open a file with `writesf~` and never sends `pd quit`, which stops pd before the recorder writes. `render(seconds, rate=44100, timeout=20)` writes a recorder patch in the work directory, runs `pd -batch -nogui -noaudio -nomidi -noprefs` on both with no sound server, as fast as the machine computes, and writes `LMM_SHARED_DIR/puredata.wav`, `seconds` long (at most 600, and at most 28 800 000 samples at the rate), 16 bits, stereo; it returns the measure of that file: `duration_s`, `sample_rate`, `bits` and, for each channel, `peak_dbfs`, `rms_dbfs` (null for silence) and `full_scale_samples`, with `stale` false. `get_state` gives the structure of the patch (`objects`: `rank`, `kind` obj, msg, comment, floatatom, symbolatom, subpatch or graph, and `text`; `connections`: how many; `arrays`: `name` and `size`) and `render`, the measure of `LMM_SHARED_DIR/puredata.wav` as it is now, with `stale` true when the patch changed after the render. To process what another engine rendered, read it into an array with a message such as `read -resize /abs/path/hydrogen.wav source` sent to `[soundfiler]` (an array `source`, declared with `#X array`, is made for it), play it with `[tabplay~ source]` and send the result to the buses; the path is `LMM_SHARED_DIR` + "/hydrogen.wav". `render` raises RenderError, with the reason, when pd would write silence or nothing: a document that is not a patch or sends nothing to the buses, an object pd cannot create, a connection to an object that does not exist, a bus defined twice, a file pd cannot read or write, a patch that quits, one that does not end, or a file of another length than asked for. You cannot hear: read the measure, and say that the sound is measured, never that it sounds good. The script runs in a sandbox: no network (`netsend` and `netreceive` fail), no sound server, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/puredata.md](modules/puredata.md).
 
 ## `jack`
 

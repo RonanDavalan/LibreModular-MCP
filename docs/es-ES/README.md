@@ -13,7 +13,7 @@
 
 ## Servidor MCP universal escrito en Rust, con un Hub que solo expone dos herramientas
 
-Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby se ejecutan también solos, en un entorno aislado, donde POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten además un texto fuente en una imagen, un modelo 3D o una partitura, y scripts de Python rellenan con pypdf una copia de un formulario PDF, por sus campos o con texto colocado encima de sus páginas, y donde scripts de Python escriben una pieza de batería que Hydrogen renderiza a un archivo WAV con su nivel medido; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
+Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby se ejecutan también solos, en un entorno aislado, donde POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten además un texto fuente en una imagen, un modelo 3D o una partitura, y scripts de Python rellenan con pypdf una copia de un formulario PDF, por sus campos o con texto colocado encima de sus páginas, y donde scripts de Python escriben una pieza de batería que Hydrogen renderiza a un archivo WAV con su nivel medido, o un patch que Pure Data renderiza igual; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
 
 <p align="center">
   <img src="../images/chaine-cinq-applications-v2.png" srcset="../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="Un friso: la chispa del modelo, las dos herramientas execute_script y get_state, y cinco miniaturas en una misma línea: una escena 3D para Blender, una chispa sobre un damero para GIMP, un paisaje pintado al anochecer para Krita, un dibujo de órbitas para Inkscape y una carta para LibreOffice.">
@@ -49,7 +49,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` exige `--allo
 libremodular-mcp init
 ```
 
-El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` y `hydrogen` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
+El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen` y `puredata` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
 
 El paquete instala también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán y español.
 
@@ -151,7 +151,7 @@ de una actualización, reinicie los puentes como dicen sus guías en *Actualizar
 
 ## Aplicaciones
 
-La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` y `hydrogen` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
+La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen` y `puredata` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
 que las guías dan como probadas; la guía de cada aplicación dice en qué condiciones y qué no formó parte de la
 prueba.
 
@@ -174,12 +174,13 @@ prueba.
 | `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](../modules/gnuplot.md) |
 | `pdf` | pypdf | `cli` | 5.4.0 | [docs/modules/pdf.md](../modules/pdf.md) |
 | `hydrogen` | Hydrogen | `cli` | 1.2.2 | [docs/modules/hydrogen.md](../modules/hydrogen.md) |
+| `puredata` | Pure Data | `cli` | 0.55.2 | [docs/modules/puredata.md](../modules/puredata.md) |
 | `jack` | JACK servido por PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Los modos: `tcp`, un puente escucha en un puerto local (cargado en la aplicación o, para `jack`, un proceso independiente junto al servidor de sonido); `uno`, un puente independiente se
 conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta cada script, en un entorno aislado.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` y `hydrogen`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen` y `puredata`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
 puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y `libremodular-launch libreoffice` inicia LibreOffice y su puente, y `libremodular-launch jack` inicia el puente del servidor de sonido (las demás aplicaciones se inician a mano). En el

@@ -13,7 +13,7 @@
 
 ## Universal MCP server written in Rust, with a Hub that exposes only two tools
 
-One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today, and Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts run on their own, in a sandbox, where POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot also turn a source into an image, a 3D model or a score, and Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages, and where Python scripts write a drum song that Hydrogen renders to a WAV file with its level measured; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
+One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today, and Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts run on their own, in a sandbox, where POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot also turn a source into an image, a 3D model or a score, and Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages, and where Python scripts write a drum song that Hydrogen renders, or a patch that Pure Data renders, to a WAV file with its level measured; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
 
 <p align="center">
   <img src="docs/images/chaine-cinq-applications-v2.png" srcset="docs/images/chaine-cinq-applications-v2.png 1x, docs/images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="A strip showing the model as a spark of light, the two tools execute_script and get_state, then five thumbnails in one line: a 3D scene for Blender, a spark on a checkerboard for GIMP, a painted dusk landscape for Krita, a drawing of orbits for Inkscape and a letter for LibreOffice.">
@@ -49,7 +49,7 @@ The RPM packages and the Arch package are not signed: `zypper` needs `--allow-un
 libremodular-mcp init
 ```
 
-The package depends on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` and `hydrogen` (see *The sandbox of the process engines*). They need version 0.8 or later, so on Ubuntu 22.04, which ships 0.6, they answer `unavailable`.
+The package depends on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen` and `puredata` (see *The sandbox of the process engines*). They need version 0.8 or later, so on Ubuntu 22.04, which ships 0.6, they answer `unavailable`.
 
 The package also installs the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German and Spanish.
 
@@ -156,7 +156,7 @@ under *Updating the bridge*.
 
 ## Applications
 
-The target platform is Debian 13, and the Calc example below also ran on Ubuntu 24.04. On Windows 11, only the Inkscape module was tried (Inkscape 1.4.2 and 1.4.4; the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` and `hydrogen` targets are not available there): the bridges of GIMP, Krita, Blender and LibreOffice were tried there against a stand-in host, not in the real applications, and `libremodular-launch` refuses to run. The Hub installs from a native package (Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, see Quick start) or builds from the sources (Quick start). The versions are those the
+The target platform is Debian 13, and the Calc example below also ran on Ubuntu 24.04. On Windows 11, only the Inkscape module was tried (Inkscape 1.4.2 and 1.4.4; the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen` and `puredata` targets are not available there): the bridges of GIMP, Krita, Blender and LibreOffice were tried there against a stand-in host, not in the real applications, and `libremodular-launch` refuses to run. The Hub installs from a native package (Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, see Quick start) or builds from the sources (Quick start). The versions are those the
 guides report as tried; the guide of each application says under which conditions, and what was not
 part of the run.
 
@@ -179,12 +179,13 @@ part of the run.
 | `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](docs/modules/gnuplot.md) |
 | `pdf` | pypdf | `cli` | 5.4.0 | [docs/modules/pdf.md](docs/modules/pdf.md) |
 | `hydrogen` | Hydrogen | `cli` | 1.2.2 | [docs/modules/hydrogen.md](docs/modules/hydrogen.md) |
+| `puredata` | Pure Data | `cli` | 0.55.2 | [docs/modules/puredata.md](docs/modules/puredata.md) |
 | `jack` | JACK served by PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](docs/modules/jack.md) |
 
 The modes: `tcp`, a bridge listens on a local port (loaded in the application, or, for `jack`, a stand-alone process beside the sound server); `uno`, a stand-alone
 bridge connects to the UNO port LibreOffice listens on; `cli`, one process runs each script, inside a sandbox.
 
-Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` and `hydrogen` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
+Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen` and `puredata` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
 
 In the `tcp` and `uno` modes the Hub never starts, closes or stops an application on the model's
 request: bridges and applications start on an explicit gesture of the operator, described in each
