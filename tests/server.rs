@@ -590,6 +590,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("gnuplot", "cli"),
             ("pdf", "cli"),
             ("hydrogen", "cli"),
+            ("jack", "tcp"),
         ]
     );
     let base = common::private_tempdir();

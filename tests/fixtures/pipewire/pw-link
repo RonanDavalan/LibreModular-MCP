@@ -1,0 +1,78 @@
+#!/usr/bin/python3
+"""Faux `pw-link` : relie et délie dans le graphe du fichier `graph.json` posé à côté de ce programme.
+
+Il refuse comme le vrai : une liaison déjà là et un port inconnu donnent le code 255, avec un message en
+anglais quand `LC_ALL` vaut `C` et en français sinon, comme le vrai suit la langue du système.
+"""
+import json
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+arguments = sys.argv[1:]
+with open(os.path.join(here, "calls.jsonl"), "a", encoding="utf-8") as calls:
+    calls.write(json.dumps({"program": "pw-link", "argv": arguments, "env": dict(os.environ)}) + "\n")
+
+if arguments == ["--version"]:
+    version_path = os.path.join(here, "version.txt")
+    if os.path.exists(version_path):
+        sys.stdout.write(open(version_path, encoding="utf-8").read())
+    else:
+        sys.stdout.write("pw-link\nCompiled with libpipewire 1.4.2\nLinked with libpipewire 1.4.2\n")
+    sys.exit(0)
+
+english = os.environ.get("LC_ALL") == "C"
+exists = "File exists" if english else "Le fichier existe"
+missing = "No such file or directory" if english else "Aucun fichier ou dossier de ce nom"
+
+unlink = arguments[:1] == ["-d"]
+names = arguments[1:] if unlink else arguments
+if len(names) != 2:
+    sys.stderr.write("usage: two port names\n")
+    sys.exit(1)
+verb = "unlink" if unlink else "link"
+
+graph_path = os.path.join(here, "graph.json")
+with open(graph_path, encoding="utf-8") as handle:
+    objects = json.load(handle)
+node_names = {
+    o["id"]: o["info"]["props"]["node.name"]
+    for o in objects
+    if o["type"].endswith("Node") and "node.name" in o["info"]["props"]
+}
+ports = {}
+for o in objects:
+    if o["type"].endswith("Port"):
+        props = o["info"]["props"]
+        if props.get("node.id") in node_names and "port.name" in props:
+            ports[(node_names[props["node.id"]] + ":" + props["port.name"], props["port.direction"])] = o["id"]
+output = ports.get((names[0], "out"))
+input_ = ports.get((names[1], "in"))
+if output is None or input_ is None:
+    sys.stderr.write("failed to %s ports: %s\n" % (verb, missing))
+    sys.exit(255)
+found = [
+    o
+    for o in objects
+    if o["type"].endswith("Link")
+    and o["info"]["props"]["link.output.port"] == output
+    and o["info"]["props"]["link.input.port"] == input_
+]
+if unlink:
+    if not found:
+        sys.stderr.write("failed to unlink ports: %s\n" % missing)
+        sys.exit(255)
+    objects.remove(found[0])
+else:
+    if found:
+        sys.stderr.write("failed to link ports: %s\n" % exists)
+        sys.exit(255)
+    objects.append(
+        {
+            "id": max(o["id"] for o in objects) + 1,
+            "type": "PipeWire:Interface:Link",
+            "info": {"props": {"link.output.port": output, "link.input.port": input_}, "state": "active"},
+        }
+    )
+with open(graph_path, "w", encoding="utf-8") as handle:
+    json.dump(objects, handle)

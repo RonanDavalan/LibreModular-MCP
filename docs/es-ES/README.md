@@ -174,15 +174,15 @@ prueba.
 | `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](../modules/gnuplot.md) |
 | `pdf` | pypdf | `cli` | 5.4.0 | [docs/modules/pdf.md](../modules/pdf.md) |
 | `hydrogen` | Hydrogen | `cli` | 1.2.2 | [docs/modules/hydrogen.md](../modules/hydrogen.md) |
+| `jack` | JACK servido por PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
-Los modos: `tcp`, un puente cargado en la aplicación escucha en un puerto local; `uno`, un puente independiente se
+Los modos: `tcp`, un puente escucha en un puerto local (cargado en la aplicación o, para `jack`, un proceso independiente junto al servidor de sonido); `uno`, un puente independiente se
 conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta cada script, en un entorno aislado.
 
 La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` y `hydrogen`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
-puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y
-`libremodular-launch libreoffice` inicia LibreOffice y su puente (las demás aplicaciones se inician a mano). En el
+puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y `libremodular-launch libreoffice` inicia LibreOffice y su puente, y `libremodular-launch jack` inicia el puente del servidor de sonido (las demás aplicaciones se inician a mano). En el
 modo `cli`, el Hub inicia un proceso del motor por script y, para Inkscape, ejecuta `inkscape` una vez para exportar
 una captura; nunca toca una ventana de Inkscape que el operador haya abierto.
 
@@ -271,6 +271,7 @@ Todo lo que devuelve el Hub va al modelo de lenguaje, y por tanto a quien lo eje
 | La traza de error | Sí: contiene rutas de la máquina |
 | `state` | Sí: contiene contenido tomado de los documentos abiertos |
 | La ruta de una captura | Sí: forma parte de la respuesta |
+| Los puertos y las conexiones del servidor de sonido (`state` de `jack`) | Sí: nombran las tarjetas de sonido y las aplicaciones que tienen un puerto abierto |
 | La imagen de una captura | Solo si el modelo lee el archivo |
 | El diario de auditoría, el token y la configuración | Nunca |
 

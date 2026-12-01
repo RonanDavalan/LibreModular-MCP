@@ -441,3 +441,227 @@ fn counter_proof_a_libreoffice_bridge_announcing_another_application_is_refused(
     fs::write(&defective, text.replacen(line, "    app = \"gimp\"\n", 1)).expect("write");
     must_fail(check_the_hub_reaches_the_libreoffice_bridge_without_libreoffice(&defective));
 }
+
+// --- le pont de JACK, sans PipeWire ---------------------------------------------------
+
+const FAKE_PIPEWIRE: &str = "tests/fixtures/pipewire";
+
+/// Les faux `pw-link` et `pw-dump` copiés dans `directory` (mode 700) avec un graphe de trois ports : une
+/// sortie de métronome, l'entrée et la sortie d'un retard. Rend leurs deux chemins.
+fn install_fake_pipewire(directory: &Path) -> (PathBuf, PathBuf) {
+    let graph = json!([
+        {"id": 10, "type": "PipeWire:Interface:Node", "info": {"props": {"node.name": "metro"}}},
+        {"id": 11, "type": "PipeWire:Interface:Node", "info": {"props": {"node.name": "jack_delay"}}},
+        {"id": 20, "type": "PipeWire:Interface:Port", "info": {"props": {
+            "node.id": 10, "port.name": "120_bpm", "port.direction": "out",
+            "format.dsp": "32 bit float mono audio"}}},
+        {"id": 21, "type": "PipeWire:Interface:Port", "info": {"props": {
+            "node.id": 11, "port.name": "in", "port.direction": "in",
+            "format.dsp": "32 bit float mono audio"}}},
+        {"id": 22, "type": "PipeWire:Interface:Port", "info": {"props": {
+            "node.id": 11, "port.name": "out", "port.direction": "out",
+            "format.dsp": "32 bit float mono audio"}}},
+    ]);
+    fs::write(directory.join("graph.json"), graph.to_string()).expect("graph");
+    let mut copies = Vec::new();
+    for name in ["pw-link", "pw-dump"] {
+        let target = directory.join(name);
+        fs::copy(Path::new(ROOT).join(FAKE_PIPEWIRE).join(name), &target).expect("fake program");
+        fs::set_permissions(&target, std::os::unix::fs::PermissionsExt::from_mode(0o700))
+            .expect("mode 700");
+        copies.push(target);
+    }
+    (copies.remove(0), copies.remove(0))
+}
+
+/// Le texte du pont généré de JACK dont les deux programmes sont ceux de `programs`.
+fn jack_bridge_over(programs: &(PathBuf, PathBuf), into: &Path) -> PathBuf {
+    let text = fs::read_to_string(generated("jack_bridge.py")).expect("generated bridge");
+    let mut changed = text;
+    for (old, new) in [
+        ("PW_LINK = \"/usr/bin/pw-link\"\n", &programs.0),
+        ("PW_DUMP = \"/usr/bin/pw-dump\"\n", &programs.1),
+    ] {
+        assert_eq!(
+            changed.matches(old).count(),
+            1,
+            "the program is named once: {old}"
+        );
+        let name = old.split(' ').next().expect("name");
+        changed = changed.replacen(
+            old,
+            &format!("{name} = {:?}\n", new.display().to_string()),
+            1,
+        );
+    }
+    let file = into.join("jack_bridge_over_fake_programs.py");
+    fs::write(&file, changed).expect("write the bridge");
+    file
+}
+
+/// La cible `jack` du Hub, pilotée contre un pont généré dont les programmes sont de faux : la version, les
+/// ports et les liaisons de l'état, une liaison posée puis retirée et relue, un refus qui nomme ses deux
+/// ports, un nom que `pw-link` lirait comme une option, un serveur qui ne répond pas. Chaque échec nomme
+/// son étape.
+fn check_the_hub_drives_the_jack_bridge(
+    bridge_of: impl Fn(&Path, &(PathBuf, PathBuf)) -> PathBuf,
+) -> Verdict {
+    let base = common::private_tempdir();
+    let token_file = base.path().join("token");
+    write_file(&token_file, 0o600, FILE_TOKEN);
+    let work_dir = common::fresh(base.path());
+    let captures = common::fresh(base.path());
+    let pipewire = common::fresh(base.path());
+    let programs = install_fake_pipewire(&pipewire);
+    let bridge_file = bridge_of(base.path(), &programs);
+    let bridge = BridgeProcess::start(&bridge_file, &token_file)?;
+    let token = Token::new(FILE_TOKEN).map_err(|error| error.to_string())?;
+    let configuration = Config::from_bytes(
+        format!("[apps.jack]\nenabled = true\nport = {}\n", bridge.port).as_bytes(),
+    )
+    .map_err(|error| error.to_string())?;
+    let registry = Registry::from_config(&configuration, &token);
+    let outcome = (|| -> Verdict {
+        let module = registry.get("jack").ok_or("jack: not in the registry")?;
+        let health = module.health();
+        ensure!(health.connected, "health: the bridge is not reachable");
+        ensure!(
+            health.app_version.as_deref() == Some("1.4.2")
+                && health.bridge_version.as_deref() == Some("2"),
+            "health: {health:?}"
+        );
+        let state_now = || {
+            module
+                .state(&captures.join("jack.png"), &work_dir)
+                .map_err(|error| format!("state: {error}"))
+        };
+        let state = state_now()?;
+        ensure!(
+            state.state
+                == json!({
+                    "ports": [
+                        {"name": "jack_delay:in", "direction": "input", "type": "audio", "physical": false},
+                        {"name": "jack_delay:out", "direction": "output", "type": "audio", "physical": false},
+                        {"name": "metro:120_bpm", "direction": "output", "type": "audio", "physical": false},
+                    ],
+                    "links": [],
+                    "skipped_ports": 0,
+                    "skipped_links": 0,
+                }),
+            "state: {state:?}"
+        );
+        ensure!(
+            state.warnings.is_empty() && state.screenshot.is_none(),
+            "{state:?}"
+        );
+        let linked = json!([{"output": "metro:120_bpm", "input": "jack_delay:in"}]);
+        let reply = module
+            .execute(
+                "connect('metro:120_bpm', 'jack_delay:in')\nresult = links()",
+                10,
+                &work_dir,
+            )
+            .map_err(|error| format!("connect: {error}"))?;
+        ensure!(reply.ok && reply.result == linked, "connect: {reply:?}");
+        ensure!(
+            state_now()?.state["links"] == linked,
+            "the state does not show the link"
+        );
+        let refused = module
+            .execute(
+                "x = 1\nconnect('metro:120_bpm', 'jack_delay:in')",
+                10,
+                &work_dir,
+            )
+            .map_err(|error| format!("a second connect: {error}"))?;
+        ensure!(
+            !refused.ok && refused.error["type"] == "LinkRefused",
+            "{refused:?}"
+        );
+        let message = refused.error["message"].as_str().unwrap_or_default();
+        ensure!(
+            message.contains("metro:120_bpm")
+                && message.contains("jack_delay:in")
+                && message.contains("File exists"),
+            "the refusal does not name its two ports in English: {message}"
+        );
+        let traceback = refused.error["traceback"].as_str().unwrap_or_default();
+        ensure!(
+            traceback.contains("File \"<libremodular>\", line 2, in <module>"),
+            "{traceback}"
+        );
+        let removed = module
+            .execute(
+                "disconnect('metro:120_bpm', 'jack_delay:in')\nresult = links()",
+                10,
+                &work_dir,
+            )
+            .map_err(|error| format!("disconnect: {error}"))?;
+        ensure!(
+            removed.ok && removed.result == json!([]),
+            "disconnect: {removed:?}"
+        );
+        ensure!(
+            state_now()?.state["links"] == json!([]),
+            "the state still shows the link"
+        );
+        let option = module
+            .execute("connect('-d', 'jack_delay:in')", 10, &work_dir)
+            .map_err(|error| format!("an option as a name: {error}"))?;
+        ensure!(
+            !option.ok && option.error["type"] == "ValueError",
+            "{option:?}"
+        );
+        let calls = fs::read_to_string(pipewire.join("calls.jsonl")).unwrap_or_default();
+        ensure!(
+            !calls.contains("\"-d\", \"jack_delay:in\""),
+            "pw-link received an option"
+        );
+        ensure!(!calls.contains(FILE_TOKEN), "a program received the token");
+        fs::write(pipewire.join("dump-mode"), "down").map_err(|error| error.to_string())?;
+        let down = module
+            .execute("result = ports()", 10, &work_dir)
+            .map_err(|error| format!("a server that is down: {error}"))?;
+        ensure!(
+            !down.ok && down.error["type"] == "JackUnavailable",
+            "{down:?}"
+        );
+        let state = state_now()?;
+        ensure!(
+            state.state == json!({})
+                && state.warnings.iter().any(|w| w.contains("JackUnavailable")),
+            "state of a server that is down: {state:?}"
+        );
+        Ok(())
+    })();
+    registry.close_all();
+    let said = bridge.said();
+    ensure!(
+        !said.iter().any(|line| line.contains(FILE_TOKEN)),
+        "the bridge printed the token"
+    );
+    outcome
+}
+
+#[test]
+fn the_hub_drives_the_generated_jack_bridge_over_fake_pipewire_programs() {
+    must_pass(check_the_hub_drives_the_jack_bridge(|base, programs| {
+        jack_bridge_over(programs, base)
+    }));
+}
+
+#[test]
+fn counter_proof_a_jack_bridge_announcing_another_application_is_refused() {
+    must_fail(check_the_hub_drives_the_jack_bridge(|base, programs| {
+        let text = fs::read_to_string(jack_bridge_over(programs, base)).expect("bridge");
+        let line = "    app = \"jack\"\n";
+        assert_eq!(
+            text.matches(line).count(),
+            1,
+            "the defect must change one place"
+        );
+        let defective = base.join("jack_bridge_as_gimp.py");
+        fs::write(&defective, text.replacen(line, "    app = \"gimp\"\n", 1)).expect("write");
+        defective
+    }));
+}

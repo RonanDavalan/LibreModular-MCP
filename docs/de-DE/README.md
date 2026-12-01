@@ -179,15 +179,16 @@ des Laufs war.
 | `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](../modules/gnuplot.md) |
 | `pdf` | pypdf | `cli` | 5.4.0 | [docs/modules/pdf.md](../modules/pdf.md) |
 | `hydrogen` | Hydrogen | `cli` | 1.2.2 | [docs/modules/hydrogen.md](../modules/hydrogen.md) |
+| `jack` | JACK, bedient von PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
-Die Modi: `tcp`, eine in die Anwendung geladene Brücke lauscht an einem lokalen Port; `uno`, eine eigenständige
+Die Modi: `tcp`, eine Brücke lauscht an einem lokalen Port (in die Anwendung geladen oder, bei `jack`, ein eigenständiger Prozess neben dem Soundserver); `uno`, eine eigenständige
 Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein Prozess führt jedes Skript aus, in einer Sandbox.
 
 Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` und `hydrogen`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
 
 In den Modi `tcp` und `uno` startet, schließt oder beendet der Hub nie eine Anwendung auf Wunsch des Modells:
 Brücken und Anwendungen starten auf eine ausdrückliche Geste des Bedieners, die in jedem Leitfaden beschrieben
-ist, und `libremodular-launch libreoffice` startet LibreOffice und seine Brücke (die anderen Anwendungen werden von
+ist, `libremodular-launch libreoffice` startet LibreOffice und seine Brücke, und `libremodular-launch jack` startet die Brücke des Soundservers (die anderen Anwendungen werden von
 Hand gestartet). Im Modus `cli` startet der Hub je Skript einen Prozess der Engine und ruft für Inkscape einmal `inkscape` auf, um
 eine Aufnahme zu exportieren; ein vom Bediener geöffnetes Inkscape-Fenster berührt er nie.
 
@@ -276,6 +277,7 @@ Alles, was der Hub zurückgibt, geht an das Sprachmodell und damit an den, der e
 | Die Fehlerspur | Ja: sie enthält Pfade der Maschine |
 | `state` | Ja: er enthält Inhalte aus den geöffneten Dokumenten |
 | Der Pfad einer Aufnahme | Ja: er gehört zur Antwort |
+| Die Ports und Verbindungen des Soundservers (`state` von `jack`) | Ja: sie nennen die Soundkarten und die Anwendungen, die einen Port offen haben |
 | Das Bild einer Aufnahme | Nur wenn das Modell die Datei liest |
 | Das Audit-Journal, das Token und die Konfiguration | Nie |
 

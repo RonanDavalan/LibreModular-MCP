@@ -37,6 +37,8 @@ fn absent_file_gives_strict_defaults_and_nothing_enabled() {
     assert_eq!(config.app("gimp").and_then(|a| a.port), Some(9301));
     assert_eq!(config.app("krita").and_then(|a| a.port), Some(9302));
     assert_eq!(config.app("blender").and_then(|a| a.port), Some(9303));
+    assert_eq!(config.app("jack").and_then(|a| a.port), Some(9305));
+    assert_eq!(config.app("jack").map(|a| a.mode), Some(Mode::Tcp));
     assert_eq!(
         config.app("libreoffice-calc").and_then(|a| a.uno_port),
         Some(2002)
@@ -48,7 +50,7 @@ fn absent_file_gives_strict_defaults_and_nothing_enabled() {
     assert_eq!(config.app("inkscape").map(|a| a.mode), Some(Mode::Cli));
     assert_eq!(config.app("python").map(|a| a.mode), Some(Mode::Cli));
     assert!(config.security().read_roots.is_empty());
-    assert_eq!(config.apps().len(), 18);
+    assert_eq!(config.apps().len(), 20);
     assert!(config.apps().iter().all(|a| !a.enabled));
 }
 
@@ -167,7 +169,7 @@ fn no_host_key_exists_anywhere() {
 fn the_example_configuration_is_valid_and_enables_nothing() {
     let config = parse(&example_config_text()).expect("example configuration");
     assert!(config.active_names().is_empty());
-    assert_eq!(config.apps().len(), 18);
+    assert_eq!(config.apps().len(), 20);
 }
 
 // --- le fichier de configuration est un fichier de contrôle -------------------------

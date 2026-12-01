@@ -27,8 +27,9 @@ use common::{FAKE_TOKEN, FILE_TOKEN, Verdict, must_fail, must_pass, write_file};
 use libremodular_mcp::config::{Config, ConfigError, Paths};
 #[cfg(unix)]
 use libremodular_mcp::launch::{
-    LaunchError, Plan, Programs, Record, accept_argument, bridge_environment, bridge_spawn,
-    is_the_bridge, launch, plan_from_config, run, running_soffice, soffice_spawn, stop,
+    JackPlan, LaunchError, Plan, Programs, Record, accept_argument, bridge_environment,
+    bridge_spawn, is_the_bridge, jack_bridge_environment, jack_bridge_spawn, jack_plan_from_config,
+    launch, launch_jack, plan_from_config, run, running_soffice, soffice_spawn, stop, stop_jack,
 };
 #[cfg(unix)]
 use rustix::process::{Pid, Signal, kill_process, test_kill_process};
@@ -1410,4 +1411,351 @@ fn directories_that_cannot_be_found_are_an_error_with_code_1() {
             .expect("utf-8")
             .contains("home directory")
     );
+}
+
+// --- le pont de JACK ---------------------------------------------------------------------
+
+#[cfg(unix)]
+const JACK_PORT: u16 = 9305;
+
+#[cfg(unix)]
+impl Setup {
+    fn jack_config(&self) -> Config {
+        self.config("[apps.jack]\nenabled = true\n")
+    }
+
+    fn jack_plan(&self) -> JackPlan {
+        jack_plan_from_config(
+            &self.jack_config(),
+            self.bridge_file.clone(),
+            self.paths.token_file(),
+        )
+        .expect("plan")
+    }
+
+    fn jack_record_file(&self) -> PathBuf {
+        self.paths
+            .runtime_dir
+            .clone()
+            .expect("runtime")
+            .join("launch")
+            .join("jack.pids")
+    }
+
+    fn jack_launch(&self) -> Result<String, LaunchError> {
+        let _turn = one_at_a_time();
+        let mut out = Vec::new();
+        launch_jack(
+            &self.programs,
+            &self.paths,
+            &self.jack_plan(),
+            &environment(),
+            &mut out,
+        )?;
+        Ok(String::from_utf8(out).expect("utf-8"))
+    }
+
+    /// Le faux pont est vivant : le faux `/proc` montre ce qu'un vrai montrerait.
+    fn mirror_the_jack_bridge(&self) -> u32 {
+        let bridge_pid = pid_of(&report_of(&self.bridge_report));
+        self.fake_process(
+            bridge_pid,
+            "python3",
+            &[
+                self.programs.python.to_str().expect("utf-8"),
+                self.bridge_file.to_str().expect("utf-8"),
+            ],
+        );
+        bridge_pid
+    }
+}
+
+#[cfg(unix)]
+fn jack_stopped(setup: &Setup) -> String {
+    let mut out = Vec::new();
+    stop_jack(&setup.programs, &setup.paths, &mut out).expect("stop");
+    String::from_utf8(out).expect("utf-8")
+}
+
+#[cfg(unix)]
+#[test]
+fn the_jack_bridge_is_the_system_python_on_the_bridge_file_and_nothing_else() {
+    let setup = setup();
+    let spawn = jack_bridge_spawn(&setup.programs, &setup.jack_plan(), &environment());
+    assert_eq!(spawn.program, setup.programs.python);
+    assert_eq!(spawn.args, vec![setup.bridge_file.clone().into_os_string()]);
+    assert_eq!(spawn.current_dir, Path::new("/"));
+}
+
+#[cfg(unix)]
+fn named(env: &[(OsString, OsString)]) -> Vec<(String, String)> {
+    env.iter()
+        .map(|(n, v)| {
+            (
+                n.to_str().expect("utf-8").to_owned(),
+                v.to_str().expect("utf-8").to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn the_jack_bridge_environment_is_exactly_the_listed_one() {
+    let setup = setup();
+    let token_file = setup.paths.token_file().to_str().expect("utf-8").to_owned();
+    let mut with_the_server: Vec<(OsString, OsString)> = environment();
+    with_the_server.push(("PIPEWIRE_RUNTIME_DIR".into(), "/run/user/1000/pw".into()));
+    with_the_server.push(("PIPEWIRE_REMOTE".into(), "pipewire-private".into()));
+    with_the_server.push(("LD_PRELOAD".into(), "/tmp/evil.so".into()));
+    let got = named(&jack_bridge_environment(
+        &with_the_server,
+        &setup.jack_plan(),
+    ));
+    let expected: Vec<(String, String)> = [
+        ("PATH", "/usr/bin:/bin"),
+        ("HOME", "/home/alice"),
+        ("LANG", "C.UTF-8"),
+        ("XDG_RUNTIME_DIR", "/run/user/1000"),
+        ("PIPEWIRE_RUNTIME_DIR", "/run/user/1000/pw"),
+        ("PIPEWIRE_REMOTE", "pipewire-private"),
+        ("LIBREMODULAR_BRIDGE_PORT", "9305"),
+        ("LIBREMODULAR_TOKEN_PATH", token_file.as_str()),
+    ]
+    .iter()
+    .map(|(n, v)| ((*n).to_owned(), (*v).to_owned()))
+    .collect();
+    assert_eq!(got, expected);
+    let bare = named(&jack_bridge_environment(&environment(), &setup.jack_plan()));
+    assert!(
+        !bare.iter().any(|(name, _)| name == "PIPEWIRE_REMOTE"),
+        "a variable the launcher does not have is not invented: {bare:?}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_jack_plan_comes_from_the_enabled_target_and_its_port() {
+    let setup = setup();
+    assert_eq!(setup.jack_plan().bridge_port, JACK_PORT);
+    let plan = |text: &str| {
+        jack_plan_from_config(
+            &setup.config(text),
+            setup.bridge_file.clone(),
+            setup.paths.token_file(),
+        )
+    };
+    assert_eq!(
+        plan("[apps.jack]\nenabled = true\nport = 9400\n")
+            .expect("another port")
+            .bridge_port,
+        9400
+    );
+    for (label, text) in [
+        ("nothing enabled", ""),
+        ("jack disabled", "[apps.jack]\nport = 9400\n"),
+        (
+            "libreoffice only",
+            "[apps.libreoffice-calc]\nenabled = true\n",
+        ),
+    ] {
+        let error = plan(text).expect_err(label);
+        assert!(matches!(error, LaunchError::NoJackTarget), "{label}");
+        assert_eq!(error.exit_code(), 2, "{label}");
+        assert!(
+            error.to_string().contains("[apps.jack]"),
+            "{label}: {error}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn launching_jack_starts_its_bridge_alone_and_records_it() {
+    let setup = setup();
+    let out = setup.jack_launch().expect("launch");
+    let report = report_of(&setup.bridge_report);
+    assert_eq!(
+        text_of(&report, "argv"),
+        vec![setup.bridge_file.to_str().expect("utf-8").to_owned()]
+    );
+    assert!(
+        !setup.soffice_report.exists(),
+        "LibreOffice is no business of this launcher"
+    );
+    let token_file = setup.paths.token_file().to_str().expect("utf-8").to_owned();
+    let mut expected = vec![
+        "HOME=/home/alice".to_owned(),
+        "LANG=C.UTF-8".to_owned(),
+        format!("LIBREMODULAR_TOKEN_PATH={token_file}"),
+        "LIBREMODULAR_BRIDGE_PORT=9305".to_owned(),
+        "PATH=/usr/bin:/bin".to_owned(),
+        "XDG_RUNTIME_DIR=/run/user/1000".to_owned(),
+    ];
+    expected.sort();
+    assert_eq!(text_of(&report, "environment"), expected);
+    assert_eq!(report["group"], report["pid"], "the leader of a new group");
+    assert_eq!(
+        text_of(&report, "streams"),
+        ["/dev/null", "/dev/null", "/dev/null"]
+    );
+    let bridge = pid_of(&report);
+    let record = setup.jack_record_file();
+    assert_eq!(common::mode_of(&record), 0o600);
+    let text = fs::read_to_string(&record).expect("record");
+    assert_eq!(
+        text,
+        format!("bridge {bridge} {}\n", setup.bridge_file.display())
+    );
+    assert!(
+        !setup.record_file().exists(),
+        "the other record is not touched"
+    );
+    assert!(
+        out.contains(&format!("process {bridge}")) && out.contains("127.0.0.1:9305"),
+        "{out}"
+    );
+    assert!(out.contains("sound server is not started"), "{out}");
+    assert!(!out.contains(FILE_TOKEN));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_libreoffice_that_runs_does_not_stop_the_jack_launch_and_a_jack_bridge_that_runs_does() {
+    let setup = setup();
+    setup.fake_process(10, "soffice.bin", &["soffice.bin"]);
+    setup
+        .jack_launch()
+        .expect("a running LibreOffice is no obstacle");
+    setup.mirror_the_jack_bridge();
+    let error = setup.jack_launch().expect_err("refused");
+    assert!(matches!(error, LaunchError::JackBridgeStillRunning { .. }));
+    assert_eq!(error.exit_code(), 2);
+    assert!(error.to_string().contains("jack --stop"), "{error}");
+}
+
+#[cfg(unix)]
+#[test]
+fn stopping_jack_ends_its_bridge_only_and_says_the_sound_server_was_not_touched() {
+    let setup = setup();
+    setup.jack_launch().expect("launch");
+    let bridge = setup.mirror_the_jack_bridge();
+    let said = jack_stopped(&setup);
+    assert!(wait_until_gone(bridge), "the bridge was not stopped");
+    assert!(
+        said.contains(&format!("bridge stopped (process {bridge})")),
+        "{said}"
+    );
+    assert!(said.contains("the sound server was not touched"), "{said}");
+    assert!(!said.contains("LibreOffice"), "{said}");
+    assert!(!setup.jack_record_file().exists(), "the record is removed");
+    let again = jack_stopped(&setup);
+    assert!(again.contains("nothing to stop"), "{again}");
+    assert!(!again.contains("sound server"), "{again}");
+}
+
+#[cfg(unix)]
+#[test]
+fn stopping_jack_never_signals_a_number_another_program_has_taken() {
+    let setup = setup();
+    setup.jack_launch().expect("launch");
+    let bridge = pid_of(&report_of(&setup.bridge_report));
+    setup.fake_process(
+        bridge,
+        "python3",
+        &["/usr/bin/python3", "/home/alice/other.py"],
+    );
+    let said = jack_stopped(&setup);
+    assert!(
+        alive(bridge),
+        "a program that is not the bridge was signalled"
+    );
+    assert!(
+        said.contains("is no longer running: nothing was signalled"),
+        "{said}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_two_launchers_keep_their_own_records_and_stops() {
+    let setup = setup();
+    setup.launch().expect("libreoffice launch");
+    let (soffice, libreoffice_bridge) = setup.mirror_the_started_processes();
+    assert!(setup.record_file().exists() && !setup.jack_record_file().exists());
+    let said = jack_stopped(&setup);
+    assert!(said.contains("nothing to stop"), "{said}");
+    assert!(alive(libreoffice_bridge) && alive(soffice), "{said}");
+    assert!(setup.record_file().exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn from_the_command_line_jack_starts_stops_and_refuses_with_the_documented_codes() {
+    let setup = setup();
+    let bridge_file = setup.bridge_file.to_str().expect("utf-8").to_owned();
+    let start = ["libremodular-launch", "jack", "--bridge-file", &bridge_file];
+    let missing = run_args(&setup, &start);
+    assert_eq!(missing.code, 2, "no configuration file: nothing is enabled");
+    assert!(missing.err.contains("[apps.jack]"), "{}", missing.err);
+    write_configuration(&setup, "[apps.libreoffice-calc]\nenabled = true\n");
+    let not_enabled = run_args(&setup, &start);
+    assert_eq!(not_enabled.code, 2, "{}", not_enabled.err);
+    assert!(
+        not_enabled.err.contains("[apps.jack]"),
+        "{}",
+        not_enabled.err
+    );
+    write_configuration(&setup, "[apps.jack]\nenabled = true\n");
+    let started = run_args(&setup, &start);
+    assert_eq!(started.code, 0, "{}", started.err);
+    assert!(started.err.is_empty() && started.out.contains("127.0.0.1:9305"));
+    assert!(!setup.soffice_report.exists());
+    setup.mirror_the_jack_bridge();
+    let joined = format!("--bridge-file={bridge_file}");
+    let again = run_args(&setup, &["libremodular-launch", "jack", &joined]);
+    assert_eq!(again.code, 2, "{}", again.err);
+    let bridge = pid_of(&report_of(&setup.bridge_report));
+    let stopped = run_args(&setup, &["libremodular-launch", "jack", "--stop"]);
+    assert_eq!(stopped.code, 0, "{}", stopped.err);
+    assert!(wait_until_gone(bridge));
+    assert!(stopped.out.contains("the sound server was not touched"));
+    let nothing = run_args(&setup, &["libremodular-launch", "jack", "--stop"]);
+    assert_eq!(nothing.code, 0);
+    assert!(nothing.out.contains("nothing to stop"));
+}
+
+#[cfg(unix)]
+#[test]
+fn the_usage_of_jack_is_the_two_commands_and_a_wrong_one_is_refused() {
+    let setup = setup();
+    for args in [
+        vec!["libremodular-launch", "jack"],
+        vec!["libremodular-launch", "jack", "--bridge-file"],
+        vec!["libremodular-launch", "jack", "--start"],
+        vec![
+            "libremodular-launch",
+            "jack",
+            "--stop",
+            "--bridge-file",
+            "/x.py",
+        ],
+        vec!["libremodular-launch", "Jack", "--stop"],
+    ] {
+        let result = run_args(&setup, &args);
+        assert_eq!(result.code, 2, "{args:?}");
+        assert!(result.out.is_empty(), "{args:?}");
+        assert!(
+            result
+                .err
+                .contains("libremodular-launch jack --bridge-file")
+                && result.err.contains("libremodular-launch jack --stop"),
+            "{args:?}: {}",
+            result.err
+        );
+    }
+    assert!(!setup.bridge_report.exists());
+    let help = run_args(&setup, &["libremodular-launch", "jack", "--help"]);
+    assert_eq!(help.code, 0);
+    assert!(help.out.starts_with("usage:") && help.err.is_empty());
 }

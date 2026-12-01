@@ -1,4 +1,5 @@
-//! Le lanceur de LibreOffice et de son pont : `libremodular-launch libreoffice`.
+//! Le lanceur de LibreOffice et de son pont, `libremodular-launch libreoffice`, et celui du pont de
+//! JACK servi par PipeWire, `libremodular-launch jack`.
 //!
 //! Pourquoi ce module existe
 //! LibreOffice n'écoute UNO que s'il a été démarré avec une option `--accept`, et son pont est un
@@ -6,7 +7,8 @@
 //! jeton sur une ligne de commande et à se rattacher à une instance qui contient du travail non
 //! enregistré. Ici les listes d'arguments sont fixées par le code, le jeton voyage comme le chemin
 //! de son fichier et jamais comme son contenu, et rien n'est démarré à côté d'un LibreOffice que
-//! l'opérateur fait déjà tourner.
+//! l'opérateur fait déjà tourner. Le pont de JACK est le seul processus que démarre le second : le
+//! serveur de son est celui de l'opérateur, que le lanceur ne lance, n'arrête ni ne touche.
 
 use std::ffi::{OsStr, OsString};
 use std::fmt;
@@ -58,6 +60,12 @@ pub const SOFFICE_PROCESS: &str = "soffice.bin";
 pub const LAUNCH_DIR: &str = "launch";
 /// Le fichier qui enregistre les processus du dernier lancement.
 pub const RECORD_FILE: &str = "libreoffice.pids";
+/// Le fichier qui enregistre le pont du dernier lancement de JACK.
+pub const JACK_RECORD_FILE: &str = "jack.pids";
+/// Ce que le pont de JACK hérite de plus : où est le serveur de son, que `pw-link` et `pw-dump`
+/// cherchent par ces variables.
+pub const JACK_INHERITED: [&str; 3] =
+    ["XDG_RUNTIME_DIR", "PIPEWIRE_RUNTIME_DIR", "PIPEWIRE_REMOTE"];
 /// Les applications dont l'opérateur démarre le pont à la main.
 pub const START_BY_HAND: [&str; 4] = ["gimp", "krita", "blender", "inkscape"];
 /// Code de sortie d'un lancement qui a échoué en faisant son travail.
@@ -66,6 +74,7 @@ pub const EXIT_FAILED: u8 = 1;
 pub const EXIT_REFUSED: u8 = 2;
 
 const TARGET_PREFIX: &str = "libreoffice-";
+const JACK_TARGET: &str = "jack";
 #[cfg(unix)]
 const RECORD_LIMIT: u64 = 4096;
 #[cfg(unix)]
@@ -73,7 +82,9 @@ const PROC_FILE_LIMIT: u64 = 64 * 1024;
 
 const USAGE: &str = "usage:\n  \
     libremodular-launch libreoffice --bridge-file <absolute path of uno_bridge.py>\n  \
-    libremodular-launch libreoffice --stop\n\
+    libremodular-launch libreoffice --stop\n  \
+    libremodular-launch jack --bridge-file <absolute path of jack_bridge.py>\n  \
+    libremodular-launch jack --stop\n\
     The bridges of the other applications are started by hand: see docs/modules/<name>.md\n";
 
 /// Où sont les programmes, et où sont listés les processus du système. Fixé par l'appelant : rien
@@ -133,6 +144,10 @@ pub enum LaunchError {
     AlreadyRunning { pids: Vec<u32>, uno_port: u16 },
     /// Un pont démarré par un lancement antérieur tourne encore.
     BridgeStillRunning { pid: u32 },
+    /// La cible `jack` n'est pas activée dans le mode `tcp`.
+    NoJackTarget,
+    /// Le pont de JACK d'un lancement antérieur tourne encore.
+    JackBridgeStillRunning { pid: u32 },
     /// Le lanceur ne sait pas démarrer LibreOffice sur ce système.
     NotAvailable,
     /// La configuration ne peut pas être lue ou n'est pas utilisable.
@@ -167,6 +182,8 @@ impl LaunchError {
             | LaunchError::BridgeFile(_)
             | LaunchError::AlreadyRunning { .. }
             | LaunchError::BridgeStillRunning { .. }
+            | LaunchError::NoJackTarget
+            | LaunchError::JackBridgeStillRunning { .. }
             | LaunchError::NotAvailable => EXIT_REFUSED,
             _ => EXIT_FAILED,
         }
@@ -227,6 +244,15 @@ impl fmt::Display for LaunchError {
                 f,
                 "the bridge of an earlier launch is still running (process {pid}); \
                  run 'libremodular-launch libreoffice --stop' first"
+            ),
+            LaunchError::NoJackTarget => f.write_str(
+                "the jack target is not enabled: set enabled = true under [apps.jack] in the \
+                 configuration",
+            ),
+            LaunchError::JackBridgeStillRunning { pid } => write!(
+                f,
+                "the bridge of an earlier launch is still running (process {pid}); \
+                 run 'libremodular-launch jack --stop' first"
             ),
             LaunchError::NotAvailable => f.write_str(
                 "not available on Windows in this version: start soffice with --accept and the bridge \
@@ -347,6 +373,59 @@ pub fn bridge_spawn(
     }
 }
 
+/// Ce dont un lancement du pont de JACK a besoin : le port du pont, son fichier et le fichier du jeton.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JackPlan {
+    pub bridge_port: u16,
+    pub bridge_file: PathBuf,
+    /// Le fichier qui contient le jeton. Le jeton lui-même n'en sort jamais.
+    pub token_file: PathBuf,
+}
+
+/// L'environnement du pont de JACK : les quatre variables héritées, celles qui disent où est le serveur
+/// de son (quand le lanceur les a), le port du pont et le chemin du fichier du jeton. Aucune des variables
+/// qui laissent l'interpréteur trouver `uno`.
+#[must_use]
+pub fn jack_bridge_environment(
+    environment: &[(OsString, OsString)],
+    plan: &JackPlan,
+) -> Vec<(OsString, OsString)> {
+    let mut env: Vec<(OsString, OsString)> = environment
+        .iter()
+        .filter(|(name, _)| {
+            BRIDGE_INHERITED
+                .iter()
+                .chain(JACK_INHERITED.iter())
+                .any(|allowed| name == allowed)
+        })
+        .cloned()
+        .collect();
+    env.push((
+        "LIBREMODULAR_BRIDGE_PORT".into(),
+        plan.bridge_port.to_string().into(),
+    ));
+    env.push((
+        "LIBREMODULAR_TOKEN_PATH".into(),
+        plan.token_file.as_os_str().to_owned(),
+    ));
+    env
+}
+
+/// `python3 <fichier du pont de JACK>`.
+#[must_use]
+pub fn jack_bridge_spawn(
+    programs: &Programs,
+    plan: &JackPlan,
+    environment: &[(OsString, OsString)],
+) -> Spawn {
+    Spawn {
+        program: programs.python.clone(),
+        args: vec![plan.bridge_file.as_os_str().to_owned()],
+        current_dir: PathBuf::from("/"),
+        env: jack_bridge_environment(environment, plan),
+    }
+}
+
 // --------------------------------------------------------------------------
 // Le plan, depuis la configuration
 // --------------------------------------------------------------------------
@@ -396,6 +475,28 @@ pub fn plan_from_config(
     }
     Ok(Plan {
         uno_port,
+        bridge_port,
+        bridge_file,
+        token_file,
+    })
+}
+
+/// Le port du pont de JACK, quand la cible `jack` est activée dans le mode `tcp`.
+///
+/// # Erreurs
+/// [`LaunchError::NoJackTarget`] quand la cible n'est pas activée ou n'a pas de port.
+pub fn jack_plan_from_config(
+    config: &Config,
+    bridge_file: PathBuf,
+    token_file: PathBuf,
+) -> Result<JackPlan, LaunchError> {
+    let target = config
+        .apps()
+        .iter()
+        .find(|app| app.name == JACK_TARGET && app.enabled && app.mode == Mode::Tcp)
+        .ok_or(LaunchError::NoJackTarget)?;
+    let bridge_port = target.port.ok_or(LaunchError::NoJackTarget)?;
+    Ok(JackPlan {
         bridge_port,
         bridge_file,
         token_file,
@@ -509,6 +610,11 @@ fn record_path(runtime_dir: &Path) -> PathBuf {
     runtime_dir.join(LAUNCH_DIR).join(RECORD_FILE)
 }
 
+#[cfg(unix)]
+fn jack_record_path(runtime_dir: &Path) -> PathBuf {
+    runtime_dir.join(LAUNCH_DIR).join(JACK_RECORD_FILE)
+}
+
 /// L'enregistrement du dernier lancement, s'il y en a un.
 #[cfg(unix)]
 fn read_record(path: &Path) -> Result<Option<Record>, LaunchError> {
@@ -556,12 +662,21 @@ fn say(out: &mut dyn Write, line: &str) -> Result<(), LaunchError> {
 
 #[cfg(unix)]
 fn prepare_launch_dir(paths: &Paths) -> Result<PathBuf, LaunchError> {
+    prepare_launch_dir_for(paths, record_path)
+}
+
+/// Le répertoire des lancements, créé privé, et le fichier d'enregistrement que `record` en tire.
+#[cfg(unix)]
+fn prepare_launch_dir_for(
+    paths: &Paths,
+    record: fn(&Path) -> PathBuf,
+) -> Result<PathBuf, LaunchError> {
     let runtime = paths.require_runtime_dir().map_err(LaunchError::Config)?;
     let launch_dir = runtime.join(LAUNCH_DIR);
     ensure_private_dir(runtime)
         .and_then(|()| ensure_private_dir(&launch_dir))
         .map_err(LaunchError::Files)?;
-    Ok(record_path(runtime))
+    Ok(record(runtime))
 }
 
 /// Démarre LibreOffice et son pont, puis enregistre leurs processus.
@@ -637,27 +752,72 @@ pub fn launch(
     )
 }
 
-/// Arrête le pont du dernier lancement, et lui seul.
-///
-/// Le processus enregistré n'est signalé que s'il est toujours le pont : un numéro qu'un autre
-/// programme a pris depuis n'est jamais touché. LibreOffice n'est jamais fermé : il peut contenir
-/// du travail, et le fermer est le geste de l'opérateur.
+/// Démarre le pont de JACK, et lui seul : le serveur de son est celui de l'opérateur.
 ///
 /// # Erreurs
-/// Un enregistrement illisible ou mal formé, ou un signal qui ne peut pas être envoyé.
+/// Un refus avant que rien ne démarre (voir [`LaunchError::exit_code`]), ou un échec au démarrage.
 #[cfg(unix)]
-pub fn stop(programs: &Programs, paths: &Paths, out: &mut dyn Write) -> Result<(), LaunchError> {
-    let runtime = paths.require_runtime_dir().map_err(LaunchError::Config)?;
-    let record_file = record_path(runtime);
-    let Some(record) = read_record(&record_file)? else {
-        return say(out, "nothing to stop: no launch is recorded");
+pub fn launch_jack(
+    programs: &Programs,
+    paths: &Paths,
+    plan: &JackPlan,
+    environment: &[(OsString, OsString)],
+    out: &mut dyn Write,
+) -> Result<(), LaunchError> {
+    check_trusted_file(&plan.bridge_file).map_err(LaunchError::BridgeFile)?;
+    let record_file = prepare_launch_dir_for(paths, jack_record_path)?;
+    if let Some(Record {
+        bridge: Some((pid, file)),
+        ..
+    }) = read_record(&record_file)?
+        && is_the_bridge(&programs.proc_dir, pid, &file)
+    {
+        return Err(LaunchError::JackBridgeStillRunning { pid });
+    }
+    let bridge_pid = spawn_detached(&jack_bridge_spawn(programs, plan, environment))?;
+    let record = Record {
+        soffice_pid: None,
+        bridge: Some((bridge_pid, plan.bridge_file.clone())),
+    };
+    replace_private_file(&record_file, record.render().as_bytes()).map_err(LaunchError::Files)?;
+    say(
+        out,
+        &format!(
+            "bridge started (process {bridge_pid}), listening on {BRIDGE_ADDRESS}:{}",
+            plan.bridge_port
+        ),
+    )?;
+    say(
+        out,
+        "a script lists and links the ports of the sound server with ports(), links(), connect() and disconnect()",
+    )?;
+    say(
+        out,
+        "stop the bridge with 'libremodular-launch jack --stop'; the sound server is not started, stopped or changed",
+    )
+}
+
+/// Arrête le pont de l'enregistrement `record_file`, et lui seul, puis retire l'enregistrement ; rend ce
+/// que l'enregistrement disait, `None` quand il n'y en avait pas.
+///
+/// Le processus enregistré n'est signalé que s'il est toujours le pont : un numéro qu'un autre
+/// programme a pris depuis n'est jamais touché.
+#[cfg(unix)]
+fn stop_recorded(
+    programs: &Programs,
+    record_file: &Path,
+    out: &mut dyn Write,
+) -> Result<Option<Record>, LaunchError> {
+    let Some(record) = read_record(record_file)? else {
+        say(out, "nothing to stop: no launch is recorded")?;
+        return Ok(None);
     };
     match &record.bridge {
         Some((pid, file)) if is_the_bridge(&programs.proc_dir, *pid, file) => {
             let target = i32::try_from(*pid)
                 .ok()
                 .and_then(Pid::from_raw)
-                .ok_or_else(|| LaunchError::MalformedRecord(record_file.clone()))?;
+                .ok_or_else(|| LaunchError::MalformedRecord(record_file.to_path_buf()))?;
             kill_process(target, Signal::TERM).map_err(|errno| LaunchError::Signal {
                 pid: *pid,
                 source: io::Error::from(errno),
@@ -670,17 +830,33 @@ pub fn stop(programs: &Programs, paths: &Paths, out: &mut dyn Write) -> Result<(
         )?,
         None => say(out, "no bridge is recorded: nothing was signalled")?,
     }
-    match fs::remove_file(&record_file) {
+    match fs::remove_file(record_file) {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => {
             return Err(LaunchError::Files(SecurityError::Io {
                 action: "remove",
-                path: record_file,
+                path: record_file.to_path_buf(),
                 source: error,
             }));
         }
     }
+    Ok(Some(record))
+}
+
+/// Arrête le pont du dernier lancement, et lui seul.
+///
+/// LibreOffice n'est jamais fermé : il peut contenir du travail, et le fermer est le geste de
+/// l'opérateur.
+///
+/// # Erreurs
+/// Un enregistrement illisible ou mal formé, ou un signal qui ne peut pas être envoyé.
+#[cfg(unix)]
+pub fn stop(programs: &Programs, paths: &Paths, out: &mut dyn Write) -> Result<(), LaunchError> {
+    let runtime = paths.require_runtime_dir().map_err(LaunchError::Config)?;
+    let Some(record) = stop_recorded(programs, &record_path(runtime), out)? else {
+        return Ok(());
+    };
     let soffice = record.soffice_pid.map_or_else(
         || "LibreOffice".to_owned(),
         |pid| format!("LibreOffice (process {pid})"),
@@ -691,15 +867,42 @@ pub fn stop(programs: &Programs, paths: &Paths, out: &mut dyn Write) -> Result<(
     )
 }
 
+/// Arrête le pont de JACK du dernier lancement, et lui seul : le serveur de son n'est pas touché.
+///
+/// # Erreurs
+/// Un enregistrement illisible ou mal formé, ou un signal qui ne peut pas être envoyé.
+#[cfg(unix)]
+pub fn stop_jack(
+    programs: &Programs,
+    paths: &Paths,
+    out: &mut dyn Write,
+) -> Result<(), LaunchError> {
+    let runtime = paths.require_runtime_dir().map_err(LaunchError::Config)?;
+    if stop_recorded(programs, &jack_record_path(runtime), out)?.is_none() {
+        return Ok(());
+    }
+    say(out, "the sound server was not touched")
+}
+
 // --------------------------------------------------------------------------
 // La ligne de commande
 // --------------------------------------------------------------------------
 
+/// Ce que le lanceur sait démarrer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Launched {
+    LibreOffice,
+    Jack,
+}
+
 /// Ce que les arguments demandent.
 #[derive(Debug, PartialEq, Eq)]
 enum Request {
-    Start { bridge_file: PathBuf },
-    Stop,
+    Start {
+        target: Launched,
+        bridge_file: PathBuf,
+    },
+    Stop(Launched),
     Help,
     ByHand(&'static str),
     Usage,
@@ -736,18 +939,25 @@ fn parse_arguments(args: &[OsString]) -> Request {
     if let Some(known) = START_BY_HAND.iter().find(|known| **known == name) {
         return Request::ByHand(known);
     }
-    if name != "libreoffice" {
-        return Request::Usage;
-    }
+    let target = match name {
+        "libreoffice" => Launched::LibreOffice,
+        "jack" => Launched::Jack,
+        _ => return Request::Usage,
+    };
     let options: Vec<&OsString> = rest.collect();
     match options.as_slice() {
-        [flag] if *flag == OsStr::new("--stop") => Request::Stop,
+        [flag] if *flag == OsStr::new("--stop") => Request::Stop(target),
         [flag] if *flag == OsStr::new("--help") => Request::Help,
         [flag, file] if *flag == OsStr::new("--bridge-file") => Request::Start {
+            target,
             bridge_file: PathBuf::from(file),
         },
-        [joined] => bridge_file_option(joined)
-            .map_or(Request::Usage, |bridge_file| Request::Start { bridge_file }),
+        [joined] => {
+            bridge_file_option(joined).map_or(Request::Usage, |bridge_file| Request::Start {
+                target,
+                bridge_file,
+            })
+        }
         _ => Request::Usage,
     }
 }
@@ -756,13 +966,22 @@ fn parse_arguments(args: &[OsString]) -> Request {
 fn start(
     programs: &Programs,
     paths: &Paths,
+    target: Launched,
     bridge_file: PathBuf,
     environment: &[(OsString, OsString)],
     out: &mut dyn Write,
 ) -> Result<(), LaunchError> {
     let config = config::load(&paths.config_file()).map_err(LaunchError::Config)?;
-    let plan = plan_from_config(&config, bridge_file, paths.token_file())?;
-    launch(programs, paths, &plan, environment, out)
+    match target {
+        Launched::LibreOffice => {
+            let plan = plan_from_config(&config, bridge_file, paths.token_file())?;
+            launch(programs, paths, &plan, environment, out)
+        }
+        Launched::Jack => {
+            let plan = jack_plan_from_config(&config, bridge_file, paths.token_file())?;
+            launch_jack(programs, paths, &plan, environment, out)
+        }
+    }
 }
 
 /// Sous Windows le lanceur ne démarre rien : l'opérateur lance LibreOffice et le pont à la main.
@@ -770,6 +989,7 @@ fn start(
 fn start(
     _programs: &Programs,
     _paths: &Paths,
+    _target: Launched,
     _bridge_file: PathBuf,
     _environment: &[(OsString, OsString)],
     _out: &mut dyn Write,
@@ -783,6 +1003,19 @@ fn start(
 /// Toujours [`LaunchError::NotAvailable`].
 #[cfg(windows)]
 pub fn stop(_programs: &Programs, _paths: &Paths, _out: &mut dyn Write) -> Result<(), LaunchError> {
+    Err(LaunchError::NotAvailable)
+}
+
+/// Sous Windows il n'y a rien à arrêter : le lanceur n'a rien démarré.
+///
+/// # Erreurs
+/// Toujours [`LaunchError::NotAvailable`].
+#[cfg(windows)]
+pub fn stop_jack(
+    _programs: &Programs,
+    _paths: &Paths,
+    _out: &mut dyn Write,
+) -> Result<(), LaunchError> {
     Err(LaunchError::NotAvailable)
 }
 
@@ -822,12 +1055,19 @@ pub fn run(
             );
             return EXIT_REFUSED;
         }
-        Request::Start { bridge_file } => match located() {
-            Ok(paths) => start(programs, &paths, bridge_file, environment, out),
+        Request::Start {
+            target,
+            bridge_file,
+        } => match located() {
+            Ok(paths) => start(programs, &paths, target, bridge_file, environment, out),
             Err(code) => return code,
         },
-        Request::Stop => match located() {
+        Request::Stop(Launched::LibreOffice) => match located() {
             Ok(paths) => stop(programs, &paths, out),
+            Err(code) => return code,
+        },
+        Request::Stop(Launched::Jack) => match located() {
+            Ok(paths) => stop_jack(programs, &paths, out),
             Err(code) => return code,
         },
     };

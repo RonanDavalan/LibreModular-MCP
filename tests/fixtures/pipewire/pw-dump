@@ -1,0 +1,30 @@
+#!/usr/bin/python3
+"""Faux `pw-dump` : écrit le graphe du fichier `graph.json` posé à côté de ce programme.
+
+Le test copie ce fichier dans un répertoire à lui, y écrit le graphe et lit `calls.jsonl`, où chaque
+appel laisse ses arguments et son environnement.
+"""
+import json
+import os
+import sys
+import time
+
+here = os.path.dirname(os.path.realpath(__file__))
+with open(os.path.join(here, "calls.jsonl"), "a", encoding="utf-8") as calls:
+    calls.write(json.dumps({"program": "pw-dump", "argv": sys.argv[1:], "env": dict(os.environ)}) + "\n")
+
+mode_path = os.path.join(here, "dump-mode")
+mode = open(mode_path, encoding="utf-8").read().strip() if os.path.exists(mode_path) else "graph"
+if mode == "down":
+    sys.stderr.write("can't connect: Host is down\n")
+    sys.exit(255)
+if mode == "slow":
+    time.sleep(5)
+if mode == "garbage":
+    sys.stdout.write("this is not JSON")
+    sys.exit(0)
+if mode == "huge":
+    sys.stdout.write(" " * 4096)
+    sys.exit(0)
+with open(os.path.join(here, "graph.json"), encoding="utf-8") as graph:
+    sys.stdout.write(graph.read())

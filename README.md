@@ -179,15 +179,16 @@ part of the run.
 | `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](docs/modules/gnuplot.md) |
 | `pdf` | pypdf | `cli` | 5.4.0 | [docs/modules/pdf.md](docs/modules/pdf.md) |
 | `hydrogen` | Hydrogen | `cli` | 1.2.2 | [docs/modules/hydrogen.md](docs/modules/hydrogen.md) |
+| `jack` | JACK served by PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](docs/modules/jack.md) |
 
-The modes: `tcp`, a bridge loaded in the application listens on a local port; `uno`, a stand-alone
+The modes: `tcp`, a bridge listens on a local port (loaded in the application, or, for `jack`, a stand-alone process beside the sound server); `uno`, a stand-alone
 bridge connects to the UNO port LibreOffice listens on; `cli`, one process runs each script, inside a sandbox.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` and `hydrogen` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
 
 In the `tcp` and `uno` modes the Hub never starts, closes or stops an application on the model's
 request: bridges and applications start on an explicit gesture of the operator, described in each
-guide, and `libremodular-launch libreoffice` starts LibreOffice and its bridge (the other
+guide, and `libremodular-launch libreoffice` starts LibreOffice and its bridge, and `libremodular-launch jack` starts the bridge of the sound server (the other
 applications are started by hand). In the `cli` mode the Hub starts one process of the engine per script,
 and for Inkscape runs `inkscape` once to export a capture; it never touches an Inkscape window the operator
 opened.
@@ -278,6 +279,7 @@ Everything the Hub returns goes to the language model, and so to whoever runs it
 | The error trace | Yes: it holds paths of the machine |
 | `state` | Yes: it holds content taken from the open documents |
 | The path of a capture | Yes: it is part of the answer |
+| The ports and links of the sound server (`state` of `jack`) | Yes: they name the sound cards and the applications that have a port open |
 | The image of a capture | Only if the model reads the file |
 | The audit journal, the token and the configuration | Never |
 

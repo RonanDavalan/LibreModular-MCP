@@ -177,15 +177,16 @@ conditions, et ce qui n'a pas fait partie de l'essai.
 | `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](../modules/gnuplot.md) |
 | `pdf` | pypdf | `cli` | 5.4.0 | [docs/modules/pdf.md](../modules/pdf.md) |
 | `hydrogen` | Hydrogen | `cli` | 1.2.2 | [docs/modules/hydrogen.md](../modules/hydrogen.md) |
+| `jack` | JACK servi par PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
-Les modes : `tcp`, un pont chargé dans l'application écoute sur un port local ; `uno`, un pont autonome se
+Les modes : `tcp`, un pont écoute sur un port local (chargé dans l'application, ou, pour `jack`, un processus autonome à côté du serveur de son) ; `uno`, un pont autonome se
 connecte au port UNO sur lequel écoute LibreOffice ; `cli`, un processus exécute chaque script, dans un bac à sable.
 
 La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf` et `hydrogen`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien. La liste des moteurs, avec les versions essayées et, pour chaque moteur du mode `cli`, la note que le modèle lit, est dans [docs/ENGINES.md](../ENGINES.md), produit à partir de leurs descriptions.
 
 Dans les modes `tcp` et `uno`, le Hub ne démarre, ne ferme ni n'arrête jamais une application à la demande du
 modèle : les ponts et les applications démarrent sur un geste explicite de l'opérateur, décrit dans chaque
-guide, et `libremodular-launch libreoffice` démarre LibreOffice et son pont (les autres applications se
+guide, `libremodular-launch libreoffice` démarre LibreOffice et son pont, et `libremodular-launch jack` démarre le pont du serveur de son (les autres applications se
 démarrent à la main). Dans le mode `cli`, le Hub démarre un processus du moteur par script et, pour Inkscape, lance `inkscape`
 une fois pour exporter une capture ; il ne touche jamais une fenêtre Inkscape que l'opérateur a ouverte.
 
@@ -273,6 +274,7 @@ Tout ce que le Hub rend va au modèle de langage, donc à celui qui l'exécute.
 | La trace d'erreur | Oui : elle contient des chemins de la machine |
 | `state` | Oui : il contient du contenu pris dans les documents ouverts |
 | Le chemin d'une capture | Oui : il fait partie de la réponse |
+| Les ports et les liaisons du serveur de son (`state` de `jack`) | Oui : ils nomment les cartes son et les applications qui ont un port ouvert |
 | L'image d'une capture | Seulement si le modèle lit le fichier |
 | Le journal d'audit, le jeton et la configuration | Jamais |
 

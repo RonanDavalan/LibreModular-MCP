@@ -18,6 +18,8 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Les cibles qui partagent le guide d'une application.
 SHARED_GUIDES = {name: "libreoffice" for name in ("libreoffice-writer", "libreoffice-calc", "libreoffice-impress")}
+# Les cibles `tcp` dont le pont est un processus à part, au lieu d'être chargé dans l'application.
+STAND_ALONE_BRIDGES = ("jack",)
 
 WORD = re.compile(r"\S+")
 IDENTIFIER = re.compile(r"[A-Za-z]_[A-Za-z]")
@@ -87,6 +89,8 @@ def as_code(word):
 def connection(engine):
     """Comment le Hub joint la cible, d'après la table de son mode."""
     mode = engine["mode"]
+    if mode == "tcp" and engine["name"] in STAND_ALONE_BRIDGES:
+        return [f"Joined through a stand-alone bridge on port {engine['tcp']['port']} of 127.0.0.1 by default."]
     if mode == "tcp":
         return [f"Joined through a bridge loaded in the application, on port {engine['tcp']['port']} of 127.0.0.1 by default."]
     if mode == "uno":

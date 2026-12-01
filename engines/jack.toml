@@ -1,0 +1,15 @@
+schema = 1
+name = "jack"
+order = 220
+family = "application"
+domain = "sound"
+language = "python"
+description = "The audio and MIDI ports and links of the sound server (JACK served by PipeWire), joined through a stand-alone bridge that runs beside it."
+package = "pipewire-bin"
+tried = ["1.4.2"]
+# Le programme que `libremodular-mcp engines` cherche pour dire l'application installée.
+program = "/usr/bin/pw-link"
+mode = "tcp"
+
+[tcp]
+port = 9305
