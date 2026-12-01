@@ -156,7 +156,7 @@ Node.js scripts (CommonJS), one isolated process per script.
 One process per script, inside the sandbox.
 
 - Script file: `script.cjs`.
-- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/ssl/openssl.cnf`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/ssl/openssl.cnf`, `/etc/pki/tls/openssl.cnf`, `/etc/pki/tls/openssl.d`, `/etc/crypto-policies`.
 - Processes and threads at most: 256.
 - Windows: unavailable, since the sandbox does not exist there.
 

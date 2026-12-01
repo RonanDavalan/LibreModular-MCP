@@ -43,5 +43,7 @@ read = [
     "/usr", "/bin", "/sbin", "/lib", "/lib64",
     "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
     "/etc/ssl/openssl.cnf",
+    # Fedora y renvoie par un lien, et ce fichier en inclut d'autres, sans lesquels Node.js ne démarre pas.
+    "/etc/pki/tls/openssl.cnf", "/etc/pki/tls/openssl.d", "/etc/crypto-policies",
 ]
 processes = 256
