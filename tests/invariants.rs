@@ -1623,13 +1623,13 @@ fn the_repository_holds_no_real_path_and_no_operator_file() {
 #[test]
 fn counter_proof_a_real_path_or_an_operator_file_is_detected() {
     let home = home_prefix();
-    let build = |files: &[(&str, String)], directories: &[&str]| -> PathBuf {
-        let base = common::private_tempdir().keep();
+    let build = |files: &[(&str, String)], directories: &[&str]| -> tempfile::TempDir {
+        let base = common::private_tempdir();
         for directory in directories {
-            fs::create_dir_all(base.join(directory)).expect("directory");
+            fs::create_dir_all(base.path().join(directory)).expect("directory");
         }
         for (name, text) in files {
-            let path = base.join(name);
+            let path = base.path().join(name);
             fs::create_dir_all(path.parent().expect("parent")).expect("parent directory");
             fs::write(&path, text).expect("file");
         }
@@ -1652,7 +1652,7 @@ fn counter_proof_a_real_path_or_an_operator_file_is_detected() {
         ],
         &[],
     );
-    must_pass(check(&clean));
+    must_pass(check(clean.path()));
     let ignored = build(
         &[
             ("target/debug/leak.txt", format!("{home}bob/secret\n")),
@@ -1661,7 +1661,7 @@ fn counter_proof_a_real_path_or_an_operator_file_is_detected() {
         ],
         &[],
     );
-    must_pass(check(&ignored));
+    must_pass(check(ignored.path()));
     for (label, files, directories) in [
         (
             "another user",
@@ -1721,7 +1721,7 @@ fn counter_proof_a_real_path_or_an_operator_file_is_detected() {
         ),
     ] {
         let base = build(&files, &directories);
-        assert!(check(&base).is_err(), "{label} was not detected");
+        assert!(check(base.path()).is_err(), "{label} was not detected");
     }
 }
 
