@@ -8,28 +8,28 @@ several languages takes resources better spent on the engines.
 
 A target is the name passed as `target_app` to `execute_script` and `get_state`. Nothing is enabled
 by default: `libremodular-mcp engines` says which programs are on the machine and gives the
-configuration lines. *Tried* lists the versions an engine was run with; the guide of each target
+configuration lines. Each target links to its guide. *Tried* lists the versions an engine was run with; the guide of each target
 says under which conditions. *Package* is the name of the Debian package.
 
-| Target | Family | Domain | Language | Mode | Package | Tried | Guide |
-|---|---|---|---|---|---|---|---|
-| `gimp` | application | image | python | `tcp` | `gimp` | 3.0.4 | [gimp.md](modules/gimp.md) |
-| `krita` | application | 2d | python | `tcp` | `krita` | 5.2.9 | [krita.md](modules/krita.md) |
-| `blender` | application | 3d | python | `tcp` | `blender` | 4.3.2 | [blender.md](modules/blender.md) |
-| `inkscape` | interpreter | 2d | python | `cli` | `inkscape` | 1.4 | [inkscape.md](modules/inkscape.md) |
-| `libreoffice-writer` | application | document | python | `uno` | `libreoffice-writer` | 24.2.7.2, 25.2.3.2 | [libreoffice.md](modules/libreoffice.md) |
-| `libreoffice-calc` | application | data | python | `uno` | `libreoffice-calc` | 24.2.7.2, 25.2.3.2 | [libreoffice.md](modules/libreoffice.md) |
-| `libreoffice-impress` | application | document | python | `uno` | `libreoffice-impress` | 24.2.7.2, 25.2.3.2 | [libreoffice.md](modules/libreoffice.md) |
-| `python` | interpreter | script | python | `cli` | `python3` | 3.13.5 | [python.md](modules/python.md) |
-| `bash` | interpreter | script | bash | `cli` | `bash` | 5.2.37 | [bash.md](modules/bash.md) |
-| `lua` | interpreter | script | lua | `cli` | `lua5.4` | 5.4.7 | [lua.md](modules/lua.md) |
-| `nodejs` | interpreter | script | javascript | `cli` | `nodejs` | 20.19.2 | [nodejs.md](modules/nodejs.md) |
-| `ruby` | interpreter | script | ruby | `cli` | `ruby` | 3.3.14 | [ruby.md](modules/ruby.md) |
-| `povray` | renderer | 3d | povray | `cli` | `povray` | 3.7.0.10 | [povray.md](modules/povray.md) |
-| `openscad` | renderer | 3d | openscad | `cli` | `openscad` | 2021.01 | [openscad.md](modules/openscad.md) |
-| `graphviz` | renderer | 2d | dot | `cli` | `graphviz` | 2.42.4 | [graphviz.md](modules/graphviz.md) |
-| `lilypond` | renderer | sound | lilypond | `cli` | `lilypond` | 2.24.4 | [lilypond.md](modules/lilypond.md) |
-| `gnuplot` | renderer | data | gnuplot | `cli` | `gnuplot-nox` | 6.0 | [gnuplot.md](modules/gnuplot.md) |
+| Target | Family | Domain | Language | Mode | Package | Tried |
+|--------------------|------------|----------|------------|------|--------------------|--------------|
+| [`gimp`](modules/gimp.md) | application | image | python | `tcp` | `gimp` | 3.0.4 |
+| [`krita`](modules/krita.md) | application | 2d | python | `tcp` | `krita` | 5.2.9 |
+| [`blender`](modules/blender.md) | application | 3d | python | `tcp` | `blender` | 4.3.2 |
+| [`inkscape`](modules/inkscape.md) | interpreter | 2d | python | `cli` | `inkscape` | 1.4 |
+| [`libreoffice-writer`](modules/libreoffice.md) | application | document | python | `uno` | `libreoffice-writer` | 24.2.7.2, 25.2.3.2 |
+| [`libreoffice-calc`](modules/libreoffice.md) | application | data | python | `uno` | `libreoffice-calc` | 24.2.7.2, 25.2.3.2 |
+| [`libreoffice-impress`](modules/libreoffice.md) | application | document | python | `uno` | `libreoffice-impress` | 24.2.7.2, 25.2.3.2 |
+| [`python`](modules/python.md) | interpreter | script | python | `cli` | `python3` | 3.13.5 |
+| [`bash`](modules/bash.md) | interpreter | script | bash | `cli` | `bash` | 5.2.37 |
+| [`lua`](modules/lua.md) | interpreter | script | lua | `cli` | `lua5.4` | 5.4.7 |
+| [`nodejs`](modules/nodejs.md) | interpreter | script | javascript | `cli` | `nodejs` | 20.19.2 |
+| [`ruby`](modules/ruby.md) | interpreter | script | ruby | `cli` | `ruby` | 3.3.14 |
+| [`povray`](modules/povray.md) | renderer | 3d | povray | `cli` | `povray` | 3.7.0.10 |
+| [`openscad`](modules/openscad.md) | renderer | 3d | openscad | `cli` | `openscad` | 2021.01 |
+| [`graphviz`](modules/graphviz.md) | renderer | 2d | dot | `cli` | `graphviz` | 2.42.4 |
+| [`lilypond`](modules/lilypond.md) | renderer | sound | lilypond | `cli` | `lilypond` | 2.24.4 |
+| [`gnuplot`](modules/gnuplot.md) | renderer | data | gnuplot | `cli` | `gnuplot-nox` | 6.0 |
 
 ## `gimp`
 
@@ -68,7 +68,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Python script with inkex that edits the SVG file named by LMM_DOCUMENT; the document stays between two calls and get_state renders it. The script runs in a sandbox (on Windows, under the script guard instead): write only in LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. To return a value, print `LMM_RESULT: ` followed by JSON as the last line of standard output. Files written are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to another engine.
+> Write a Python script with inkex that edits the SVG file named by `LMM_DOCUMENT`; the document stays between two calls and `get_state` renders it. The script runs in a sandbox (on Windows, under the script guard instead): write only in `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` followed by JSON as the last line of standard output. Files written are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/inkscape.md](modules/inkscape.md).
 
@@ -109,7 +109,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Python 3 script; it runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared (read them from os.environ). To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output. Files written in the two directories are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to another engine.
+> Write a Python 3 script; it runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared (read them from os.environ). To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output. Files written in the two directories are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/python.md](modules/python.md).
 
@@ -126,7 +126,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Bash script; it runs as `bash --noprofile --norc <script>` in a sandbox: no network, an empty home, write access only to $LMM_WORK_DIR, $LMM_SHARED_DIR and the directories the operator declared. Start with `set -euo pipefail`, otherwise the status is the status of the last command only. To return a value, print `LMM_RESULT: <JSON>` as the last line of standard output. Files written in $LMM_WORK_DIR or $LMM_SHARED_DIR are listed in `artifacts`; use $LMM_SHARED_DIR to pass a file to another engine.
+> Write a Bash script; it runs as `bash --noprofile --norc <script>` in a sandbox: no network, an empty home, write access only to `$LMM_WORK_DIR`, `$LMM_SHARED_DIR` and the directories the operator declared. Start with `set -euo pipefail`, otherwise the status is the status of the last command only. To return a value, print `LMM_RESULT: <JSON>` as the last line of standard output. Files written in `$LMM_WORK_DIR` or `$LMM_SHARED_DIR` are listed in `artifacts`; use `$LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/bash.md](modules/bash.md).
 
@@ -143,7 +143,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Lua 5.4 script; it runs as `lua5.4 <script>` in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. Read these two directories with os.getenv("LMM_WORK_DIR"). Only the standard library is certain to exist. To return a value, print `LMM_RESULT: <JSON>` as the last line of standard output; the standard library has no JSON encoder, build the line yourself. Files written in the two directories are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to another engine.
+> Write a Lua 5.4 script; it runs as `lua5.4 <script>` in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Read these two directories with `os.getenv("LMM_WORK_DIR")`. Only the standard library is certain to exist. To return a value, print `LMM_RESULT: <JSON>` as the last line of standard output; the standard library has no JSON encoder, build the line yourself. Files written in the two directories are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/lua.md](modules/lua.md).
 
@@ -160,7 +160,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Node.js script in CommonJS (`require`, not `import`; `await import()` works); it runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. Read these two directories from process.env. Only the modules of Node.js and of the system are certain to exist. To return a value, print `LMM_RESULT: ` + JSON.stringify(value) as the last line of standard output. Files written in the two directories are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to another engine.
+> Write a Node.js script in CommonJS (`require`, not `import`; `await import()` works); it runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Read these two directories from process.env. Only the modules of Node.js and of the system are certain to exist. To return a value, print `LMM_RESULT: ` + JSON.stringify(value) as the last line of standard output. Files written in the two directories are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/nodejs.md](modules/nodejs.md).
 
@@ -177,7 +177,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Ruby script; it runs as `ruby <script>` in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. Read these two directories from ENV. Only the standard library and the gems of the system are certain to exist. To return a value, `require "json"` and print `LMM_RESULT: ` followed by value.to_json as the last line of standard output. Files written in the two directories are listed in `artifacts`; use LMM_SHARED_DIR to pass a file to another engine.
+> Write a Ruby script; it runs as `ruby <script>` in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Read these two directories from ENV. Only the standard library and the gems of the system are certain to exist. To return a value, `require "json"` and print `LMM_RESULT: ` followed by `value.to_json` as the last line of standard output. Files written in the two directories are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/ruby.md](modules/ruby.md).
 
@@ -195,7 +195,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a complete POV-Ray 3.7 scene; the standard include files (colors.inc, textures.inc...) are available. It is rendered at 800x600 with antialiasing to LMM_SHARED_DIR/povray.png, replaced at each call; set `right x*4/3` in the camera. #include and image_map find a file of LMM_SHARED_DIR by its name alone. A scene cannot return a value: there is no LMM_RESULT line. It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+> Write a complete POV-Ray 3.7 scene; the standard include files (colors.inc, textures.inc...) are available. It is rendered at 800x600 with antialiasing to `LMM_SHARED_DIR/povray.png`, replaced at each call; set `right x*4/3` in the camera. #include and `image_map` find a file of `LMM_SHARED_DIR` by its name alone. A scene cannot return a value: there is no `LMM_RESULT` line. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/povray.md](modules/povray.md).
 
@@ -212,7 +212,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a complete OpenSCAD program. A 3D model is exported to LMM_SHARED_DIR/openscad.stl, a 2D model to LMM_SHARED_DIR/openscad.svg, and either is drawn in LMM_SHARED_DIR/openscad.png (three-quarter view for 3D, no colour() of the model); each call replaces them. The variables LMM_SHARED_DIR and LMM_WORK_DIR are defined: `import(str(LMM_SHARED_DIR, "/part.stl"));`. `use <file.scad>` also searches LMM_SHARED_DIR. Do not print an LMM_RESULT line: on success `result` already holds the size of the bounding box and the number of triangles or paths. It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+> Write a complete OpenSCAD program. A 3D model is exported to `LMM_SHARED_DIR/openscad.stl`, a 2D model to `LMM_SHARED_DIR/openscad.svg`, and either is drawn in `LMM_SHARED_DIR/openscad.png` (three-quarter view for 3D, no colour() of the model); each call replaces them. The variables `LMM_SHARED_DIR` and `LMM_WORK_DIR` are defined: `import(str(LMM_SHARED_DIR, "/part.stl"));`. `use <file.scad>` also searches `LMM_SHARED_DIR`. Do not print an `LMM_RESULT` line: on success `result` already holds the size of the bounding box and the number of triangles or paths. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/openscad.md](modules/openscad.md).
 
@@ -229,7 +229,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write one graph in the DOT language. It is laid out by `dot` (set the graph attribute `layout=neato`, `circo`, `fdp`, `twopi`... for another layout) and drawn to LMM_SHARED_DIR/graphviz.png, replaced at each call. An `image="name.png"` attribute finds a file of LMM_SHARED_DIR by its name. A graph cannot return a value: there is no LMM_RESULT line. It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+> Write one graph in the DOT language. It is laid out by `dot` (set the graph attribute `layout=neato`, `circo`, `fdp`, `twopi`... for another layout) and drawn to `LMM_SHARED_DIR/graphviz.png`, replaced at each call. An `image="name.png"` attribute finds a file of `LMM_SHARED_DIR` by its name. A graph cannot return a value: there is no `LMM_RESULT` line. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/graphviz.md](modules/graphviz.md).
 
@@ -246,7 +246,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a complete LilyPond 2.24 file starting with \version. Pages are engraved to LMM_SHARED_DIR/lilypond.png (lilypond-page1.png... for several pages); a `\score` with both `\layout {}` and `\midi {}` also writes LMM_SHARED_DIR/lilypond.midi. Each call replaces the files of the same names. \include finds a file of LMM_SHARED_DIR by its name. To return a value, `#(display "LMM_RESULT: 1\n")` must be the last thing the file prints. It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR (the current directory) and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+> Write a complete LilyPond 2.24 file starting with \version. Pages are engraved to `LMM_SHARED_DIR/lilypond.png` (lilypond-page1.png... for several pages); a `\score` with both `\layout {}` and `\midi {}` also writes `LMM_SHARED_DIR/lilypond.midi`. Each call replaces the files of the same names. \include finds a file of `LMM_SHARED_DIR` by its name. To return a value, `#(display "LMM_RESULT: 1\n")` must be the last thing the file prints. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` (the current directory) and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/lilypond.md](modules/lilypond.md).
 
@@ -263,6 +263,6 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Gnuplot 6 script. The terminal is already `pngcairo size 960,600` and the output is LMM_SHARED_DIR/gnuplot.png, replaced by each call that plots into it; a script may choose another terminal and `set output`. The variables LMM_SHARED_DIR and LMM_WORK_DIR are defined: `plot LMM_SHARED_DIR."/data.csv" using 1:2`. To return a value: `set print "-"` then `print "LMM_RESULT: 1"` as the last output. It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+> Write a Gnuplot 6 script. The terminal is already `pngcairo size 960,600` and the output is `LMM_SHARED_DIR/gnuplot.png`, replaced by each call that plots into it; a script may choose another terminal and `set output`. The variables `LMM_SHARED_DIR` and `LMM_WORK_DIR` are defined: `plot LMM_SHARED_DIR."/data.csv" using 1:2`. To return a value: `set print "-"` then `print "LMM_RESULT: 1"` as the last output. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/gnuplot.md](modules/gnuplot.md).

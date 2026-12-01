@@ -11,12 +11,16 @@ Codes : 0 ; 1 quand --check trouve un fichier qui n'est pas à jour ; 2 pour une
 
 import argparse
 import pathlib
+import re
 import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Les cibles qui partagent le guide d'une application.
 SHARED_GUIDES = {name: "libreoffice" for name in ("libreoffice-writer", "libreoffice-calc", "libreoffice-impress")}
+
+WORD = re.compile(r"\S+")
+IDENTIFIER = re.compile(r"[A-Za-z]_[A-Za-z]")
 
 HEADER = """# Engines
 
@@ -28,7 +32,7 @@ several languages takes resources better spent on the engines.
 
 A target is the name passed as `target_app` to `execute_script` and `get_state`. Nothing is enabled
 by default: `libremodular-mcp engines` says which programs are on the machine and gives the
-configuration lines. *Tried* lists the versions an engine was run with; the guide of each target
+configuration lines. Each target links to its guide. *Tried* lists the versions an engine was run with; the guide of each target
 says under which conditions. *Package* is the name of the Debian package.
 """
 
@@ -43,18 +47,39 @@ def guide_of(name):
 
 
 def table(engines):
+    # La longueur des tirets fixe la largeur relative des colonnes dans le manuel.
     lines = [
-        "| Target | Family | Domain | Language | Mode | Package | Tried | Guide |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Target | Family | Domain | Language | Mode | Package | Tried |",
+        "|--------------------|------------|----------|------------|------|--------------------|--------------|",
     ]
     for engine in engines:
         name = engine["name"]
         tried = ", ".join(engine["tried"]) or "not tried"
         lines.append(
-            f"| `{name}` | {engine['family']} | {engine['domain']} | {engine['language']} | `{engine['mode']}` "
-            f"| `{engine['package']}` | {tried} | [{guide_of(name).removeprefix('modules/')}]({guide_of(name)}) |"
+            f"| [`{name}`]({guide_of(name)}) | {engine['family']} | {engine['domain']} | {engine['language']} "
+            f"| `{engine['mode']}` | `{engine['package']}` | {tried} |"
         )
     return "\n".join(lines) + "\n"
+
+
+def marked(line):
+    """Met en code les variables et les chemins d'une note : un lecteur les copie, une mise en page les coupe."""
+    parts = line.split("`")
+    parts[::2] = [WORD.sub(as_code, part) for part in parts[::2]]
+    return "`".join(parts)
+
+
+def as_code(word):
+    """Le mot entre accents graves, sa ponctuation laissée dehors, quand il porte un identifiant à soulignés."""
+    text = word.group()
+    core = text.lstrip("(")
+    head = text[: len(text) - len(core)]
+    core = core.rstrip(".,;:")
+    while core.endswith(")") and core.count(")") > core.count("("):
+        core = core[:-1].rstrip(".,;:")
+    if not IDENTIFIER.search(core):
+        return text
+    return f"{head}`{core}`{text[len(head) + len(core):]}"
 
 
 def connection(engine):
@@ -96,7 +121,7 @@ def section(engine):
     usage = engine.get("cli", {}).get("usage")
     if usage:
         lines += ["", "What `get_state` tells the model about writing its scripts:", ""]
-        lines += [f"> {line}" for line in usage.strip().splitlines()]
+        lines += [f"> {marked(line)}" for line in usage.strip().splitlines()]
     lines += ["", f"Guide: [{guide_of(name)}]({guide_of(name)})."]
     return "\n".join(lines) + "\n"
 
