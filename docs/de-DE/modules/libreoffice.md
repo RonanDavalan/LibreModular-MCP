@@ -316,8 +316,8 @@ der Brückendatei, nicht Zeilen des Skripts. Zu lesen ist die Meldung.
 ## Beispiel
 
 Ein Calc-Skript, das das Dokument erstellt, wenn keines geöffnet ist, zwei Zellen schreibt und zurückgibt, was es
-geschrieben hat. Es lief unverändert, ohne geöffnetes Dokument, in LibreOffice 24.2.7.2 (die Pakete von Ubuntu 24.04,
-mit einem Fenster auf einem virtuellen X-Display), über das echte `libremodular-mcp`; die Antwort unten ist das, was der
+geschrieben hat. Es lief unverändert, ohne geöffnetes Dokument, in LibreOffice 26.8.3.1 (die Pakete der Backports von Debian 13,
+ohne Fenster), über das echte `libremodular-mcp`; die Antwort unten ist das, was der
 Hub in diesem Lauf zurückgegeben hat, mit den Feldern in der Reihenfolge, in der der Hub sie schreibt. Ein weiterer
 Lauf, bei dem das Dokument nun geöffnet ist, liefert dieselben Werte.
 
@@ -334,7 +334,8 @@ result = {'sheet': sheet.Name, 'a1': sheet.getCellByPosition(0, 0).getValue(), '
 ```json
 {
   "app": "libreoffice-calc",
-  "duration_ms": 170,
+  "artifacts": [],
+  "duration_ms": 328,
   "error": null,
   "result": {
     "a1": 42.0,

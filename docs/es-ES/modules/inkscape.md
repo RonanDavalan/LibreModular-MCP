@@ -100,6 +100,8 @@ bajo los límites de un objeto de trabajo, y la compuerta de scripts se aplica.
 
 ## Resultado y errores
 
+- La respuesta enumera en `artifacts` los archivos que la llamada creó o cambió en los directorios de trabajo
+  y de intercambio, incluido el documento de trabajo, cada uno con `path`, `size` y `type`.
 - Para devolver un valor, un script imprime `LMM_RESULT: ` seguido de JSON como **última línea**
   de su salida estándar. El Hub retira esa línea de `stdout` y devuelve el valor
   como `result`. Sin esa línea, o cuando su JSON no es válido (la línea permanece entonces en
@@ -152,6 +154,9 @@ entidades se lee sin descargar su DTD. El propio Hub no analiza ningún XML.
 Los nombres de capa son contenido del documento: se devuelven tal como están y nunca se
 interpretan, digan lo que digan. Una capa creada con `inkex.Layer.new` no tiene `id` hasta que el
 script le asigne uno, y se enumera con `id: null`.
+
+La respuesta de `get_state("inkscape")` lleva además `usage`, una nota sobre cómo escribir sus scripts, y
+`files`, los últimos archivos de los directorios de trabajo y de intercambio.
 
 ## Captura
 

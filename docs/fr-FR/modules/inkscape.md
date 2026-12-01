@@ -116,6 +116,8 @@ les limites d'un objet de tâche, et le garde-fou de script s'applique.
 
 ## Résultat et erreurs
 
+- La réponse liste dans `artifacts` les fichiers que l'appel a créés ou changés dans les répertoires de travail
+  et d'échange, le document de travail compris, chacun avec `path`, `size` et `type`.
 - Pour rendre une valeur, un script affiche `LMM_RESULT: ` suivi d'un JSON, en **dernière ligne** de sa sortie standard.
   Le Hub retire cette ligne de `stdout` et rend la valeur comme `result`. Sans cette ligne, ou quand son JSON est invalide
   (la ligne reste alors dans `stdout`), `result` vaut `null`. Si la sortie dépasse `max_output_bytes`, la fin de la sortie
@@ -165,6 +167,9 @@ déclaration d'entité est lu sans que sa DTD soit récupérée. Le Hub lui-mêm
 Les noms de calques sont du contenu du document : ils sont rendus tels quels et ne sont jamais interprétés, quoi qu'ils
 disent. Un calque créé avec `inkex.Layer.new` n'a pas de `id` tant que le script n'en définit pas un, et il est listé avec
 `id: null`.
+
+La réponse de `get_state("inkscape")` porte aussi `usage`, une note sur la façon d'écrire ses scripts, et
+`files`, les derniers fichiers des répertoires de travail et d'échange.
 
 ## Capture
 

@@ -309,8 +309,8 @@ pont, non des lignes du script. Le message est la partie à lire.
 ## Exemple
 
 Un script Calc qui crée le document quand aucun n'est ouvert, écrit deux cellules et rend ce qu'il a écrit. Il a tourné
-tel quel, sans document ouvert, dans LibreOffice 24.2.7.2 (les paquets d'Ubuntu 24.04, avec une fenêtre sur un affichage X
-virtuel), par le vrai `libremodular-mcp` ; la réponse ci-dessous est celle que le Hub a rendue dans cet essai, avec les champs
+tel quel, sans document ouvert, dans LibreOffice 26.8.3.1 (les paquets des rétroportages de Debian 13, sans
+fenêtre), par le vrai `libremodular-mcp` ; la réponse ci-dessous est celle que le Hub a rendue dans cet essai, avec les champs
 dans l'ordre où le Hub les écrit. Rejoué avec le document désormais ouvert, il rend les mêmes valeurs.
 
 ```python
@@ -326,7 +326,8 @@ result = {'sheet': sheet.Name, 'a1': sheet.getCellByPosition(0, 0).getValue(), '
 ```json
 {
   "app": "libreoffice-calc",
-  "duration_ms": 170,
+  "artifacts": [],
+  "duration_ms": 328,
   "error": null,
   "result": {
     "a1": 42.0,

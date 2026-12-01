@@ -14,6 +14,8 @@ libremodular-mcp – MCP-Server, mit dem ein Sprachmodell Desktop-Anwendungen st
 
 **libremodular-mcp init** [**--rotate**]
 
+**libremodular-mcp engines**
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # BESCHREIBUNG
@@ -22,7 +24,7 @@ libremodular-mcp – MCP-Server, mit dem ein Sprachmodell Desktop-Anwendungen st
 **get_state**. Der Hub schickt ein Skript an die Brücke der Anwendung, die *target_app* nennt, oder führt es als einen Prozess der Engine dieses Namens aus, und liefert zurück, was das Skript ausgegeben hat, sein Ergebnis oder die Fehlerspur der Anwendung selbst. Eine
 Brücke ist eine Python-Datei, die in der Anwendung oder neben ihr läuft; der Hub startet keine davon, außer der Brücke von LibreOffice, die **libremodular-launch**(1) auf Anforderung startet.
 
-Jeder Prozess der Engines (die Ziele **inkscape** und **python**) läuft in einer Sandbox, die **bwrap**(1), Version 0.8 oder neuer, baut: Er sieht die Systemdateien, die er braucht, seine Arbeits- und Austauschverzeichnisse und die Verzeichnisse von **read_roots** (lesend) und **extra_write_roots** (lesend und schreibend) der Konfiguration; er hat kein Netzwerk und ein leeres Home-Verzeichnis; das Token, die Konfiguration und das Audit-Journal werden ihm nie gezeigt. Lässt sich die Sandbox nicht aufbauen, antwortet das Ziel mit **unavailable** und dem Grund. Unter Windows, das diese Sandbox nicht hat, läuft **inkscape** ohne sie, und **python** ist nicht verfügbar.
+Jeder Prozess der Engines (die Ziele mit dem Modus **cli**: **inkscape**, **python**, **bash**, **lua**, **nodejs** und **ruby**) läuft in einer Sandbox, die **bwrap**(1), Version 0.8 oder neuer, baut: Er sieht die Systemdateien, die er braucht, seine Arbeits- und Austauschverzeichnisse und die Verzeichnisse von **read_roots** (lesend) und **extra_write_roots** (lesend und schreibend) der Konfiguration; er hat kein Netzwerk und ein leeres Home-Verzeichnis; das Token, die Konfiguration und das Audit-Journal werden ihm nie gezeigt. Lässt sich die Sandbox nicht aufbauen, antwortet das Ziel mit **unavailable** und dem Grund. Unter Windows, das diese Sandbox nicht hat, läuft **inkscape** ohne sie, und die anderen Engines sind nicht verfügbar.
 
 Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist aktiviert, solange Sie für sie in der Konfigurationsdatei nicht **enabled = true** setzen.
 
@@ -35,6 +37,9 @@ Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist a
 **init**
 :   Legt das Konfigurationsverzeichnis, eine Beispielkonfiguration, in der jede Anwendung deaktiviert ist, und das Token an, das die Brücken prüfen. Einmal ausführen. Der Befehl überschreibt die Konfiguration
     nie und behält ein vorhandenes Token.
+
+**engines**
+:   Listet die Engines auf, die das Programm mitbringt, sagt, welche ihr Programm auf dieser Maschine finden, und gibt die Konfigurationszeilen aus, die sie aktivieren. Der Befehl liest weder die Konfiguration noch das Token und ändert nichts.
 
 # OPTIONEN
 

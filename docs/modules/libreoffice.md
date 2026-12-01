@@ -331,8 +331,8 @@ the path of the bridge file, not lines of the script. The message is the part to
 ## Example
 
 A Calc script that creates the document when none is open, writes two cells and returns what it
-wrote. It ran as written, with no document open, in LibreOffice 24.2.7.2 (the Ubuntu 24.04
-packages, with a window on a virtual X display), through the real `libremodular-mcp`; the
+wrote. It ran as written, with no document open, in LibreOffice 26.8.3.1 (the Debian 13
+backports packages, without a window), through the real `libremodular-mcp`; the
 answer below is what the Hub returned in that run, with fields in the order the Hub writes
 them. Run again with the document now open, it returns the same values.
 
@@ -349,7 +349,8 @@ result = {'sheet': sheet.Name, 'a1': sheet.getCellByPosition(0, 0).getValue(), '
 ```json
 {
   "app": "libreoffice-calc",
-  "duration_ms": 170,
+  "artifacts": [],
+  "duration_ms": 328,
   "error": null,
   "result": {
     "a1": 42.0,

@@ -19,12 +19,17 @@ debe intentarlo.
 
 Lea `state`: los documentos abiertos, las imágenes, las capas, los objetos, las hojas o las diapositivas, tal como la aplicación
 los describe, y `warnings`. Escriba su script para lo que realmente hay, no para lo que espera encontrar.
+Un destino cuyo `mode` es `cli` da además `usage`, cómo escribir sus scripts, y `files`, los últimos archivos
+de sus directorios de trabajo y de intercambio: lea `usage` antes de su primer script para él.
 `screenshot`, cuando no es `null`, es la ruta de un archivo PNG; solo es útil si usted puede
 leer ese archivo.
 
 ## 3. Escriba un script completo, en el lenguaje de la aplicación
 
-El lenguaje es Python en todos los destinos. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. En una aplicación conectada por un puente (`mode` `tcp` o `uno`), deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. En un destino cuyo `mode` es `cli` (Inkscape, Python), imprima en su lugar `LMM_RESULT: ` seguido de JSON como última línea. Lo que imprime el script vuelve en `stdout`. La guía de cada destino, `docs/modules/<name>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) y un ejemplo.
+El lenguaje es el que `get_state("hub")` indica para el destino: Python para las aplicaciones, y Python, Bash, Lua,
+JavaScript o Ruby para los motores que ejecutan un script como un proceso. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. En una aplicación conectada por un puente (`mode` `tcp` o `uno`), deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. En un destino cuyo `mode` es `cli` (Inkscape y esos motores), imprima en su lugar `LMM_RESULT: ` seguido de JSON como última línea, sea cual sea el lenguaje. Lo que imprime el script vuelve en `stdout`. La guía de cada destino, `docs/modules/<name>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) y un ejemplo.
+
+Cada script de un destino `cli` es un proceso nuevo: de él solo quedan los archivos que escribió. Falle con claridad: termine con un código distinto de cero o con una excepción cuando el trabajo no está hecho (en Bash, empiece por `set -euo pipefail`).
 
 El script de un destino `cli` se ejecuta en un entorno aislado: lee los archivos del sistema, `LMM_WORK_DIR`, `LMM_SHARED_DIR` y los directorios que el operador declaró; solo escribe en los dos primeros y en los directorios de escritura declarados; no tiene red y su directorio personal está vacío. Si allí falta un archivo que usted necesita, pida al operador que declare su directorio. (En Windows, Inkscape no tiene entorno aislado.)
 
@@ -32,12 +37,16 @@ El script de un destino `cli` se ejecuta en un entorno aislado: lee los archivos
 
 | `status` | Significado y qué hacer |
 |---|---|
-| `ok` | El script se ejecutó hasta el final. Lea `result` y `stdout`. |
-| `error` | El script o la aplicación lanzaron una excepción. `error.traceback` es la traza de error propia de la aplicación; sus números de línea son las líneas de su script. Corrija la causa. |
+| `ok` | El script se ejecutó hasta el final. Lea `result`, `stdout` y `artifacts`. |
+| `error` | El script o la aplicación lanzaron una excepción, o el proceso falló. `error.traceback` es la traza de error propia de la aplicación, o el final de la salida de error del proceso; sus números de línea son las líneas de su script. Corrija la causa. |
 | `refused` | El Hub no envió el script y `reason` dice por qué. Si la causa es la compuerta de scripts (que no se aplica a un destino aislado), esa razón nombra la categoría (`G-1` eliminación de archivos, `G-2` lanzamiento de procesos, `G-3` acceso a la red, `G-4` escritura fuera del directorio de trabajo, `G-5` evasión del análisis), la construcción y la línea: reescriba sin esa construcción y no intente ocultársela a la compuerta, que solo el operador puede levantar. Otras causas son un script que supera el límite de tamaño, un destino que no está listado o un diario de auditoría en el que el Hub no puede escribir. |
 | `timeout` | El script se ejecutó más tiempo del permitido. Acorte el trabajo o divídalo. |
 | `busy` | La aplicación aún está ejecutando un script anterior, que puede ser de otro cliente. No envíe otro; pregunte al operador o espere. |
 | `unavailable` | No se puede contactar con la aplicación; `reason` dice por qué. Avise al operador. |
+
+`artifacts` enumera los archivos que la llamada creó o cambió en los directorios de trabajo y de intercambio, con
+`path`, `size` y `type`: use esas rutas en lugar de adivinarlas. La lista puede contener también un archivo que
+otra llamada escribió al mismo tiempo en el directorio de intercambio.
 
 Una lista o un objeto, en `result` o `state`, mayor que `max_output_bytes` vuelve como el texto
 `"[truncated]"`, y `truncated` vale `true`: devuelva menos o escriba el valor en un archivo bajo `LMM_WORK_DIR`.
@@ -53,7 +62,7 @@ y solo entonces use un identificador.
 ## 6. Nunca escriba fuera del directorio de trabajo anunciado
 
 `LMM_WORK_DIR` es el directorio privado donde su script puede crear archivos, y `LMM_SHARED_DIR`, cuando su script lo
-tiene, el que sirve para pasar un archivo a otra aplicación. No escriba
+tiene, el que sirve para pasar un archivo a otra aplicación o a otro motor. No escriba
 en ningún otro lugar, ni elimine ni sobrescriba ningún archivo, a menos que el operador se lo haya pedido. Un destino aislado lo impone,
 salvo en los directorios que el operador declaró. En los demás, la
 compuerta de scripts rechaza lo que ve (una escritura en una ruta literal fuera de ese directorio; la lectura de una ruta así solo se señala en `stderr`); no lo ve todo,

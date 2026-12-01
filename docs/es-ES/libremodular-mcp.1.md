@@ -14,6 +14,8 @@ libremodular-mcp - servidor MCP que permite a un modelo de lenguaje manejar apli
 
 **libremodular-mcp init** [**--rotate**]
 
+**libremodular-mcp engines**
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # DESCRIPCIÓN
@@ -22,7 +24,7 @@ libremodular-mcp - servidor MCP que permite a un modelo de lenguaje manejar apli
 script al puente de la aplicación que nombra *target_app*, o lo ejecuta como un proceso del motor de ese nombre, y devuelve lo que el script ha impreso, su resultado o la traza de error de la propia aplicación. Un puente es un archivo Python que se ejecuta dentro
 de la aplicación o a su lado; el Hub no inicia ninguno, salvo el puente de LibreOffice, que **libremodular-launch**(1) inicia a petición.
 
-Cada proceso de los motores (los destinos **inkscape** y **python**) se ejecuta en un entorno aislado que construye **bwrap**(1), versión 0.8 o posterior: ve los archivos del sistema que necesita, sus directorios de trabajo y de intercambio, y los directorios de **read_roots** (lectura) y **extra_write_roots** (lectura y escritura) de la configuración; no tiene red y su directorio personal está vacío; nunca se le muestran el token, la configuración ni el diario de auditoría. Cuando el entorno aislado no se puede montar, el destino responde **unavailable** con el motivo. En Windows, que no tiene ese entorno aislado, **inkscape** se ejecuta sin él y **python** no está disponible.
+Cada proceso de los motores (los destinos cuyo modo es **cli**: **inkscape**, **python**, **bash**, **lua**, **nodejs** y **ruby**) se ejecuta en un entorno aislado que construye **bwrap**(1), versión 0.8 o posterior: ve los archivos del sistema que necesita, sus directorios de trabajo y de intercambio, y los directorios de **read_roots** (lectura) y **extra_write_roots** (lectura y escritura) de la configuración; no tiene red y su directorio personal está vacío; nunca se le muestran el token, la configuración ni el diario de auditoría. Cuando el entorno aislado no se puede montar, el destino responde **unavailable** con el motivo. En Windows, que no tiene ese entorno aislado, **inkscape** se ejecuta sin él y los demás motores no están disponibles.
 
 Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación está activada mientras usted no ponga **enabled = true** para ella en el archivo de configuración.
 
@@ -35,6 +37,9 @@ Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación est
 **init**
 :   Crea el directorio de configuración, una configuración de ejemplo con todas las aplicaciones desactivadas y el token que los puentes comprueban. Se ejecuta una sola vez. Nunca sobrescribe la
     configuración y conserva un token existente.
+
+**engines**
+:   Enumera los motores que lleva el binario, dice cuáles encuentran su programa en esta máquina y muestra las líneas de configuración que los activan. La orden no lee ni la configuración ni el token, y no cambia nada.
 
 # OPCIONES
 

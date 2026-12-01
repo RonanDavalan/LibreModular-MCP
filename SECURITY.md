@@ -33,7 +33,7 @@ For example: the token reaching an output, a log or a process argument; a bridge
 someone who does not hold the token, or listening on an address other than `127.0.0.1`; the
 Hub opening a connection to anything but a local bridge; a file the Hub creates with
 permissions wider than its owner's; a capture or a path escaping its directory; a script of a
-process engine (`inkscape`, `python`) that leaves its sandbox: reads or writes a file it was not
+process engine (`inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`) that leaves its sandbox: reads or writes a file it was not
 given, reaches the token, the configuration or the journal, opens a connection, or leaves a process
 behind.
 

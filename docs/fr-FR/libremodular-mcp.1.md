@@ -14,6 +14,8 @@ libremodular-mcp - serveur MCP qui permet à un modèle de langage de piloter de
 
 **libremodular-mcp init** [**--rotate**]
 
+**libremodular-mcp engines**
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # DESCRIPTION
@@ -22,7 +24,7 @@ libremodular-mcp - serveur MCP qui permet à un modèle de langage de piloter de
 Hub envoie un script au pont de l'application nommée par *target_app*, ou l'exécute comme un processus du moteur de ce nom, et renvoie ce que le script a affiché, son résultat, ou la trace d'erreur de l'application elle-même. Un pont est un fichier Python
 qui s'exécute dans l'application ou à côté d'elle ; le Hub n'en démarre aucun, sauf le pont de LibreOffice que **libremodular-launch**(1) démarre à la demande.
 
-Chaque processus des moteurs (les cibles **inkscape** et **python**) tourne dans un bac à sable construit par **bwrap**(1), version 0.8 ou plus récente : il voit les fichiers du système dont il a besoin, ses répertoires de travail et d'échange, et les répertoires de **read_roots** (lecture) et d'**extra_write_roots** (lecture et écriture) de la configuration ; il n'a pas de réseau et son répertoire personnel est vide ; le jeton, la configuration et le journal d'audit ne lui sont jamais montrés. Quand le bac ne peut pas être monté, la cible répond **unavailable** avec la raison. Sous Windows, qui n'a pas ce bac, **inkscape** tourne sans lui et **python** est indisponible.
+Chaque processus des moteurs (les cibles dont le mode est **cli** : **inkscape**, **python**, **bash**, **lua**, **nodejs** et **ruby**) tourne dans un bac à sable construit par **bwrap**(1), version 0.8 ou plus récente : il voit les fichiers du système dont il a besoin, ses répertoires de travail et d'échange, et les répertoires de **read_roots** (lecture) et d'**extra_write_roots** (lecture et écriture) de la configuration ; il n'a pas de réseau et son répertoire personnel est vide ; le jeton, la configuration et le journal d'audit ne lui sont jamais montrés. Quand le bac ne peut pas être monté, la cible répond **unavailable** avec la raison. Sous Windows, qui n'a pas ce bac, **inkscape** tourne sans lui et les autres moteurs sont indisponibles.
 
 Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'est activée tant que vous n'avez pas mis **enabled = true** pour elle dans le fichier de configuration.
 
@@ -35,6 +37,9 @@ Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'es
 **init**
 :   Crée le répertoire de configuration, une configuration d'exemple où chaque application est désactivée, et le jeton que les ponts vérifient. À lancer une seule fois. Elle n'écrase jamais la
     configuration et conserve un jeton existant.
+
+**engines**
+:   Liste les moteurs que porte le binaire, dit lesquels trouvent leur programme sur cette machine et affiche les lignes de configuration qui les activent. La commande ne lit ni la configuration ni le jeton, et ne change rien.
 
 # OPTIONS
 

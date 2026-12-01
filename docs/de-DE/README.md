@@ -13,7 +13,7 @@
 
 ## Universeller, in Rust geschriebener MCP-Server mit einem Hub, der nur zwei Werkzeuge bereitstellt
 
-Ein einziger MCP-Server, der Hub, mit dem ein Sprachmodell Desktop-Anwendungen steuern kann, indem es Skripte in ihnen ausführt. Eine Anwendung wird über ein Modul und eine Brücke an den Hub angeschlossen; GIMP, Krita, Blender, Inkscape und LibreOffice funktionieren heute, und Python-Skripte laufen auch für sich, in einer Sandbox; der Hub ist darauf ausgelegt, möglichst viele Anwendungen in einem einzigen Server zu verbinden ([CONTRIBUTING.md](../../CONTRIBUTING.md), auf Englisch, sagt, wie man eine weitere hinzufügt).
+Ein einziger MCP-Server, der Hub, mit dem ein Sprachmodell Desktop-Anwendungen steuern kann, indem es Skripte in ihnen ausführt. Eine Anwendung wird über ein Modul und eine Brücke an den Hub angeschlossen; GIMP, Krita, Blender, Inkscape und LibreOffice funktionieren heute, und Skripte in Python, Bash, Lua, JavaScript (Node.js) und Ruby laufen auch für sich, in einer Sandbox; der Hub ist darauf ausgelegt, möglichst viele Anwendungen in einem einzigen Server zu verbinden ([CONTRIBUTING.md](../../CONTRIBUTING.md), auf Englisch, sagt, wie man eine weitere hinzufügt).
 
 <p align=„center“>
   <img src=„../images/chaine-cinq-applications-v2.png“ srcset=„../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x“ width=„1120“ height=„232“ alt=„Ein Fries: der Funke des Modells, die beiden Werkzeuge execute_script und get_state, dann fünf Vorschaubilder in einer Reihe: eine 3D-Szene für Blender, ein Funke auf einem Schachbrettmuster für GIMP, eine gemalte Abendlandschaft für Krita, eine Zeichnung von Umlaufbahnen für Inkscape und ein Brief für LibreOffice.“>
@@ -49,7 +49,7 @@ Die RPM-Pakete und das Arch-Paket sind nicht signiert: `zypper` verlangt `--allo
 libremodular-mcp init
 ```
 
-Das Paket hängt von `bubblewrap` ab, das die Sandbox der Ziele `inkscape` und `python` baut (siehe *Die Sandbox der Prozess-Engines*); sie brauchen Version 0.8 oder neuer: Unter Ubuntu 22.04, das 0.6 liefert, antworten sie mit `unavailable`.
+Das Paket hängt von `bubblewrap` ab, das die Sandbox der Prozess-Engines baut: `inkscape`, `python`, `bash`, `lua`, `nodejs` und `ruby` (siehe *Die Sandbox der Prozess-Engines*). Sie brauchen Version 0.8 oder neuer: Unter Ubuntu 22.04, das 0.6 liefert, antworten sie mit `unavailable`.
 
 Das Paket installiert außerdem die Leitfäden in `/usr/share/doc/libremodular-mcp/` und die Handbuchseiten (`man libremodular-mcp`, `man libremodular-launch`) auf Englisch, Französisch, Deutsch und Spanisch.
 
@@ -106,17 +106,21 @@ Anwendung sind.
 
 ## Die zwei Werkzeuge
 
-`execute_script(target_app: str, script_content: str) -> str` führt ein vollständiges Python-Skript in der von
-`target_app` benannten Anwendung aus, oder in der Engine dieses Namens. Es liefert den Text eines JSON-Objekts mit `status` (`ok`, `error`,
+`execute_script(target_app: str, script_content: str) -> str` führt ein vollständiges Skript in der Sprache des
+Ziels in der von `target_app` benannten Anwendung aus, oder in der Engine dieses Namens. Es liefert den Text eines JSON-Objekts mit `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` oder `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
-(`null`, oder `type`, `message` und `traceback`, die der Anwendung), `truncated` und `reason`, wenn der Hub selbst
+(`null`, oder `type`, `message` und `traceback`, die der Anwendung), `artifacts` (die Dateien, die der Aufruf
+in seinem Arbeits- und seinem Austauschverzeichnis angelegt oder geändert hat, jede mit `path`, `size` und
+`type`), `truncated` und `reason`, wenn der Hub selbst
 das Skript abgelehnt hat oder es nicht ausführen konnte.
 
 `get_state(target_app: str) -> dict` liefert `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (was für die Anwendung spezifisch ist), `content_origin`, `screenshot` (der Pfad einer PNG-Datei oder
 `null`) und `warnings`; die Antwort erreicht den Client als Text eines JSON-Objekts. Das Ziel `hub` liefert die
 Liste der konfigurierten Anwendungen, mit Familie (`family`), Gebiet (`domain`) und Sprache (`language`) jeder
-Anwendung, wie sie erreicht wird und ob sie verbunden ist, ohne ein Skript auszuführen.
+Anwendung, wie sie erreicht wird und ob sie verbunden ist, ohne ein Skript auszuführen. Ein Ziel mit dem Modus
+`cli` erhält zusätzlich `usage`, einen Hinweis, wie man seine Skripte schreibt, und `files`, die neuesten Dateien
+seines Arbeits- und seines Austauschverzeichnisses.
 
 `target_app` muss der genaue Name einer aktivierten Anwendung sein; `get_state` akzeptiert außerdem `hub`. Keines der beiden Werkzeuge akzeptiert etwas anderes: `execute_script` weist jeden anderen Namen zurück (sein `status` ist `refused`), und `get_state` antwortet mit `connected: false` und einer Warnung.
 
@@ -139,7 +143,7 @@ dieselben. Der Hub gibt die Brücke nach jeder Anfrage frei; ein Client, der ein
 
 ## Anwendungen
 
-Die Zielplattform ist Debian 13, und das Calc-Beispiel unten lief auch unter Ubuntu 24.04. Unter Windows 11 wurde nur das Inkscape-Modul ausprobiert (Inkscape 1.4.2 und 1.4.4; das Ziel `python` gibt es dort nicht): Die Brücken für GIMP, Krita, Blender und LibreOffice wurden dort gegen einen nachgebildeten Host ausprobiert, nicht in den echten Anwendungen, und `libremodular-launch` weigert sich zu laufen. Der Hub wird aus einem nativen Paket installiert (Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux, siehe Schnellstart) oder aus den Quellen gebaut (Schnellstart). Die Versionen sind die, die die
+Die Zielplattform ist Debian 13, und das Calc-Beispiel unten lief auch unter Ubuntu 24.04. Unter Windows 11 wurde nur das Inkscape-Modul ausprobiert (Inkscape 1.4.2 und 1.4.4; die Ziele `python`, `bash`, `lua`, `nodejs` und `ruby` gibt es dort nicht): Die Brücken für GIMP, Krita, Blender und LibreOffice wurden dort gegen einen nachgebildeten Host ausprobiert, nicht in den echten Anwendungen, und `libremodular-launch` weigert sich zu laufen. Der Hub wird aus einem nativen Paket installiert (Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux, siehe Schnellstart) oder aus den Quellen gebaut (Schnellstart). Die Versionen sind die, die die
 Leitfäden als ausprobiert nennen; der Leitfaden jeder Anwendung sagt, unter welchen Bedingungen und was nicht Teil
 des Laufs war.
 
@@ -151,21 +155,25 @@ des Laufs war.
 | `inkscape` | Inkscape | `cli` | 1.4 | [docs/de-DE/modules/inkscape.md](modules/inkscape.md) |
 | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | LibreOffice | `uno` | 24.2.7.2 und 25.2.3.2 | [docs/de-DE/modules/libreoffice.md](modules/libreoffice.md) |
 | `python` | Python 3 | `cli` | 3.13.5 | [docs/modules/python.md](../modules/python.md) |
+| `bash` | Bash | `cli` | 5.2.37 | [docs/modules/bash.md](../modules/bash.md) |
+| `lua` | Lua | `cli` | 5.4.7 | [docs/modules/lua.md](../modules/lua.md) |
+| `nodejs` | Node.js | `cli` | 20.19.2 | [docs/modules/nodejs.md](../modules/nodejs.md) |
+| `ruby` | Ruby | `cli` | 3.3.14 | [docs/modules/ruby.md](../modules/ruby.md) |
 
 Die Modi: `tcp`, eine in die Anwendung geladene Brücke lauscht an einem lokalen Port; `uno`, eine eigenständige
 Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein Prozess führt jedes Skript aus, in einer Sandbox.
 
-Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für den Leitfaden der Engine `python`.
+Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs` und `ruby`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts.
 
 In den Modi `tcp` und `uno` startet, schließt oder beendet der Hub nie eine Anwendung auf Wunsch des Modells:
 Brücken und Anwendungen starten auf eine ausdrückliche Geste des Bedieners, die in jedem Leitfaden beschrieben
 ist, und `libremodular-launch libreoffice` startet LibreOffice und seine Brücke (die anderen Anwendungen werden von
-Hand gestartet). Im Modus `cli` startet der Hub einen Python-Prozess je Skript und ruft für Inkscape einmal `inkscape` auf, um
+Hand gestartet). Im Modus `cli` startet der Hub je Skript einen Prozess der Engine und ruft für Inkscape einmal `inkscape` auf, um
 eine Aufnahme zu exportieren; ein vom Bediener geöffnetes Inkscape-Fenster berührt er nie.
 
 ## Die Sandbox der Prozess-Engines
 
-Jeder Prozess der Ziele `inkscape` und `python` läuft in einer Sandbox, die
+Jeder Prozess eines Ziels mit dem Modus `cli` läuft in einer Sandbox, die
 [bubblewrap](https://github.com/containers/bubblewrap) baut, mit einer zweiten Schranke (Landlock, wenn der
 Kernel es hat, und einem Filter für Systemaufrufe) darin. Ein Skript sieht dort:
 
@@ -191,7 +199,7 @@ frei: Ein Skript könnte dann die Startdateien Ihrer Shell ändern.
 
 Nichts, was ein Skript startet, überlebt den Aufruf oder den Hub. Keine Einstellung startet eine dieser Engines
 außerhalb der Sandbox: Lässt sie sich nicht aufbauen (kein `bubblewrap`, eine Distribution oder ein Container, der
-Benutzer-Namensräume verbietet, ein Hub, der als `root` läuft, Windows für `python`), antwortet das Ziel mit
+Benutzer-Namensräume verbietet, ein Hub, der als `root` läuft, Windows für jede dieser Engines außer Inkscape), antwortet das Ziel mit
 `unavailable` und dem Grund. In einem Container von `podman` oder `docker` braucht die Sandbox, dass der Container mit
 Optionen gestartet wird, die sie zulassen (`podman run --security-opt seccomp=unconfined --security-opt unmask=all`
 genügte für Debian 13).
@@ -205,8 +213,8 @@ Sandbox, und die Sperre gilt.
 ## Beispiel
 
 Ein Calc-Skript, das die Brücke von LibreOffice mit bereits definiertem `doc` (das vordere Dokument oder `None`) und `desktop` ausführt, das das Dokument anlegt, wenn keines offen ist, zwei Zellen schreibt und zurückgibt, was es
-geschrieben hat, und die Antwort des Hubs. Es lief wie geschrieben, ohne offenes Dokument, in LibreOffice 24.2.7.2
-(die Pakete von Ubuntu 24.04, mit einem Fenster auf einem virtuellen X-Display), über das echte `libremodular-mcp`.
+geschrieben hat, und die Antwort des Hubs. Es lief wie geschrieben, ohne offenes Dokument, in LibreOffice 26.8.3.1
+(die Pakete der Backports von Debian 13, ohne Fenster), über das echte `libremodular-mcp`.
 Dasselbe Beispiel steht in [docs/de-DE/modules/libreoffice.md](modules/libreoffice.md).
 
 ```python
@@ -222,7 +230,8 @@ result = {'sheet': sheet.Name, 'a1': sheet.getCellByPosition(0, 0).getValue(), '
 ```json
 {
   "app": "libreoffice-calc",
-  "duration_ms": 170,
+  "artifacts": [],
+  "duration_ms": 328,
   "error": null,
   "result": {
     "a1": 42.0,

@@ -19,18 +19,25 @@ ni arrêter une application, et vous ne devez pas essayer.
 
 Lisez `state` : les documents, images, calques, objets, feuilles ou diapositives ouverts, tels que l'application les
 décrit, puis `warnings`. Écrivez votre script pour ce qui s'y trouve, non pour ce que vous attendez.
+Une cible dont le `mode` est `cli` donne aussi `usage`, la façon d'écrire ses scripts, et `files`, les derniers
+fichiers de ses répertoires de travail et d'échange : lisez `usage` avant votre premier script pour elle.
 `screenshot`, quand il n'est pas `null`, est le chemin d'un fichier PNG ; il ne vous sert que si vous savez lire ce
 fichier.
 
 ## 3. Écrivez un seul script complet, dans le langage de l'application
 
-Le langage est Python pour toutes les cibles. Écrivez tout le travail dans un seul script plutôt que dans
+Le langage est celui que `get_state("hub")` donne pour la cible : Python pour les applications, et Python, Bash,
+Lua, JavaScript ou Ruby pour les moteurs qui exécutent un script comme un processus. Écrivez tout le travail dans un seul script plutôt que dans
 plusieurs petits. Dans une application jointe par un pont (`mode` `tcp` ou `uno`), laissez ce que vous voulez récupérer
 dans la variable `result`, sous la forme d'une valeur que JSON sait représenter : nombres, texte, listes,
-dictionnaires. Dans une cible dont le `mode` est `cli` (Inkscape, Python), affichez plutôt `LMM_RESULT: ` suivi d'un
-JSON en dernière ligne. Ce que le script affiche revient dans `stdout`. Le guide de chaque cible,
+dictionnaires. Dans une cible dont le `mode` est `cli` (Inkscape et ces moteurs), affichez plutôt `LMM_RESULT: `
+suivi d'un JSON en dernière ligne, quel que soit le langage. Ce que le script affiche revient dans `stdout`. Le guide de chaque cible,
 `docs/modules/<name>.md`, liste les noms que votre script reçoit (`doc`, `desktop`, `Gimp`, `bpy`,
 `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) et donne un exemple.
+
+Chaque script d'une cible `cli` est un processus neuf : il n'en reste que les fichiers qu'il a écrits. Échouez
+franchement : terminez avec un code non nul ou une exception quand le travail n'est pas fait (en Bash, commencez
+par `set -euo pipefail`).
 
 Le script d'une cible `cli` tourne dans un bac à sable : il lit les fichiers du système, `LMM_WORK_DIR`,
 `LMM_SHARED_DIR` et les répertoires que l'opérateur a déclarés ; il n'écrit que dans les deux premiers et dans les
@@ -41,12 +48,16 @@ avez besoin y manque, demandez à l'opérateur de déclarer son répertoire. (So
 
 | `status` | Signification et conduite à tenir |
 |---|---|
-| `ok` | Le script est allé jusqu'au bout. Lisez `result` et `stdout`. |
-| `error` | Le script ou l'application a levé une exception. `error.traceback` est la trace d'erreur propre à l'application ; ses numéros de ligne sont ceux de votre script. Corrigez la cause. |
+| `ok` | Le script est allé jusqu'au bout. Lisez `result`, `stdout` et `artifacts`. |
+| `error` | Le script ou l'application a levé une exception, ou le processus a échoué. `error.traceback` est la trace d'erreur propre à l'application, ou la fin de la sortie d'erreur du processus ; ses numéros de ligne sont ceux de votre script. Corrigez la cause. |
 | `refused` | Le Hub n'a pas envoyé le script, et `reason` en donne la raison. Pour le garde-fou de script (qui ne s'applique pas à une cible en bac à sable), il nomme la catégorie (`G-1` suppression de fichier, `G-2` lancement de processus, `G-3` accès réseau, `G-4` écriture hors du répertoire de travail, `G-5` contournement de l'analyse), la construction et la ligne : réécrivez sans elle, et n'essayez pas de la dissimuler au garde-fou, que seul l'opérateur peut lever. Les autres raisons sont un script qui dépasse la limite de taille, une cible absente de la liste, ou un journal d'audit que le Hub ne peut pas écrire. |
 | `timeout` | Le script a duré plus longtemps que le délai accordé. Raccourcissez le travail ou découpez-le. |
 | `busy` | L'application exécute encore un script précédent, qui peut être celui d'un autre client. N'en envoyez pas un autre ; demandez à l'opérateur ou attendez. |
 | `unavailable` | L'application est injoignable ; `reason` en donne la raison. Dites-le à l'opérateur. |
+
+`artifacts` liste les fichiers que l'appel a créés ou changés dans les répertoires de travail et d'échange, avec
+`path`, `size` et `type` : employez ces chemins au lieu de les deviner. La liste peut aussi contenir un fichier
+qu'un autre appel a écrit au même moment dans le répertoire d'échange.
 
 Une liste ou un objet, dans `result` ou `state`, plus grand que `max_output_bytes` revient sous la forme du texte
 `"[truncated]"`, et `truncated` vaut `true` : renvoyez moins, ou écrivez la valeur dans un fichier sous `LMM_WORK_DIR`.
@@ -62,7 +73,7 @@ identifiants lus plus tôt ont pu disparaître ou désigner autre chose. Relisez
 ## 6. N'écrivez jamais hors du répertoire de travail annoncé
 
 `LMM_WORK_DIR` est le répertoire privé où votre script peut créer des fichiers, et `LMM_SHARED_DIR`, quand votre script
-l'a, celui qui sert à passer un fichier à une autre application. N'écrivez nulle part ailleurs, et ne
+l'a, celui qui sert à passer un fichier à une autre application ou à un autre moteur. N'écrivez nulle part ailleurs, et ne
 supprimez ni n'écrasez aucun fichier, sauf si l'opérateur vous l'a demandé. Une cible en bac à sable l'impose, hormis
 dans les répertoires que l'opérateur a déclarés. Ailleurs le garde-fou refuse ce qu'il voit (une écriture vers un chemin
 littéral hors de ce répertoire ; la lecture d'un tel chemin n'est que signalée dans `stderr`) ; il ne voit pas tout, et les fonctions d'enregistrement et d'export des applications

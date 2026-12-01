@@ -324,8 +324,8 @@ la ruta de su archivo, no líneas del script. El mensaje es la parte que debe le
 ## Ejemplo
 
 Un script de Calc que crea el documento cuando no hay ninguno abierto, escribe dos celdas y devuelve lo que
-escribió. Se ejecutó tal como está escrito, sin ningún documento abierto, en LibreOffice 24.2.7.2 (los paquetes de Ubuntu 24.04,
-con una ventana en una pantalla X virtual), a través del verdadero `libremodular-mcp`; la
+escribió. Se ejecutó tal como está escrito, sin ningún documento abierto, en LibreOffice 26.8.3.1 (los paquetes de los retroportes de Debian 13,
+sin ventana), a través del verdadero `libremodular-mcp`; la
 respuesta siguiente es lo que devolvió el Hub en esa ejecución, con los campos en el orden en que los escribe
 el Hub. Ejecutado de nuevo con el documento ya abierto, devuelve los mismos valores.
 
@@ -342,7 +342,8 @@ result = {'sheet': sheet.Name, 'a1': sheet.getCellByPosition(0, 0).getValue(), '
 ```json
 {
   "app": "libreoffice-calc",
-  "duration_ms": 170,
+  "artifacts": [],
+  "duration_ms": 328,
   "error": null,
   "result": {
     "a1": 42.0,

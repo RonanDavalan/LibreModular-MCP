@@ -19,18 +19,24 @@ Anwendung weder starten noch schließen noch beenden, und Sie dürfen es auch ni
 
 Lesen Sie `state`: die geöffneten Dokumente, Bilder, Ebenen, Objekte, Tabellenblätter oder Folien, so wie die
 Anwendung sie beschreibt, und `warnings`. Schreiben Sie Ihr Skript für das, was vorhanden ist, nicht für das, was Sie
-erwarten. `screenshot` ist, sofern es nicht `null` ist, der Pfad einer PNG-Datei; er nützt Ihnen nur, wenn Sie diese
+erwarten. Ein Ziel, dessen `mode` `cli` ist, liefert außerdem `usage`, die Art, seine Skripte zu schreiben, und `files`,
+die neuesten Dateien seines Arbeits- und seines Austauschverzeichnisses: Lesen Sie `usage` vor Ihrem ersten Skript dafür. `screenshot` ist, sofern es nicht `null` ist, der Pfad einer PNG-Datei; er nützt Ihnen nur, wenn Sie diese
 Datei lesen können.
 
 ## 3. Schreiben Sie ein einziges vollständiges Skript in der Sprache der Anwendung
 
-Die Sprache ist für jedes Ziel Python. Schreiben Sie die ganze Aufgabe in ein Skript statt in viele kleine. Legen Sie
+Die Sprache ist die, die `get_state("hub")` für das Ziel nennt: Python für die Anwendungen und Python, Bash, Lua,
+JavaScript oder Ruby für die Engines, die ein Skript als Prozess ausführen. Schreiben Sie die ganze Aufgabe in ein Skript statt in viele kleine. Legen Sie
 in einer Anwendung, die über eine Brücke angeschlossen ist (`mode` `tcp` oder `uno`), in der Variablen `result` ab,
 was Sie zurückerhalten möchten, und zwar als Wert, den JSON darstellen kann: Zahlen, Text, Listen, Wörterbücher. In
-einem Ziel, dessen `mode` `cli` ist (Inkscape, Python), geben Sie stattdessen als letzte Zeile `LMM_RESULT: ` gefolgt
-von JSON aus. Was das Skript ausgibt, kommt in `stdout` zurück. Der Leitfaden jedes Ziels, `docs/modules/<name>.md`,
+einem Ziel, dessen `mode` `cli` ist (Inkscape und diese Engines), geben Sie stattdessen als letzte Zeile `LMM_RESULT: `
+gefolgt von JSON aus, gleich in welcher Sprache. Was das Skript ausgibt, kommt in `stdout` zurück. Der Leitfaden jedes Ziels, `docs/modules/<name>.md`,
 nennt die Namen, die Ihr Skript erhält (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`,
 `LMM_SHARED_DIR` …), und enthält ein Beispiel.
+
+Jedes Skript eines `cli`-Ziels ist ein neuer Prozess: Von ihm bleiben nur die Dateien, die es geschrieben hat. Scheitern
+Sie deutlich: Beenden Sie das Skript mit einem Code ungleich null oder einer Ausnahme, wenn die Arbeit nicht getan ist
+(in Bash beginnen Sie mit `set -euo pipefail`).
 
 Das Skript eines `cli`-Ziels läuft in einer Sandbox: Es liest die Systemdateien, `LMM_WORK_DIR`, `LMM_SHARED_DIR` und
 die vom Bediener angegebenen Verzeichnisse; es schreibt nur in die ersten beiden und in die angegebenen
@@ -41,12 +47,16 @@ brauchen, bitten Sie den Bediener, ihr Verzeichnis anzugeben. (Unter Windows hat
 
 | `status` | Bedeutung und was zu tun ist |
 |---|---|
-| `ok` | Das Skript ist bis zum Ende gelaufen. Lesen Sie `result` und `stdout`. |
-| `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst. `error.traceback` ist die eigene Fehlerspur der Anwendung; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Beheben Sie die Ursache. |
+| `ok` | Das Skript ist bis zum Ende gelaufen. Lesen Sie `result`, `stdout` und `artifacts`. |
+| `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst, oder der Prozess ist gescheitert. `error.traceback` ist die eigene Fehlerspur der Anwendung oder das Ende der Fehlerausgabe des Prozesses; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Beheben Sie die Ursache. |
 | `refused` | Der Hub hat das Skript nicht abgeschickt, und `reason` nennt den Grund. Bei der Skriptsperre (die für ein Ziel in der Sandbox nicht gilt) nennt er die Kategorie (`G-1` Dateilöschung, `G-2` Prozessstart, `G-3` Netzwerkzugriff, `G-4` Schreiben außerhalb des Arbeitsverzeichnisses, `G-5` Umgehung der Analyse), das Konstrukt und die Zeile: Schreiben Sie das Skript ohne dieses Konstrukt neu und versuchen Sie nicht, es vor der Sperre zu verbergen; nur der Bediener kann sie aufheben. Andere Gründe sind ein Skript, das die Größenbegrenzung überschreitet, ein Ziel, das nicht in der Liste steht, oder ein Audit-Journal, das der Hub nicht schreiben kann. |
 | `timeout` | Das Skript ist länger gelaufen, als erlaubt ist. Verkürzen Sie die Arbeit oder teilen Sie sie auf. |
 | `busy` | Die Anwendung führt noch ein früheres Skript aus, das von einem anderen Client stammen kann. Senden Sie kein weiteres; fragen Sie den Bediener oder warten Sie. |
 | `unavailable` | Die Anwendung ist nicht erreichbar; `reason` nennt den Grund. Sagen Sie es dem Bediener. |
+
+`artifacts` listet die Dateien, die der Aufruf im Arbeits- und im Austauschverzeichnis angelegt oder geändert hat, mit
+`path`, `size` und `type`: Verwenden Sie diese Pfade, statt sie zu erraten. Die Liste kann auch eine Datei enthalten,
+die ein anderer Aufruf zur selben Zeit in das Austauschverzeichnis geschrieben hat.
 
 Eine Liste oder ein Objekt in `result` oder `state`, das größer als `max_output_bytes` ist, kommt als der Text
 `"[truncated]"` zurück, und `truncated` ist `true`: Geben Sie weniger zurück oder schreiben Sie den Wert in eine Datei unter `LMM_WORK_DIR`.
@@ -64,7 +74,7 @@ den Zustand erneut und verwenden Sie erst danach eine Kennung.
 ## 6. Schreiben Sie nie außerhalb des angekündigten Arbeitsverzeichnisses
 
 `LMM_WORK_DIR` ist das private Verzeichnis, in dem Ihr Skript Dateien anlegen darf, und `LMM_SHARED_DIR`, wenn Ihr Skript
-es hat, das Verzeichnis, um eine Datei an eine andere Anwendung zu geben. Schreiben Sie nirgendwo sonst, und
+es hat, das Verzeichnis, um eine Datei an eine andere Anwendung oder Engine zu geben. Schreiben Sie nirgendwo sonst, und
 löschen oder überschreiben Sie keine Datei, es sei denn, der Bediener verlangt es. Ein Ziel in der Sandbox erzwingt das,
 außer in den Verzeichnissen, die der Bediener angegeben hat. Sonst weist die Skriptsperre zurück, was
 sie sehen kann (ein Schreibzugriff auf einen im Skript ausgeschriebenen Pfad außerhalb dieses Verzeichnisses; das Lesen eines solchen Pfads wird nur in `stderr` gemeldet); sie sieht nicht alles, und die

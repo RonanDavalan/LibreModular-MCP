@@ -12,7 +12,9 @@ several languages takes resources better spent on the engines.
 
 The Hub runs each script as one process of `/usr/bin/python3`, inside a sandbox, and keeps nothing
 between two scripts except the files the script leaves in the work directory. There is no document,
-no bridge and no long-running process: `get_state("python")` returns an empty `state` and no capture.
+no bridge and no long-running process: `get_state("python")` returns an empty `state`, no capture, and
+two more keys, `usage` (how to write a script for this engine) and `files` (the 20 latest files of the
+work and exchange directories, newest first).
 
 ## Configuration
 
@@ -51,6 +53,9 @@ their directory in `read_roots`; the packages of the system are.
 
 ## Result and errors
 
+- `artifacts` lists the files the call created or changed in the work and exchange directories, each
+  with `path`, `size` and `type` (from the extension of the name); links are not listed, and at most 100
+  files are, after which `truncated` is `true`.
 - To return a value, print `LMM_RESULT: ` followed by JSON as the **last line** of the standard
   output. Without it `result` is `null`.
 - An exception (`SystemExit` included) comes back as `error`, with Python's own traceback.

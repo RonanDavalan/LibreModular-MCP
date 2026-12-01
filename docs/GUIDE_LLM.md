@@ -18,18 +18,25 @@ to the operator. You cannot start, close or stop an application, and you must no
 
 Read `state`: the open documents, images, layers, objects, sheets or slides, as the application
 describes them, and `warnings`. Write your script for what is there, not for what you expect.
+A target whose `mode` is `cli` also gives `usage`, how to write its scripts, and `files`, the latest
+files of its work and exchange directories: read `usage` before your first script for it.
 `screenshot`, when it is not `null`, is the path of a PNG file; it is only useful if you can
 read that file.
 
 ## 3. Write one complete script, in the application's language
 
-The language is Python for every target. Write the whole job in one script rather than
+The language is the one `get_state("hub")` gives for the target: Python for the applications, and
+Python, Bash, Lua, JavaScript or Ruby for the engines that run a script as a process. Write the whole job in one script rather than
 many small ones. In an application joined by a bridge (`mode` `tcp` or `uno`), leave what you want
 back in the variable `result`, as a value JSON can represent: numbers, text, lists, dictionaries.
-In a target whose `mode` is `cli` (Inkscape, Python), print `LMM_RESULT: ` followed by JSON as the
-last line instead. What the script prints comes back in `stdout`. The guide of each target,
+In a target whose `mode` is `cli` (Inkscape and these engines), print `LMM_RESULT: ` followed by JSON
+as the last line instead, whatever the language. What the script prints comes back in `stdout`. The guide of each target,
 `docs/modules/<name>.md`, lists the names your script receives (`doc`, `desktop`, `Gimp`, `bpy`,
 `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) and an example.
+
+Each script of a `cli` target is a new process: nothing remains of it but the files it wrote. Fail
+loudly: end with a non-zero code or an exception when the work is not done (in Bash, start with
+`set -euo pipefail`).
 
 A script of a `cli` target runs in a sandbox: it reads the system files, `LMM_WORK_DIR`,
 `LMM_SHARED_DIR` and the directories the operator declared; it writes only in the first two and the
@@ -40,12 +47,16 @@ missing there, ask the operator to declare its directory. (On Windows, Inkscape 
 
 | `status` | Meaning and what to do |
 |---|---|
-| `ok` | The script ran to its end. Read `result` and `stdout`. |
-| `error` | The script or the application raised. `error.traceback` is the application's own trace; its line numbers are the lines of your script. Fix the cause. |
+| `ok` | The script ran to its end. Read `result`, `stdout` and `artifacts`. |
+| `error` | The script or the application raised, or the process failed. `error.traceback` is the application's own trace, or the end of the error output of the process; its line numbers are the lines of your script. Fix the cause. |
 | `refused` | The Hub did not send the script, and `reason` says why. For the safety guard (which does not apply to a sandboxed target) it names the category (`G-1` file deletion, `G-2` process launch, `G-3` network access, `G-4` write outside the work directory, `G-5` analysis bypass), the construct and the line: rewrite without it, and do not try to hide it from the guard, which only the operator can lift. Other reasons are a script over the size limit, a target that is not listed, or a journal the Hub cannot write. |
 | `timeout` | The script ran longer than the time allowed. Shorten the work or split it. |
 | `busy` | The application is still running an earlier script, which may be another client's. Do not send another one; ask the operator or wait. |
 | `unavailable` | The application cannot be reached; `reason` says why. Tell the operator. |
+
+`artifacts` lists the files the call created or changed in the work and exchange directories, with
+`path`, `size` and `type`: use these paths instead of guessing them. It can also list a file that
+another call wrote in the exchange directory at the same time.
 
 A list or an object in `result` or `state` larger than `max_output_bytes` comes back as the text
 `"[truncated]"`, with `truncated` set to `true`: return less, or write it to a file under `LMM_WORK_DIR`.
@@ -62,7 +73,7 @@ then use an identifier.
 ## 6. Never write outside the announced working directory
 
 `LMM_WORK_DIR` is the private directory where your script may create files, and
-`LMM_SHARED_DIR`, when your script has it, the one to pass a file to another application. Do
+`LMM_SHARED_DIR`, when your script has it, the one to pass a file to another application or engine. Do
 not write anywhere else, and do not delete or overwrite a file, unless the operator asked you to. A
 sandboxed target enforces this, except in the directories the operator declared. Elsewhere the
 guard refuses what it can see (a write to a literal path outside that directory; a read of such a path is only reported in `stderr`); it cannot see everything,

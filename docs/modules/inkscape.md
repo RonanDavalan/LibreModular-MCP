@@ -122,6 +122,8 @@ under the limits of a job object, and the script guard applies.
 
 ## Result and errors
 
+- The answer lists in `artifacts` the files the call created or changed in the work and exchange
+  directories, the working document among them, each with `path`, `size` and `type`.
 - To return a value, a script prints `LMM_RESULT: ` followed by JSON as the **last line**
   of its standard output. The Hub takes that line out of `stdout` and returns the value
   as `result`. Without such a line, or when its JSON is invalid (the line then stays in
@@ -174,6 +176,9 @@ declarations is read without fetching its DTD. The Hub itself parses no XML.
 Layer names are document content: they are returned as they are and are never
 interpreted, whatever they say. A layer made with `inkex.Layer.new` has no `id` until the
 script sets one, and is listed with `id: null`.
+
+The answer of `get_state("inkscape")` also carries `usage`, a note on how to write its scripts, and
+`files`, the latest files of the work and exchange directories.
 
 ## Capture
 

@@ -40,13 +40,18 @@ Added, Fixed, Documentation or Tests; any other first word files it under Change
 Every target the Hub knows is described by one file, `engines/<name>.toml`, embedded in the binary
 when it is built. The file gives the name of the target, its family, domain and language, and how it
 is reached; the files in `engines/` are the examples, and a key the format does not have is refused.
-Python is the only language accepted so far.
+The accepted
+languages are `python`, `bash`, `lua`, `javascript` and `ruby`; a language other than `python` needs
+`mode = "cli"` without a `[cli.windows]` table, because the script guard reads Python only and nothing
+but the sandbox protects such an engine.
 
 - A program that runs once per script (`mode = "cli"`) needs its description and the files the
   description names: a state script and a preview command when the model has to see a document. No
   code of the Hub changes. Its `[cli.sandbox]` table names the system paths it reads and how many
   processes it may hold: every process of such an engine runs in the sandbox. `engines/inkscape.toml`
-  is the example, and `tests/engines.rs` runs an engine that exists only as a description.
+  is the example of an engine with a document, `engines/lua.toml` of an interpreter, and
+  `tests/engines.rs` runs an engine that exists only as a description. `[cli] usage` is the note
+  `get_state` gives the model.
 - An application that stays open (`mode = "tcp"`) needs its description and a bridge on the
   application's side, made from an adapter in `bridges/adapters/`.
 

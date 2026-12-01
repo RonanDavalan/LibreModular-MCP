@@ -119,6 +119,8 @@ Grenzen eines Job-Objekts, und die Skriptsperre gilt.
 
 ## Ergebnis und Fehler
 
+- Die Antwort listet in `artifacts` die Dateien, die der Aufruf im Arbeits- und im Austauschverzeichnis
+  angelegt oder geändert hat, das Arbeitsdokument eingeschlossen, jede mit `path`, `size` und `type`.
 - Um einen Wert zurückzugeben, gibt ein Skript `LMM_RESULT: ` gefolgt von JSON als **letzte Zeile** seiner
   Standardausgabe aus. Der Hub entnimmt diese Zeile aus `stdout` und liefert den Wert als `result` zurück. Fehlt
   diese Zeile oder ist ihr JSON ungültig (die Zeile bleibt dann in `stdout`), ist `result` `null`. Überschreitet die
@@ -169,6 +171,9 @@ seine DTD abzurufen. Der Hub selbst parst kein XML.
 Namen von Ebenen sind Dokumentinhalt: Sie werden unverändert zurückgegeben und nie interpretiert, gleich, was sie sagen.
 Eine Ebene, die mit `inkex.Layer.new` erzeugt wurde, hat keine `id`, bis das Skript eine setzt, und wird mit `id: null`
 aufgeführt.
+
+Die Antwort von `get_state("inkscape")` enthält außerdem `usage`, einen Hinweis, wie man seine Skripte
+schreibt, und `files`, die neuesten Dateien des Arbeits- und des Austauschverzeichnisses.
 
 ## Aufnahme
 

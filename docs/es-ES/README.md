@@ -13,7 +13,7 @@
 
 ## Servidor MCP universal escrito en Rust, con un Hub que solo expone dos herramientas
 
-Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python se ejecutan también solos, en un entorno aislado; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
+Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby se ejecutan también solos, en un entorno aislado; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
 
 <p align=«center»>
   <img src=«../images/chaine-cinq-applications-v2.png» srcset=«../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x» width=«1120» height=«232» alt=«Un friso: la chispa del modelo, las dos herramientas execute_script y get_state, y cinco miniaturas en una misma línea: una escena 3D para Blender, una chispa sobre un damero para GIMP, un paisaje pintado al anochecer para Krita, un dibujo de órbitas para Inkscape y una carta para LibreOffice.»>
@@ -49,7 +49,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` exige `--allo
 libremodular-mcp init
 ```
 
-El paquete depende de `bubblewrap`, que construye el entorno aislado de los destinos `inkscape` y `python` (véase *El entorno aislado de los motores en proceso*); necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
+El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs` y `ruby` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
 
 El paquete instala también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán y español.
 
@@ -103,17 +103,20 @@ dependencias son la biblioteca estándar y la interfaz de Python de la propia ap
 
 ## Las dos herramientas
 
-`execute_script(target_app: str, script_content: str) -> str` ejecuta un script de Python completo en la
-aplicación que nombra `target_app`, o en el motor de ese nombre. Devuelve el texto de un objeto JSON con `status` (`ok`, `error`, `timeout`,
+`execute_script(target_app: str, script_content: str) -> str` ejecuta un script completo, en el lenguaje del
+destino, en la aplicación que nombra `target_app`, o en el motor de ese nombre. Devuelve el texto de un objeto JSON con `status` (`ok`, `error`, `timeout`,
 `busy`, `refused` o `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error` (`null`, o `type`,
-`message` y `traceback`, los de la aplicación), `truncated` y `reason` cuando el propio Hub rechazó el script o no
+`message` y `traceback`, los de la aplicación), `artifacts` (los archivos que la llamada creó o cambió en sus
+directorios de trabajo y de intercambio, cada uno con `path`, `size` y `type`), `truncated` y `reason` cuando el propio Hub rechazó el script o no
 pudo ejecutarlo.
 
 `get_state(target_app: str) -> dict` devuelve `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (lo propio de la aplicación), `content_origin`, `screenshot` (la ruta de un archivo PNG, o `null`) y
 `warnings`; la respuesta llega al cliente como el texto de un objeto JSON. El destino `hub` devuelve la lista de
 aplicaciones configuradas, con la familia (`family`), el ámbito (`domain`) y el lenguaje (`language`) de cada una,
-cómo se llega a ella y si está conectada, sin ejecutar ningún script.
+cómo se llega a ella y si está conectada, sin ejecutar ningún script. Un destino cuyo modo es `cli` recibe además
+`usage`, una nota sobre cómo escribir sus scripts, y `files`, los últimos archivos de sus directorios de trabajo
+y de intercambio.
 
 `target_app` debe ser el nombre exacto de una aplicación activada; `get_state` acepta también `hub`. Ninguna de las dos herramientas acepta otra cosa: `execute_script` rechaza cualquier otro nombre (su `status` es `refused`), y `get_state` responde con `connected: false` y una advertencia.
 
@@ -136,7 +139,7 @@ de una actualización, reinicie los puentes como dicen sus guías en *Actualizar
 
 ## Aplicaciones
 
-La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; el destino `python` no está disponible allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
+La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs` y `ruby` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
 que las guías dan como probadas; la guía de cada aplicación dice en qué condiciones y qué no formó parte de la
 prueba.
 
@@ -148,21 +151,25 @@ prueba.
 | `inkscape` | Inkscape | `cli` | 1.4 | [docs/es-ES/modules/inkscape.md](modules/inkscape.md) |
 | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` | LibreOffice | `uno` | 24.2.7.2 y 25.2.3.2 | [docs/es-ES/modules/libreoffice.md](modules/libreoffice.md) |
 | `python` | Python 3 | `cli` | 3.13.5 | [docs/modules/python.md](../modules/python.md) |
+| `bash` | Bash | `cli` | 5.2.37 | [docs/modules/bash.md](../modules/bash.md) |
+| `lua` | Lua | `cli` | 5.4.7 | [docs/modules/lua.md](../modules/lua.md) |
+| `nodejs` | Node.js | `cli` | 20.19.2 | [docs/modules/nodejs.md](../modules/nodejs.md) |
+| `ruby` | Ruby | `cli` | 3.3.14 | [docs/modules/ruby.md](../modules/ruby.md) |
 
 Los modos: `tcp`, un puente cargado en la aplicación escucha en un puerto local; `uno`, un puente independiente se
 conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta cada script, en un entorno aislado.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para la guía del motor `python`.
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs` y `ruby`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada.
 
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
 puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y
 `libremodular-launch libreoffice` inicia LibreOffice y su puente (las demás aplicaciones se inician a mano). En el
-modo `cli`, el Hub inicia un proceso de Python por script y, para Inkscape, ejecuta `inkscape` una vez para exportar
+modo `cli`, el Hub inicia un proceso del motor por script y, para Inkscape, ejecuta `inkscape` una vez para exportar
 una captura; nunca toca una ventana de Inkscape que el operador haya abierto.
 
 ## El entorno aislado de los motores en proceso
 
-Cada proceso de los destinos `inkscape` y `python` se ejecuta en un entorno aislado que construye
+Cada proceso de un destino cuyo modo es `cli` se ejecuta en un entorno aislado que construye
 [bubblewrap](https://github.com/containers/bubblewrap), con una segunda barrera (Landlock, cuando el núcleo lo
 tiene, y un filtro de llamadas al sistema) dentro de él. Un script ve allí:
 
@@ -188,7 +195,7 @@ para escritura: un script podría entonces cambiar los archivos de arranque de s
 
 Nada de lo que un script inicia sobrevive a la llamada, ni al Hub. Ningún ajuste ejecuta uno de estos motores fuera del
 entorno aislado: cuando no se puede montar (no hay `bubblewrap`, una distribución o un contenedor que prohíbe los
-espacios de nombres de usuario, un Hub ejecutado como `root`, Windows para `python`), el destino responde
+espacios de nombres de usuario, un Hub ejecutado como `root`, Windows para todos estos motores salvo Inkscape), el destino responde
 `unavailable` con el motivo. En un contenedor `podman` o `docker`, el entorno aislado exige que el contenedor se inicie
 con opciones que lo permitan (`podman run --security-opt seccomp=unconfined --security-opt unmask=all` bastó para
 Debian 13).
@@ -202,8 +209,8 @@ compuerta se aplica.
 ## Ejemplo
 
 Un script de Calc, que el puente de LibreOffice ejecuta con `doc` (el documento en primer plano, o `None`) y `desktop` ya definidos, que crea el documento cuando no hay ninguno abierto, escribe dos celdas y devuelve lo que
-escribió, y la respuesta del Hub. Se ejecutó tal cual, sin documento abierto, en LibreOffice 24.2.7.2 (los paquetes
-de Ubuntu 24.04, con una ventana en una pantalla X virtual), a través del verdadero `libremodular-mcp`. El mismo
+escribió, y la respuesta del Hub. Se ejecutó tal cual, sin documento abierto, en LibreOffice 26.8.3.1 (los paquetes de los
+retroportes de Debian 13, sin ventana), a través del verdadero `libremodular-mcp`. El mismo
 ejemplo está en [docs/es-ES/modules/libreoffice.md](modules/libreoffice.md).
 
 ```python
@@ -219,7 +226,8 @@ result = {'sheet': sheet.Name, 'a1': sheet.getCellByPosition(0, 0).getValue(), '
 ```json
 {
   "app": "libreoffice-calc",
-  "duration_ms": 170,
+  "artifacts": [],
+  "duration_ms": 328,
   "error": null,
   "result": {
     "a1": 42.0,
