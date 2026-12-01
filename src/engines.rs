@@ -210,6 +210,9 @@ pub struct CliSpec {
     /// Le délai d'un travail en arrière-plan de ce moteur, quand il est plus court que celui de la
     /// configuration.
     pub background_timeout_s: Option<u32>,
+    /// Un programme qui occupe tous les processeurs : le temps processeur d'un script vaut son délai
+    /// sur chacun d'eux.
+    pub every_processor: bool,
     pub paths: BTreeMap<String, String>,
     pub env: Vec<(String, Argument)>,
     pub document: Option<Document>,
@@ -327,6 +330,8 @@ struct RawCli {
     script_name: String,
     usage: Option<String>,
     background_timeout_s: Option<u32>,
+    #[serde(default)]
+    every_processor: bool,
     paths: BTreeMap<String, String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
@@ -629,6 +634,7 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         renderer: family == Family::Renderer,
         usage: raw.usage,
         background_timeout_s: raw.background_timeout_s,
+        every_processor: raw.every_processor,
         sandbox: raw.sandbox,
         script_name: raw.script_name,
         env,

@@ -274,6 +274,75 @@ processes = 64
     }
 }
 
+/// Un moteur dont la description dit que son programme occupe tous les processeurs reçoit, au premier
+/// plan aussi, le temps processeur de son délai sur chacun : sinon le système le coupe bien avant.
+#[test]
+fn an_engine_that_runs_on_every_processor_gets_that_processor_time_for_a_direct_call() {
+    const DESCRIPTION: &str = r#"schema = 1
+name = "wide"
+order = 1000
+family = "interpreter"
+domain = "script"
+language = "python"
+description = "A made-up engine whose program runs on every processor."
+package = "python3"
+tried = []
+mode = "cli"
+
+[cli]
+script_name = "wide.py"
+every_processor = true
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+
+[cli.run]
+program = "interpreter"
+args = ["-c", "{file:python.run.py}", "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}"]
+
+[cli.version]
+program = "interpreter"
+args = ["--version"]
+prefix = "Python"
+
+[cli.sandbox]
+read = ["/usr", "/bin", "/lib", "/lib64"]
+processes = 64
+"#;
+    let catalog = Catalog::extended(&[("wide.toml", DESCRIPTION)]).expect("catalog");
+    let text = b"[hub]\ndefault_timeout_s = 7\n[apps.wide]\nenabled = true\n";
+    let config = Config::from_bytes_with(catalog, text).expect("configuration");
+    let base = private_tempdir();
+    let hub = build(base.path(), config, Vec::new());
+    let mut session = Session::start(hub.server.clone());
+    let script = "import json, resource\n\
+                  print('LMM_RESULT: ' + json.dumps(resource.getrlimit(resource.RLIMIT_CPU)[0]))\n";
+    let processors = thread::available_parallelism().expect("processors").get();
+    assert_eq!(session.execute("wide", script)["result"], 7 * processors);
+}
+
+/// POV-Ray rend sur un fil par processeur : son temps processeur les compte tous, et ses réserves de
+/// mémoire par fil restent sous l'espace d'adressage du bac.
+#[test]
+fn the_description_of_povray_fits_a_machine_with_many_processors() {
+    let engine = Catalog::embedded().get("povray").expect("povray");
+    let Connection::Cli(cli) = &engine.connection else {
+        panic!("povray is not a cli engine");
+    };
+    assert!(cli.every_processor);
+    assert!(
+        cli.env.iter().any(|(name, _)| name == "MALLOC_ARENA_MAX"),
+        "{:?}",
+        cli.env
+    );
+    let others = Catalog::embedded()
+        .engines()
+        .iter()
+        .filter(|engine| matches!(&engine.connection, Connection::Cli(cli) if cli.every_processor))
+        .count();
+    assert_eq!(others, 1, "only an engine measured to need it declares it");
+}
+
 #[test]
 fn a_description_whose_job_delay_is_zero_is_refused() {
     let text = include_str!("../engines/bash.toml")

@@ -1363,7 +1363,12 @@ impl Module for InkscapeModule {
         timeout_s: u32,
         work_dir: &Path,
     ) -> Result<ExecReply, ModuleError> {
-        let prepared = self.prepare(script, timeout_s, timeout_s, work_dir)?;
+        let cpu_seconds = if self.cli.every_processor {
+            on_every_processor(u64::from(timeout_s))
+        } else {
+            timeout_s
+        };
+        let prepared = self.prepare(script, timeout_s, cpu_seconds, work_dir)?;
         self.complete(prepared)
     }
 

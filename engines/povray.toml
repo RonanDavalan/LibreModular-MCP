@@ -11,6 +11,7 @@ mode = "cli"
 
 [cli]
 script_name = "scene.pov"
+every_processor = true
 usage = """
 Write a complete POV-Ray 3.7 scene; the standard include files (colors.inc, textures.inc...) are \
 available. It is rendered at 800x600 with antialiasing to LMM_SHARED_DIR/povray.png, replaced at each call; set \
@@ -23,6 +24,11 @@ an error and writes at least one file; `artifacts` lists the files: look at the 
 [cli.paths]
 application = "/usr/bin/povray"
 interpreter = "/usr/bin/python3"
+
+[cli.env]
+# Une réserve de mémoire par fil dépasse l'espace d'adressage du bac sur une machine à nombreux
+# processeurs.
+MALLOC_ARENA_MAX = "2"
 
 [cli.run]
 program = "interpreter"
