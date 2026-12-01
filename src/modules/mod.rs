@@ -88,6 +88,10 @@ impl std::fmt::Display for ModuleError {
 
 impl std::error::Error for ModuleError {}
 
+/// Un script prêt à partir, dont la cible est déjà occupée : l'appeler le mène jusqu'à sa réponse,
+/// et la cible redevient libre.
+pub type BackgroundRun = Box<dyn FnOnce() -> Result<ExecReply, ModuleError> + Send>;
+
 /// Une application, telle que le Hub la joint.
 pub trait Module: Send + Sync {
     /// Dit si les scripts de ce module tournent dans un bac : la garde de scripts du Hub ne
@@ -110,6 +114,18 @@ pub trait Module: Send + Sync {
         timeout_s: u32,
         work_dir: &Path,
     ) -> Result<ExecReply, ModuleError>;
+
+    /// Prépare `script` pour qu'il soit mené après la réponse, en attendant au plus `timeout_s`
+    /// secondes : la cible est prise avant que l'appel ne rende. `None` pour un module qui
+    /// n'exécute qu'en répondant, ce que fait toute application jointe par un pont.
+    fn background(
+        self: Arc<Self>,
+        _script: &str,
+        _timeout_s: u32,
+        _work_dir: &Path,
+    ) -> Option<Result<BackgroundRun, ModuleError>> {
+        None
+    }
 
     /// Demande l'état courant, et une capture écrite dans `capture_path`. `work_dir` est le même
     /// répertoire que [`Module::execute`] reçoit pour cette application, pour qu'un module dont le
@@ -145,6 +161,15 @@ impl Module for UnavailableModule {
 
     fn execute(&self, _: &str, _: u32, _: &Path) -> Result<ExecReply, ModuleError> {
         Err(ModuleError::Unavailable(self.reason.clone()))
+    }
+
+    fn background(
+        self: Arc<Self>,
+        _: &str,
+        _: u32,
+        _: &Path,
+    ) -> Option<Result<BackgroundRun, ModuleError>> {
+        Some(Err(ModuleError::Unavailable(self.reason.clone())))
     }
 
     fn state(&self, _: &Path, _: &Path) -> Result<StateReply, ModuleError> {

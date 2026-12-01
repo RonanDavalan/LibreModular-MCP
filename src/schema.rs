@@ -41,16 +41,19 @@ fn files(description: &str) -> Value {
     })
 }
 
-/// La racine : un objet qui prend la forme ordinaire, avec toutes ses clés, ou celle de la réponse que
-/// le Hub rend quand il ne peut pas en construire une.
-fn root(properties: Value, ordinary: &[&str]) -> Arc<JsonObject> {
+/// La racine : un objet qui prend l'une des formes données, chacune par les clés qu'elle porte
+/// toutes, ou celle de la réponse que le Hub rend quand il ne peut pas en construire une.
+fn root(properties: Value, forms: &[&[&str]]) -> Arc<JsonObject> {
+    let refusal: &[&str] = &["status", "reason"];
+    let branches: Vec<Value> = forms
+        .iter()
+        .chain(std::iter::once(&refusal))
+        .map(|required| json!({"type": "object", "required": required}))
+        .collect();
     let schema = json!({
         "type": "object",
         "properties": properties,
-        "anyOf": [
-            {"type": "object", "required": ordinary},
-            {"type": "object", "required": ["status", "reason"]},
-        ],
+        "anyOf": branches,
     });
     match schema {
         Value::Object(object) => Arc::new(object),
@@ -58,13 +61,37 @@ fn root(properties: Value, ordinary: &[&str]) -> Arc<JsonObject> {
     }
 }
 
+/// Les statuts d'une réponse à un script.
+const STATUSES: [&str; 7] = [
+    "ok",
+    "error",
+    "timeout",
+    "busy",
+    "refused",
+    "unavailable",
+    "running",
+];
+
+/// Les clés que porte toute réponse à un script.
+const SCRIPT_ANSWER: [&str; 9] = [
+    "status",
+    "app",
+    "duration_ms",
+    "stdout",
+    "stderr",
+    "result",
+    "error",
+    "artifacts",
+    "truncated",
+];
+
 /// Le schéma de la réponse d'`execute_script`.
 #[must_use]
 pub fn execute_output() -> Arc<JsonObject> {
     let properties = json!({
         "status": {
             "type": "string",
-            "enum": ["ok", "error", "timeout", "busy", "refused", "unavailable"],
+            "enum": STATUSES,
         },
         "app": text("The target that was asked for."),
         "duration_ms": {"type": "integer"},
@@ -94,24 +121,13 @@ pub fn execute_output() -> Arc<JsonObject> {
         ),
         "truncated": flag("True when something was cut or left out."),
         "reason": text("Present when the Hub itself refused or could not run the script."),
+        "job": text("Present for a background job: read it with get_state(\"job:<id>\")."),
     });
-    root(
-        properties,
-        &[
-            "status",
-            "app",
-            "duration_ms",
-            "stdout",
-            "stderr",
-            "result",
-            "error",
-            "artifacts",
-            "truncated",
-        ],
-    )
+    root(properties, &[&SCRIPT_ANSWER])
 }
 
-/// Le schéma de la réponse de `get_state`.
+/// Le schéma de la réponse de `get_state` : l'état d'une cible, ou la réponse d'un travail, qui est
+/// celle d'`execute_script` avec `job`.
 #[must_use]
 pub fn state_output() -> Arc<JsonObject> {
     let properties = json!({
@@ -131,25 +147,28 @@ pub fn state_output() -> Arc<JsonObject> {
         "usage": nullable_text("For a cli target: how to write its scripts."),
         "files": files("For a cli target: the latest files of its work and exchange directories."),
         "truncated": flag("Present and true when something was cut."),
-        "status": {
-            "type": "string",
-            "enum": ["refused"],
-            "description": "Present only when the Hub could not build an answer.",
-        },
-        "reason": text("Present only when the Hub could not build an answer."),
     });
-    root(
-        properties,
-        &[
-            "app",
-            "connected",
-            "app_version",
-            "bridge_version",
-            "captured_at",
-            "state",
-            "content_origin",
-            "screenshot",
-            "warnings",
-        ],
-    )
+    let state: &[&str] = &[
+        "app",
+        "connected",
+        "app_version",
+        "bridge_version",
+        "captured_at",
+        "state",
+        "content_origin",
+        "screenshot",
+        "warnings",
+    ];
+    let mut job: Vec<&str> = vec!["job"];
+    job.extend(SCRIPT_ANSWER);
+    // Les clés d'un travail sont celles de la réponse à un script, décrites de la même façon.
+    let mut properties = properties;
+    if let (Value::Object(all), Some(Value::Object(script))) =
+        (&mut properties, execute_output().get("properties").cloned())
+    {
+        for (key, property) in script {
+            all.entry(key).or_insert(property);
+        }
+    }
+    root(properties, &[state, &job])
 }

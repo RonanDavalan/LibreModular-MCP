@@ -207,6 +207,9 @@ pub struct CliSpec {
     pub usage: Option<String>,
     /// La fin du nom du fichier où un script est écrit.
     pub script_name: String,
+    /// Le délai d'un travail en arrière-plan de ce moteur, quand il est plus court que celui de la
+    /// configuration.
+    pub background_timeout_s: Option<u32>,
     pub paths: BTreeMap<String, String>,
     pub env: Vec<(String, Argument)>,
     pub document: Option<Document>,
@@ -323,6 +326,7 @@ struct RawUno {
 struct RawCli {
     script_name: String,
     usage: Option<String>,
+    background_timeout_s: Option<u32>,
     paths: BTreeMap<String, String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
@@ -527,6 +531,10 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         "cli.usage is empty",
     )?;
     require(
+        raw.background_timeout_s != Some(0),
+        "cli.background_timeout_s is zero",
+    )?;
+    require(
         is_file_name(&raw.script_name),
         "cli.script_name is not a file name",
     )?;
@@ -620,6 +628,7 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         language,
         renderer: family == Family::Renderer,
         usage: raw.usage,
+        background_timeout_s: raw.background_timeout_s,
         sandbox: raw.sandbox,
         script_name: raw.script_name,
         env,

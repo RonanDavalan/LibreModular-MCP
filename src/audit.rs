@@ -215,7 +215,12 @@ impl AuditLog {
         &self.path
     }
 
-    fn line(&self, entry: &AuditEntry, script_text: Option<&str>) -> Result<String, OutputError> {
+    fn line(
+        &self,
+        entry: &AuditEntry,
+        job: Option<&str>,
+        script_text: Option<&str>,
+    ) -> Result<String, OutputError> {
         let text = |value: &Option<String>| value.clone().map_or(Value::Null, Value::String);
         let number = |value: Option<u64>| value.map_or(Value::Null, Value::from);
         let timestamp = entry
@@ -238,6 +243,9 @@ impl AuditLog {
                 .map_or(Value::Null, GuardOutcome::to_value),
         );
         fields.insert("output_bytes".to_owned(), number(entry.output_bytes));
+        if let Some(job) = job {
+            fields.insert("job".to_owned(), Value::String(job.to_owned()));
+        }
         if self.audit_script_text
             && let Some(script) = script_text
         {
@@ -250,7 +258,7 @@ impl AuditLog {
         // Les clés fixes viennent d'abord, dans un ordre fixe, pour que le journal se lise toujours de la même façon.
         let mut parts = Vec::new();
         let mut ordered: Vec<&str> = ENTRY_KEYS.to_vec();
-        ordered.extend(["script_text", "truncated"]);
+        ordered.extend(["job", "script_text", "truncated"]);
         for key in ordered {
             if let Some(value) = safe.get(key) {
                 parts.push(format!(
@@ -311,8 +319,31 @@ impl AuditLog {
         entry: &AuditEntry,
         script_text: Option<&str>,
     ) -> Result<(), AuditUnavailable> {
+        self.append(entry, None, script_text)
+    }
+
+    /// Comme [`AuditLog::record`], pour la ligne d'un travail en arrière-plan, qui porte en plus la
+    /// clé `job`.
+    ///
+    /// # Erreurs
+    /// Voir [`AuditLog::record`].
+    pub fn record_job(
+        &self,
+        entry: &AuditEntry,
+        job: &str,
+        script_text: Option<&str>,
+    ) -> Result<(), AuditUnavailable> {
+        self.append(entry, Some(job), script_text)
+    }
+
+    fn append(
+        &self,
+        entry: &AuditEntry,
+        job: Option<&str>,
+        script_text: Option<&str>,
+    ) -> Result<(), AuditUnavailable> {
         let line = self
-            .line(entry, script_text)
+            .line(entry, job, script_text)
             .map_err(|error| AuditUnavailable::new(&error))?;
         let parent = self.path.parent().ok_or_else(|| {
             AuditUnavailable::new(&SecurityError::InvalidPath {

@@ -30,6 +30,7 @@ const PORT_MIN: i64 = 1024;
 const PORT_MAX: i64 = 65535;
 const MIN_BYTE_LIMIT: i64 = 1024;
 const MIN_SECONDS: i64 = 1;
+const MAX_BACKGROUND_JOBS: i64 = 64;
 
 /// Comment le Hub joint une application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,6 +209,24 @@ impl Default for Limits {
     }
 }
 
+/// Les bornes des travaux en arrière-plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Background {
+    /// Les travaux qui peuvent tourner à la fois ; zéro les refuse tous.
+    pub max_jobs: usize,
+    /// Le délai d'un travail, que la description d'un moteur peut raccourcir.
+    pub timeout_s: u32,
+}
+
+impl Default for Background {
+    fn default() -> Self {
+        Background {
+            max_jobs: 4,
+            timeout_s: 3600,
+        }
+    }
+}
+
 /// Les interrupteurs qui rendent le Hub moins strict. Tous désactivés par défaut.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SecuritySettings {
@@ -261,6 +280,7 @@ impl AppSettings {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     limits: Limits,
+    background: Background,
     security: SecuritySettings,
     apps: Vec<AppSettings>,
 }
@@ -271,6 +291,7 @@ impl Config {
     pub fn strict_defaults() -> Config {
         Config {
             limits: Limits::default(),
+            background: Background::default(),
             security: SecuritySettings::default(),
             apps: Catalog::embedded()
                 .engines()
@@ -283,6 +304,11 @@ impl Config {
     #[must_use]
     pub fn limits(&self) -> &Limits {
         &self.limits
+    }
+
+    #[must_use]
+    pub fn background(&self) -> Background {
+        self.background
     }
 
     #[must_use]
@@ -362,6 +388,8 @@ struct RawHub {
     max_line_bytes: Option<i64>,
     default_timeout_s: Option<i64>,
     max_timeout_s: Option<i64>,
+    max_background_jobs: Option<i64>,
+    background_timeout_s: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -456,8 +484,13 @@ fn port(value: Option<i64>, default: Option<u16>, key: &str) -> Result<Option<u1
 
 impl RawConfig {
     fn validate(self, catalog: &'static Catalog) -> Result<Config, ConfigError> {
+        let hub = self.hub.as_ref();
+        let jobs = hub.and_then(|hub| hub.max_background_jobs);
+        let delay = hub.and_then(|hub| hub.background_timeout_s);
+        let limits = validate_limits(self.hub)?;
         Ok(Config {
-            limits: validate_limits(self.hub)?,
+            background: validate_background(jobs, delay, &limits)?,
+            limits,
             security: validate_security(self.security)?,
             apps: validate_apps(catalog, self.apps.unwrap_or_default())?,
         })
@@ -498,6 +531,37 @@ fn validate_limits(raw: Option<RawHub>) -> Result<Limits, ConfigError> {
         ));
     }
     Ok(limits)
+}
+
+/// Un délai de travail absent vaut au moins le délai ordinaire : une configuration qui ne le nomme
+/// pas reste valide.
+fn validate_background(
+    jobs: Option<i64>,
+    delay: Option<i64>,
+    limits: &Limits,
+) -> Result<Background, ConfigError> {
+    let base = Background::default();
+    let max_jobs = bounded_integer(
+        jobs,
+        i64::try_from(base.max_jobs).unwrap_or(0),
+        0,
+        Some(MAX_BACKGROUND_JOBS),
+        "hub.max_background_jobs",
+    )?;
+    let timeout_s = seconds(
+        delay,
+        base.timeout_s.max(limits.default_timeout_s),
+        "hub.background_timeout_s",
+    )?;
+    if timeout_s < limits.default_timeout_s {
+        return Err(invalid(
+            "hub.background_timeout_s must not be smaller than hub.default_timeout_s",
+        ));
+    }
+    Ok(Background {
+        max_jobs: usize::try_from(max_jobs).unwrap_or(0),
+        timeout_s,
+    })
 }
 
 /// Une liste de répertoires : des chemins absolus, aucun vide.

@@ -18,9 +18,9 @@ use std::io::{self, Read};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, Mutex, TryLockError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -38,7 +38,7 @@ use crate::config;
 use crate::config::Limits;
 use crate::engines::{Argument, Catalog, CliSpec, CommandSpec, Connection, Language, Piece};
 pub use crate::modules::ProcessSpec;
-use crate::modules::{ExecReply, Health, Module, ModuleError, StateReply};
+use crate::modules::{BackgroundRun, ExecReply, Health, Module, ModuleError, StateReply};
 use crate::sandbox::{Access, OperatorRoots, Sandbox};
 #[cfg(windows)]
 use crate::windows_api::Job;
@@ -478,8 +478,14 @@ pub fn capture_command(
 /// qu'un rendu à plusieurs fils ne soit pas coupé avant le délai.
 #[must_use]
 pub fn capture_cpu_seconds() -> u32 {
+    on_every_processor(CAPTURE_TIMEOUT.as_secs())
+}
+
+/// Le temps processeur d'un programme à plusieurs fils qui occupe chaque processeur pendant
+/// `seconds` : la limite du système ne le coupe pas avant son délai.
+fn on_every_processor(seconds: u64) -> u32 {
     let processors = thread::available_parallelism().map_or(1, usize::from);
-    u32::try_from(CAPTURE_TIMEOUT.as_secs().saturating_mul(processors as u64)).unwrap_or(u32::MAX)
+    u32::try_from(seconds.saturating_mul(processors as u64)).unwrap_or(u32::MAX)
 }
 
 /// Ce qu'un tube a donné : son début, borné, et sa fin.
@@ -847,6 +853,37 @@ fn parse_version(output: &str, prefix: &str) -> Option<String> {
     })
 }
 
+/// La place unique d'un moteur dans un atelier, libre ou prise. Contrairement à un verrou, la prise
+/// passe d'un fil à un autre : un travail en arrière-plan la garde jusqu'à sa fin.
+struct Held(Arc<AtomicBool>);
+
+impl Held {
+    fn take(busy: &Arc<AtomicBool>) -> Result<Held, ModuleError> {
+        if busy.swap(true, Ordering::Acquire) {
+            Err(ModuleError::Busy)
+        } else {
+            Ok(Held(Arc::clone(busy)))
+        }
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+/// Un script écrit dans l'atelier, prêt à partir, sur un moteur pris pour lui.
+struct Prepared {
+    _held: Held,
+    script_file: PathBuf,
+    access: Access,
+    spec: ProcessSpec,
+    /// Les répertoires où un moteur de rendu doit avoir écrit, et ce qu'ils contenaient.
+    rendered: Option<(Vec<PathBuf>, artifacts::Snapshot)>,
+    timeout: Duration,
+}
+
 /// Le module d'un moteur en processus : aucun processus persistant, un processus par requête.
 pub struct InkscapeModule {
     name: &'static str,
@@ -856,7 +893,7 @@ pub struct InkscapeModule {
     memory_bytes: u64,
     inherited: Vec<(OsString, OsString)>,
     files: Arc<dyn WorkFiles>,
-    busy: Mutex<()>,
+    busy: Arc<AtomicBool>,
     calls: AtomicU64,
     exchange_dir: Option<PathBuf>,
     sandbox: Option<Arc<Sandbox>>,
@@ -900,7 +937,7 @@ impl InkscapeModule {
             memory_bytes: DEFAULT_MEMORY_BYTES,
             inherited,
             files,
-            busy: Mutex::new(()),
+            busy: Arc::default(),
             calls: AtomicU64::new(0),
             exchange_dir: None,
             sandbox: None,
@@ -1089,6 +1126,80 @@ impl InkscapeModule {
         })
     }
 
+    /// Prend le moteur, monte son bac à l'épreuve et écrit le script : tout ce qui peut refuser un
+    /// script avant qu'il parte.
+    fn prepare(
+        &self,
+        script: &str,
+        timeout_s: u32,
+        cpu_seconds: u32,
+        work_dir: &Path,
+    ) -> Result<Prepared, ModuleError> {
+        let held = Held::take(&self.busy)?;
+        let access = self.access(Some(work_dir), OperatorRoots::AsDeclared);
+        self.ready(&access, work_dir)?;
+        self.installed()?;
+        let document = self.document(work_dir)?;
+        remove_leftover_scripts(work_dir, &self.cli.script_name);
+        let script_file = work_dir.join(format!(
+            "{SCRIPT_PREFIX}{}-{}-{}",
+            std::process::id(),
+            self.calls.fetch_add(1, Ordering::Relaxed),
+            self.cli.script_name
+        ));
+        self.files
+            .write_script(&script_file, script.as_bytes())
+            .map_err(|why| {
+                ModuleError::Unavailable(format!("the script cannot be written: {why}"))
+            })?;
+        let values = Values {
+            script: Some(&script_file),
+            shared_dir: self.exchange_dir.as_deref(),
+            cpu_seconds,
+            ..self.values(work_dir, document.as_deref())
+        };
+        let spec = self.process(&self.cli.run, &values);
+        // Pris après l'écriture du script, qui ne compte pas comme un fichier produit.
+        let rendered = self.cli.renderer.then(|| {
+            let produced_in: Vec<PathBuf> = std::iter::once(work_dir.to_path_buf())
+                .chain(self.exchange_dir.clone())
+                .collect();
+            let before = snapshot_of(&produced_in);
+            (produced_in, before)
+        });
+        Ok(Prepared {
+            _held: held,
+            script_file,
+            access,
+            spec,
+            rendered,
+            timeout: Duration::from_secs(u64::from(timeout_s)),
+        })
+    }
+
+    /// Exécute le script préparé et lit sa réponse ; le moteur est libre au retour.
+    fn complete(&self, prepared: Prepared) -> Result<ExecReply, ModuleError> {
+        let outcome = self.launch(&prepared.spec, &prepared.access, prepared.timeout);
+        // Le script ne reste sur le disque que pendant son exécution.
+        let _ = std::fs::remove_file(&prepared.script_file);
+        let reply = if self.cli.language == Language::Python {
+            script_reply
+        } else {
+            process_reply
+        };
+        outcome.map(|finished| {
+            let answer = reply(&finished);
+            match &prepared.rendered {
+                Some((produced_in, before))
+                    if answer.ok && !snapshot_of(produced_in).wrote_since(before) =>
+                {
+                    nothing_rendered(answer, &finished)
+                }
+                _ => answer,
+            }
+        })
+    }
+
     /// Le document de travail, créé s'il n'existe pas ; `None` pour un moteur qui n'en garde pas.
     fn document(&self, work_dir: &Path) -> Result<Option<PathBuf>, ModuleError> {
         let Some(described) = &self.cli.document else {
@@ -1187,6 +1298,11 @@ impl InkscapeModule {
     }
 }
 
+fn snapshot_of(directories: &[PathBuf]) -> artifacts::Snapshot {
+    let roots: Vec<&Path> = directories.iter().map(PathBuf::as_path).collect();
+    artifacts::snapshot(&roots)
+}
+
 /// Dit si quelque chose, un lien compris, porte le nom du document de travail. Un simple `stat` :
 /// ce qui s'y trouve est contrôlé par les opérations sur les fichiers du Hub.
 fn document_exists(path: &Path) -> bool {
@@ -1247,66 +1363,25 @@ impl Module for InkscapeModule {
         timeout_s: u32,
         work_dir: &Path,
     ) -> Result<ExecReply, ModuleError> {
-        let _running = match self.busy.try_lock() {
-            Ok(guard) => guard,
-            Err(TryLockError::WouldBlock) => return Err(ModuleError::Busy),
-            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
-        };
-        let access = self.access(Some(work_dir), OperatorRoots::AsDeclared);
-        self.ready(&access, work_dir)?;
-        self.installed()?;
-        let document = self.document(work_dir)?;
-        remove_leftover_scripts(work_dir, &self.cli.script_name);
-        let script_file = work_dir.join(format!(
-            "{SCRIPT_PREFIX}{}-{}-{}",
-            std::process::id(),
-            self.calls.fetch_add(1, Ordering::Relaxed),
-            self.cli.script_name
-        ));
-        self.files
-            .write_script(&script_file, script.as_bytes())
-            .map_err(|why| {
-                ModuleError::Unavailable(format!("the script cannot be written: {why}"))
-            })?;
-        let values = Values {
-            script: Some(&script_file),
-            shared_dir: self.exchange_dir.as_deref(),
-            cpu_seconds: timeout_s,
-            ..self.values(work_dir, document.as_deref())
-        };
-        // Pris après l'écriture du script, qui ne compte pas comme un fichier produit.
-        let produced_in: Vec<&Path> = std::iter::once(work_dir)
-            .chain(self.exchange_dir.as_deref())
-            .collect();
-        let before = self.cli.renderer.then(|| artifacts::snapshot(&produced_in));
-        let spec = self.process(&self.cli.run, &values);
-        let outcome = self.launch(&spec, &access, Duration::from_secs(u64::from(timeout_s)));
-        // Le script ne reste sur le disque que pendant son exécution.
-        let _ = std::fs::remove_file(&script_file);
-        let reply = if self.cli.language == Language::Python {
-            script_reply
-        } else {
-            process_reply
-        };
-        outcome.map(|finished| {
-            let answer = reply(&finished);
-            match &before {
-                Some(before)
-                    if answer.ok && !artifacts::snapshot(&produced_in).wrote_since(before) =>
-                {
-                    nothing_rendered(answer, &finished)
-                }
-                _ => answer,
-            }
-        })
+        let prepared = self.prepare(script, timeout_s, timeout_s, work_dir)?;
+        self.complete(prepared)
+    }
+
+    fn background(
+        self: Arc<Self>,
+        script: &str,
+        timeout_s: u32,
+        work_dir: &Path,
+    ) -> Option<Result<BackgroundRun, ModuleError>> {
+        let cpu_seconds = on_every_processor(u64::from(timeout_s));
+        Some(
+            self.prepare(script, timeout_s, cpu_seconds, work_dir)
+                .map(|prepared| -> BackgroundRun { Box::new(move || self.complete(prepared)) }),
+        )
     }
 
     fn state(&self, capture_path: &Path, work_dir: &Path) -> Result<StateReply, ModuleError> {
-        let _running = match self.busy.try_lock() {
-            Ok(guard) => guard,
-            Err(TryLockError::WouldBlock) => return Err(ModuleError::Busy),
-            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
-        };
+        let _running = Held::take(&self.busy)?;
         self.ready(
             &self.access(Some(work_dir), OperatorRoots::Readable),
             work_dir,

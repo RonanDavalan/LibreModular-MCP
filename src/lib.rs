@@ -15,6 +15,7 @@ pub mod audit;
 pub mod cli;
 pub mod config;
 pub mod engines;
+pub mod jobs;
 pub mod launch;
 pub mod modules;
 pub mod output;

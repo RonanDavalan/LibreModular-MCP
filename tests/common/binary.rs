@@ -157,6 +157,12 @@ impl McpProcess {
         serde_json::from_str(text).expect("a JSON answer")
     }
 
+    /// Tue le processus sans lui laisser le temps de rien faire, et attend sa fin.
+    pub fn kill(mut self) {
+        self.child.kill().expect("kill the Hub");
+        self.child.wait().expect("wait");
+    }
+
     /// Ferme la session et attend le processus ; rend ce qu'il a écrit en plus des lignes déjà lues.
     pub fn finish(self) -> (Output, Vec<String>) {
         let McpProcess {

@@ -28,7 +28,7 @@ use tokio::signal::unix::{SignalKind, signal};
 use tokio::signal::windows::{ctrl_break, ctrl_c};
 
 use crate::audit::{AuditLog, AuditUnavailable};
-use crate::config::{self, APP_DEFAULTS, ConfigError, Limits, Paths};
+use crate::config::{self, APP_DEFAULTS, Background, ConfigError, Limits, Paths};
 use crate::engines::Catalog;
 use crate::registry::{self, Registry};
 use crate::sandbox::{self, Sandbox};
@@ -111,6 +111,7 @@ fn run_in_sandbox(
 #[must_use]
 pub fn example_config_text() -> String {
     let limits = Limits::default();
+    let background = Background::default();
     let mut lines = vec![
         "# LibreModular-MCP configuration. Absent keys keep the strict defaults.".to_owned(),
         String::new(),
@@ -120,6 +121,11 @@ pub fn example_config_text() -> String {
         format!("# max_line_bytes = {}", limits.max_line_bytes),
         format!("# default_timeout_s = {}", limits.default_timeout_s),
         format!("# max_timeout_s = {}", limits.max_timeout_s),
+        "# Jobs a script may leave running in the background (mode cli); 0 refuses them all."
+            .to_owned(),
+        format!("# max_background_jobs = {}", background.max_jobs),
+        "# How long such a job may run, in seconds.".to_owned(),
+        format!("# background_timeout_s = {}", background.timeout_s),
         String::new(),
         "[security]".to_owned(),
         "# Lifts the script guard. The audit journal then records: guard: bypassed.".to_owned(),

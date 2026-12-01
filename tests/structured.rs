@@ -304,6 +304,41 @@ fn get_state_gives_the_same_content_as_text_and_as_structured_result() {
     assert_eq!(absent["connected"], false, "{absent}");
 }
 
+/// Le lancement d'un travail, sa lecture pendant et après, un travail inconnu et le refus d'un pont :
+/// chaque forme suit le schéma de son outil.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_background_job_follows_both_schemas_from_its_launch_to_its_result() {
+    let base = common::private_tempdir();
+    let bridge = scripted_bridge();
+    let hub = hub_with(base.path(), &bridge, "[apps.python]\nenabled = true");
+    let mut asked = Asked::new(&hub);
+    let script = "import time\ntime.sleep(1)\nprint('LMM_RESULT: [3]')\n";
+    let launch =
+        |target: &str| json!({"target_app": target, "script_content": script, "background": true});
+    let launched = asked.call("execute_script", launch("python"));
+    assert_eq!(launched["status"], "running", "{launched}");
+    let target = format!("job:{}", launched["job"].as_str().expect("job"));
+    let running = asked.state(&target);
+    assert_eq!(running["status"], "running", "{running}");
+    let done = loop {
+        let answer = asked.state(&target);
+        if answer["status"] != "running" {
+            break answer;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    assert_eq!(done["result"], json!([3]), "{done}");
+    let unknown = asked.state("job:absent");
+    assert_eq!(unknown["status"], "refused", "{unknown}");
+    let bridged = asked.call("execute_script", launch("gimp"));
+    assert_eq!(bridged["status"], "refused", "{bridged}");
+    // Une réponse de travail privée d'une de ses clés ne suit aucune forme.
+    let mut missing = done.clone();
+    missing.as_object_mut().expect("object").remove("job");
+    must_fail(conforms(&missing, &asked.schemas["get_state"], "get_state"));
+}
+
 #[test]
 fn the_token_and_the_bounds_hold_in_the_structured_result() {
     let base = common::private_tempdir();
