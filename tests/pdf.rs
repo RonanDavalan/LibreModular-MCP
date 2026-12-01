@@ -196,3 +196,78 @@ fn a_missing_renderer_makes_the_engine_unavailable() {
     }
     assert!(!module.health().connected);
 }
+
+/// Le module d'un moteur Python réel, dans son bac, sans que pypdf ni reportlab soient requis.
+fn real_python(name: &'static str, base: &Path) -> InkscapeModule {
+    let spec = match &Catalog::embedded().get(name).expect(name).connection {
+        Connection::Cli(cli) => cli,
+        other => panic!("{name} is not a cli engine: {other:?}"),
+    };
+    let mut paths = default_paths(spec);
+    if paths.contains_key("renderer") {
+        paths.insert("renderer".to_owned(), base.join("fake-renderer"));
+        fs::write(base.join("fake-renderer"), "").expect("fake renderer");
+    }
+    InkscapeModule::from_engine(
+        name,
+        spec,
+        paths,
+        Limits::default(),
+        Vec::new(),
+        Arc::new(HubWorkFiles),
+    )
+    .with_sandbox(Arc::new(Sandbox::new(BINARY.into())))
+}
+
+#[test]
+fn the_script_of_the_pdf_engine_alone_receives_the_overlay() {
+    let base = common::private_tempdir();
+    for (name, expected) in [("pdf", "True"), ("python", "False")] {
+        let work = base.path().join(name);
+        private_directory(&work);
+        let reply = real_python(name, base.path())
+            .execute("print('Overlay' in globals())\n", 30, &work)
+            .expect("execute");
+        assert!(reply.ok, "{name}: {reply:?}");
+        assert_eq!(reply.stdout.trim(), expected, "{name}");
+    }
+}
+
+/// Pour chaque rotation d'une page recadrée, un point du calque porté sur la page se relit au même
+/// endroit dans le repère de la page affichée.
+#[test]
+fn the_overlay_lands_where_the_page_is_read_when_it_is_cropped_and_turned() {
+    let base = common::private_tempdir();
+    let work = base.path().join("pdf");
+    private_directory(&work);
+    let script = r#"
+class Box:
+    def __init__(self, *sides):
+        self.left, self.bottom, self.right, self.top = sides
+
+class Page:
+    mediabox = Box(10, 20, 610, 820)
+    cropbox = Box(60, 80, 560, 770)
+    def __init__(self, rotation):
+        self.rotation = rotation
+
+definitions = Overlay.size.__globals__
+for rotation in (0, 90, 180, 270, -90, 450):
+    page = Page(rotation)
+    width, height = definitions["size_of"](page)
+    assert (width, height) == ((690, 500) if rotation % 180 else (500, 690)), (rotation, width, height)
+    a, b, c, d, e, f = definitions["placement"](page)
+    _, shown, turn = definitions["frame"](page)
+    for u, v in ((0, 0), (width, 0), (0, height), (30, 40)):
+        x, y = a * u + c * v + e, b * u + d * v + f
+        assert definitions["turned"](x, y, shown, turn) == (u, height - v), (rotation, u, v)
+    expected = {0: (50, 50), 90: (60, 50), 180: (50, 60), 270: (50, 50)}[turn]
+    assert definitions["shown_origin"](page) == expected, (rotation, definitions["shown_origin"](page))
+print("placed")
+"#;
+    let reply = real_python("pdf", base.path())
+        .execute(script, 30, &work)
+        .expect("execute");
+    assert!(reply.ok, "{reply:?}");
+    assert_eq!(reply.stdout.trim(), "placed");
+}

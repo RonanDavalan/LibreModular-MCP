@@ -19,6 +19,9 @@ except Exception as error:
     sys.exit(3)
 sys.argv = [target]
 namespace = {"__name__": "__main__"}
+# Les noms qu'une description fournit au script, quand elle met leur définition devant l'amorce.
+if "provided_names" in globals():
+    namespace.update(provided_names())
 try:
     exec(compile(source, "<libremodular>", "exec", dont_inherit=True), namespace)
 except BaseException as error:

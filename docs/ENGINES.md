@@ -272,7 +272,7 @@ Guide: [modules/gnuplot.md](modules/gnuplot.md).
 
 ## `pdf`
 
-Python scripts with pypdf that fill the fields of a copy of a PDF form; one process per script.
+Python scripts with pypdf that fill a copy of a PDF form, by its fields or by text laid over its pages; one process per script.
 
 One process per script, inside the sandbox.
 
@@ -283,6 +283,6 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Python script with pypdf that fills a PDF form. The working document is the file named by `LMM_DOCUMENT`: first copy the form there with shutil.copyfile from a directory the operator declared, then fill that copy; the original is never rewritten. `get_state` lists the fields (name, type, page, value, allowed options) and renders the pages to PNG files: look at them before you say the form is filled. Read docs/modules/pdf.md before the first script: check boxes take one of their options, and list boxes are set by hand. XFA forms are refused. The script runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+> Write a Python script with pypdf that fills a PDF form. The working document is the file named by `LMM_DOCUMENT`: first copy the form there with shutil.copyfile from a directory the operator declared, then fill that copy; the original is never rewritten. `get_state` lists the fields (name, type, page, value, allowed options) and, for each page, its width and height, a PNG image, the same image under a coordinate grid, and its words with their boxes. A form without fields is filled by laying text over the pages: `sheet = Overlay()`, `sheet.text(page, x, y, text, size=11, max_width=None, align="left")` with y the baseline, `sheet.tick(page, (x0, y0, x1, y1))`, then `sheet.save()`; points, origin at the top left of the displayed page, y downward. Look at the page images before you say the form is filled; to correct a position, copy the form again and write everything again. Read docs/modules/pdf.md before the first script: check boxes take one of their options, and list boxes are set by hand. XFA forms are refused. The script runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/pdf.md](modules/pdf.md).
