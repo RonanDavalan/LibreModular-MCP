@@ -126,6 +126,7 @@ set print "-"
 stats LMM_WORK_DIR."/values.dat" using 2 nooutput
 set boxwidth 0.7
 set style fill solid
+set yrange [0:*]
 plot LMM_WORK_DIR."/values.dat" using 1:2 with boxes title "values"
 print sprintf('LMM_RESULT: {"sum": %d}', int(STATS_sum))
 ```
