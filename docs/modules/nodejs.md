@@ -62,6 +62,18 @@ console.log('LMM_RESULT: ' + JSON.stringify({answer: 42}))
   `await` is not allowed at the top level of a CommonJS module: wrap the script in an `async`
   function.
 
+- Give each `Worker` of `worker_threads` the option `resourceLimits: {codeRangeSizeMb: 64}`. Without it,
+  Node.js 24.22.2 reserves 512 MiB for the code of each running worker and, under the memory limit
+  below, ends the process at the third one (`Failed to reserve virtual memory for CodeRange`, signal 5);
+  with it, 16 workers ran at once. Node.js 18.20.4 and 20.19.2 ran 16 workers with or without it.
+
+```js
+const {Worker} = require('worker_threads')
+const worker = new Worker("require('worker_threads').parentPort.postMessage(1)",
+  {eval: true, resourceLimits: {codeRangeSizeMb: 64}})
+worker.on('message', value => console.log('LMM_RESULT: ' + JSON.stringify(value)))
+```
+
 - Write files in `LMM_WORK_DIR`, which keeps them for the next script of this engine.
 - To pass a file to another engine or application, write it in `LMM_SHARED_DIR`.
 

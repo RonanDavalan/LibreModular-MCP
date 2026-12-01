@@ -162,7 +162,7 @@ One process per script, inside the sandbox.
 
 What `get_state` tells the model about writing its scripts:
 
-> Write a Node.js script in CommonJS (`require`, not `import`; `await import()` works); it runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Read these two directories from process.env. Only the modules of Node.js and of the system are certain to exist. To return a value, print `LMM_RESULT: ` + JSON.stringify(value) as the last line of standard output. Files written in the two directories are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
+> Write a Node.js script in CommonJS (`require`, not `import`; `await import()` works); it runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Read these two directories from process.env. Only the modules of Node.js and of the system are certain to exist. To return a value, print `LMM_RESULT: ` + JSON.stringify(value) as the last line of standard output. Give each `Worker` `resourceLimits: {codeRangeSizeMb: 64}`: Node.js 24 otherwise ends the process at the third one, for lack of memory. Files written in the two directories are listed in `artifacts`; use `LMM_SHARED_DIR` to pass a file to another engine.
 
 Guide: [modules/nodejs.md](modules/nodejs.md).
 
