@@ -46,7 +46,7 @@ enden mit dem Exit-Code 2.
     */usr/share/libremodular-mcp/bridges/uno_bridge.py*\
     */usr/share/libremodular-mcp/bridges/jack_bridge.py*
 
-    In einem Klon der Quellen ist es die Datei *uno_bridge.py* oder *jack_bridge.py* in *bridges/generated/*, deren Modus 664 zuerst geändert werden muss, zum Beispiel mit **chmod 600**.
+    In einem Klon der Quellen liegen sie in *bridges/generated/* (*uno_bridge.py*, *jack_bridge.py*), deren Modus 664 zuerst geändert werden muss, zum Beispiel mit **chmod 600**.
 
 **--stop**
 :   Beendet die Brücke, die ein früherer Start gestartet hat, nachdem geprüft wurde, dass der aufgezeichnete Prozess noch diese Brücke ist. LibreOffice läuft weiter: Es zu schließen ist Ihre Sache. Bei **jack** wird der Soundserver nicht berührt.
