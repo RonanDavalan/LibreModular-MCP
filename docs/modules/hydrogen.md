@@ -67,7 +67,10 @@ whole file each time, as the example does, or change the one it finds; after a s
   before you copy, or `ElementTree` writes `ns0:` prefixes that Hydrogen does not read. A sample you wrote yourself is named by its absolute
   path in `<filename>`, with an empty `<drumkit>`.
 - A **pattern** has a `<name>`, a `<size>` in ticks (48 ticks per beat: 192 for four beats), a `<denominator>` and a `<noteList>`. A `<note>` has a
-  `<position>` in ticks, a `<velocity>` from 0 to 1, the `<instrument>` it plays (an id) and the other fields of the example.
+  `<position>` in ticks, a `<velocity>` from 0 to 1, the `<instrument>` it plays (an id) and the other fields of the example. `<pan>` runs from
+  -1 (left channel only) to 1 (right channel only), 0 is the centre: at 0.5 the left channel is halved and the right one keeps its level.
+  `<leadlag>` runs from -1 to 1 and moves the note in time: at 120 beats per minute, -1 plays it 0.045 s earlier, 0.5 plays it 0.026 s later and 1
+  plays it 0.045 s later.
 - The **sequence**, `<patternSequence>`, is a list of `<group>`; each group holds the `<patternID>` (a pattern name) that play together, and the
   groups play one after the other. A song plays only what the sequence names.
 - `<bpm>` is the tempo. The length of the render is the length of the sequence.

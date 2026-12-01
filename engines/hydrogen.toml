@@ -22,7 +22,8 @@ with `stale` true when the song changed after the render. To add an instrument, 
 its tags first), give it an unused <id>, and add <drumkit> with the kit name and <drumkitLookup>2</drumkitLookup>; a sample you wrote yourself is named by its \
 absolute path in <filename>, with an empty <drumkit>. A pattern holds <name>, <size> (192 for four beats), \
 <denominator> and a <noteList> of <note> with <position> (48 per beat), <velocity>, <instrument> (the id) and the \
-usual fields; <patternSequence> lists, group by group, the <patternID> that play one after the other. \
+usual fields: <pan> runs from -1 (left only) to 1 (right only), 0 being the centre, and <leadlag> from -1 to 1 moves \
+the note by up to about 0.045 s at 120 beats per minute, earlier when negative and later when positive; <patternSequence> lists, group by group, the <patternID> that play one after the other. \
 `render(rate=44100, bits=16)` writes LMM_SHARED_DIR/hydrogen.wav and returns its measure; it raises RenderError, \
 with the reason, when Hydrogen would write silence: a song that cannot be read, with no pattern, no sequence or no \
 note, an element in an XML namespace, a pattern, an instrument, a kit or a sample that does not exist. You cannot hear: read the measure, and say that \
