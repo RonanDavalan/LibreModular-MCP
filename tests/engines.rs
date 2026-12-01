@@ -95,6 +95,7 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("lilypond", "renderer", "sound", "lilypond"),
             ("gnuplot", "renderer", "data", "gnuplot"),
             ("pdf", "interpreter", "document", "python"),
+            ("hydrogen", "interpreter", "sound", "python"),
         ]
     );
 }

@@ -33,6 +33,7 @@ the Hub.
 | [`lilypond`](modules/lilypond.md) | renderer | sound | lilypond | `cli` | `lilypond` | 2.24.4 |
 | [`gnuplot`](modules/gnuplot.md) | renderer | data | gnuplot | `cli` | `gnuplot-nox` | 6.0 |
 | [`pdf`](modules/pdf.md) | interpreter | document | python | `cli` | `python3-pypdf` | 5.4.0 |
+| [`hydrogen`](modules/hydrogen.md) | interpreter | sound | python | `cli` | `hydrogen` | 1.2.2 |
 
 ## `gimp`
 
@@ -286,3 +287,20 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script with pypdf that fills a PDF form. The working document is the file named by `LMM_DOCUMENT`: first copy the form there with shutil.copyfile from a directory the operator declared, then fill that copy; the original is never rewritten. `get_state` lists the fields (name, type, page, value, allowed options) and, for each page, its width and height, a PNG image, the same image under a coordinate grid, and its words with their boxes. A form without fields is filled by laying text over the pages: `sheet = Overlay()`, `sheet.text(page, x, y, text, size=11, max_width=None, align="left")` with y the baseline, `sheet.tick(page, (x0, y0, x1, y1))`, then `sheet.save()`; points, origin at the top left of the displayed page, y downward. Look at the page images before you say the form is filled; to correct a position, copy the form again and write everything again. Read docs/modules/pdf.md before the first script: check boxes take one of their options, and list boxes are set by hand. XFA forms are refused. The script runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/pdf.md](modules/pdf.md).
+
+## `hydrogen`
+
+Python scripts that write an Hydrogen drum song and render it to a WAV file with h2cli; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script that writes the Hydrogen song named by `LMM_DOCUMENT` (an XML .h2song file, with xml.etree from the standard library) and ends with `render()`. The first script creates an empty song; `get_state` then gives the song (bpm, instruments, patterns with their number of notes, the sequence), every installed drum kit with the id and name of its instruments, and `render`, the measure of `LMM_SHARED_DIR/hydrogen.wav` as it is now: `duration_s`, `sample_rate`, `bits` and, for each channel, `peak_dbfs`, `rms_dbfs` (null for silence) and `full_scale_samples`, with `stale` true when the song changed after the render. To add an instrument, copy an <instrument> element of /usr/share/hydrogen/data/drumkits/<kit>/drumkit.xml (the files of the kit are read there; remove the XML namespace from its tags first), give it an unused <id>, and add <drumkit> with the kit name and <drumkitLookup>2</drumkitLookup>; a sample you wrote yourself is named by its absolute path in <filename>, with an empty <drumkit>. A pattern holds <name>, <size> (192 for four beats), <denominator> and a <noteList> of <note> with <position> (48 per beat), <velocity>, <instrument> (the id) and the usual fields; <patternSequence> lists, group by group, the <patternID> that play one after the other. `render(rate=44100, bits=16)` writes `LMM_SHARED_DIR/hydrogen.wav` and returns its measure; it raises RenderError, with the reason, when Hydrogen would write silence: a song that cannot be read, with no pattern, no sequence or no note, an element in an XML namespace, a pattern, an instrument, a kit or a sample that does not exist. You cannot hear: read the measure, and say that the sound is measured, never that it sounds good. The script runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/hydrogen.md](modules/hydrogen.md).

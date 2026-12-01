@@ -1,0 +1,67 @@
+schema = 1
+name = "hydrogen"
+order = 190
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that write an Hydrogen drum song and render it to a WAV file with h2cli; one process per script."
+package = "hydrogen"
+tried = ["1.2.2"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script that writes the Hydrogen song named by LMM_DOCUMENT (an XML .h2song file, with xml.etree from \
+the standard library) and ends with `render()`. The first script creates an empty song; `get_state` then gives the \
+song (bpm, instruments, patterns with their number of notes, the sequence), every installed drum kit with the id and \
+name of its instruments, and `render`, the measure of LMM_SHARED_DIR/hydrogen.wav as it is now: `duration_s`, \
+`sample_rate`, `bits` and, for each channel, `peak_dbfs`, `rms_dbfs` (null for silence) and `full_scale_samples`, \
+with `stale` true when the song changed after the render. To add an instrument, copy an <instrument> element of \
+/usr/share/hydrogen/data/drumkits/<kit>/drumkit.xml (the files of the kit are read there; remove the XML namespace from \
+its tags first), give it an unused <id>, and add <drumkit> with the kit name and <drumkitLookup>2</drumkitLookup>; a sample you wrote yourself is named by its \
+absolute path in <filename>, with an empty <drumkit>. A pattern holds <name>, <size> (192 for four beats), \
+<denominator> and a <noteList> of <note> with <position> (48 per beat), <velocity>, <instrument> (the id) and the \
+usual fields; <patternSequence> lists, group by group, the <patternID> that play one after the other. \
+`render(rate=44100, bits=16)` writes LMM_SHARED_DIR/hydrogen.wav and returns its measure; it raises RenderError, \
+with the reason, when Hydrogen would write silence: a song that cannot be read, with no pattern, no sequence or no \
+note, an element in an XML namespace, a pattern, an instrument, a kit or a sample that does not exist. You cannot hear: read the measure, and say that \
+the sound is measured, never that it sounds good. The script runs in a sandbox: no network, no sound server, an \
+empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. To return a \
+value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/h2cli"
+data = "/usr/share/hydrogen/data"
+
+[cli.document]
+name = "current.h2song"
+initial = "hydrogen.document.h2song"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:hydrogen.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:data}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:hydrogen.page.py}{file:hydrogen.state.py}",
+    "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}", "{path:data}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "Hydrogen", "{path:application}", "-v"]
+prefix = "Hydrogen"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

@@ -589,6 +589,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("lilypond", "cli"),
             ("gnuplot", "cli"),
             ("pdf", "cli"),
+            ("hydrogen", "cli"),
         ]
     );
     let base = common::private_tempdir();
