@@ -4,22 +4,22 @@
 
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
-<p align=«center»>
-  <a href=«https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0»><img src=«https://img.shields.io/badge/version-v0.1.0-brightgreen.svg» alt=«Versión v0.1.0»></a>
-  <a href=«../../LICENSE»><img src=«https://img.shields.io/badge/License-MIT-blue.svg» alt=«Licencia: MIT»></a>
-  <a href=«https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml»><img src=«https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg» alt=«Integración continua»></a>
-  <a href=«#inicio-rápido»><img src=«https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg» alt=«Paquetes para Debian, Ubuntu, Fedora, openSUSE Leap y Arch Linux, e instalador para Windows 11»></a>
+<p align="center">
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="Versión v0.1.0"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Licencia: MIT"></a>
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Integración continua"></a>
+  <a href="#inicio-rápido"><img src="https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg" alt="Paquetes para Debian, Ubuntu, Fedora, openSUSE Leap y Arch Linux, e instalador para Windows 11"></a>
 </p>
 
 ## Servidor MCP universal escrito en Rust, con un Hub que solo expone dos herramientas
 
 Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby se ejecutan también solos, en un entorno aislado, donde POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten además un texto fuente en una imagen, un modelo 3D o una partitura; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
 
-<p align=«center»>
-  <img src=«../images/chaine-cinq-applications-v2.png» srcset=«../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x» width=«1120» height=«232» alt=«Un friso: la chispa del modelo, las dos herramientas execute_script y get_state, y cinco miniaturas en una misma línea: una escena 3D para Blender, una chispa sobre un damero para GIMP, un paisaje pintado al anochecer para Krita, un dibujo de órbitas para Inkscape y una carta para LibreOffice.»>
+<p align="center">
+  <img src="../images/chaine-cinq-applications-v2.png" srcset="../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="Un friso: la chispa del modelo, las dos herramientas execute_script y get_state, y cinco miniaturas en una misma línea: una escena 3D para Blender, una chispa sobre un damero para GIMP, un paisaje pintado al anochecer para Krita, un dibujo de órbitas para Inkscape y una carta para LibreOffice.">
 </p>
 
-<p align=«center»><em>Un modelo, dos herramientas, cinco aplicaciones: cada miniatura muestra lo que el Hub hizo en su aplicación.</em></p>
+<p align="center"><em>Un modelo, dos herramientas, cinco aplicaciones: cada miniatura muestra lo que el Hub hizo en su aplicación.</em></p>
 
 El sitio web [libremodular.davalan.fr](https://libremodular.davalan.fr/es/) ofrece páginas para leer en línea sobre los mismos temas:
 

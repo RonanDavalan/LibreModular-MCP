@@ -4,22 +4,22 @@
 
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
-<p align=„center“>
-  <a href=„https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0“><img src=„https://img.shields.io/badge/version-v0.1.0-brightgreen.svg“ alt=„Version v0.1.0“></a>
-  <a href=„../../LICENSE“><img src=„https://img.shields.io/badge/License-MIT-blue.svg“ alt=„Lizenz: MIT“></a>
-  <a href=„https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml“><img src=„https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg“ alt=„Kontinuierliche Integration“></a>
-  <a href=„#schnellstart“><img src=„https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg“ alt=„Pakete für Debian, Ubuntu, Fedora, openSUSE Leap und Arch Linux sowie ein Installationsprogramm für Windows 11“></a>
+<p align="center">
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="Version v0.1.0"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Lizenz: MIT"></a>
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Kontinuierliche Integration"></a>
+  <a href="#schnellstart"><img src="https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg" alt="Pakete für Debian, Ubuntu, Fedora, openSUSE Leap und Arch Linux sowie ein Installationsprogramm für Windows 11"></a>
 </p>
 
 ## Universeller, in Rust geschriebener MCP-Server mit einem Hub, der nur zwei Werkzeuge bereitstellt
 
 Ein einziger MCP-Server, der Hub, mit dem ein Sprachmodell Desktop-Anwendungen steuern kann, indem es Skripte in ihnen ausführt. Eine Anwendung wird über ein Modul und eine Brücke an den Hub angeschlossen; GIMP, Krita, Blender, Inkscape und LibreOffice funktionieren heute, und Skripte in Python, Bash, Lua, JavaScript (Node.js) und Ruby laufen auch für sich, in einer Sandbox, in der POV-Ray, OpenSCAD, Graphviz, LilyPond und Gnuplot außerdem aus einem Quelltext ein Bild, ein 3D-Modell oder Noten erzeugen; der Hub ist darauf ausgelegt, möglichst viele Anwendungen in einem einzigen Server zu verbinden ([CONTRIBUTING.md](../../CONTRIBUTING.md), auf Englisch, sagt, wie man eine weitere hinzufügt).
 
-<p align=„center“>
-  <img src=„../images/chaine-cinq-applications-v2.png“ srcset=„../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x“ width=„1120“ height=„232“ alt=„Ein Fries: der Funke des Modells, die beiden Werkzeuge execute_script und get_state, dann fünf Vorschaubilder in einer Reihe: eine 3D-Szene für Blender, ein Funke auf einem Schachbrettmuster für GIMP, eine gemalte Abendlandschaft für Krita, eine Zeichnung von Umlaufbahnen für Inkscape und ein Brief für LibreOffice.“>
+<p align="center">
+  <img src="../images/chaine-cinq-applications-v2.png" srcset="../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="Ein Fries: der Funke des Modells, die beiden Werkzeuge execute_script und get_state, dann fünf Vorschaubilder in einer Reihe: eine 3D-Szene für Blender, ein Funke auf einem Schachbrettmuster für GIMP, eine gemalte Abendlandschaft für Krita, eine Zeichnung von Umlaufbahnen für Inkscape und ein Brief für LibreOffice.">
 </p>
 
-<p align=„center“><em>Ein Modell, zwei Werkzeuge, fünf Anwendungen: Jedes Vorschaubild zeigt, was der Hub in seiner Anwendung gemacht hat.</em></p>
+<p align="center"><em>Ein Modell, zwei Werkzeuge, fünf Anwendungen: Jedes Vorschaubild zeigt, was der Hub in seiner Anwendung gemacht hat.</em></p>
 
 Die Website [libremodular.davalan.fr](https://libremodular.davalan.fr/de/) bietet Seiten zum Online-Lesen zu denselben Themen:
 
