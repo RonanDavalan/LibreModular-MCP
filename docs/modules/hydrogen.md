@@ -165,7 +165,7 @@ has no pattern, or names a sample that does not exist. It raises `RenderError`, 
 
 A render that fails leaves the previous `hydrogen.wav` alone. Lines starting with `(E)` that Hydrogen prints during a good render do not mean a failure.
 
-Hydrogen renders three minutes of this pattern in under three seconds, the call included, so an ordinary song fits in the time of a call.
+Hydrogen renders three minutes of this pattern in about three seconds, the call included, so an ordinary song fits in the time of a call.
 A song with many instruments and layers, or a long one, can take longer than the 30 seconds a call waits by default: run it with
 `background: true`.
 
