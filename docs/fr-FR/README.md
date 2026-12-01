@@ -110,7 +110,7 @@ Chaque outil déclare un `outputSchema` et rend sa réponse deux fois, à l'iden
 le [guide pour le modèle](GUIDE_LLM.md) montre comment.
 
 `execute_script(target_app: str, script_content: str) -> str` exécute un script complet, dans le langage de la
-cible, dans l'application nommée par `target_app`, ou dans le moteur de ce nom. Il rend le texte d'un objet JSON avec `status` (`ok`, `error`,
+cible, dans l'application nommée par `target_app`, ou dans le moteur de ce nom. Il rend un objet JSON avec `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` ou `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
 (`null`, ou `type`, `message` et `traceback`, ceux de l'application), `artifacts` (les fichiers que l'appel
 a créés ou changés dans ses répertoires de travail et d'échange, chacun avec `path`, `size` et `type`),
@@ -119,7 +119,7 @@ lui-même a refusé le script ou n'a pas pu l'exécuter.
 
 `get_state(target_app: str) -> dict` rend `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (ce qui est propre à l'application), `content_origin`, `screenshot` (le chemin d'un fichier PNG, ou
-`null`) et `warnings` ; la réponse parvient au client sous la forme du texte d'un objet JSON. La cible `hub`
+`null`) et `warnings` ; la réponse parvient au client sous la forme d'un objet JSON, des deux façons ci-dessus. La cible `hub`
 rend la liste des applications configurées, avec pour chacune sa famille (`family`), son domaine (`domain`) et son
 langage (`language`), la manière dont elle est jointe et si elle est connectée, sans exécuter aucun script.
 Une cible dont le mode est `cli` reçoit aussi `usage`, une note sur la façon d'écrire ses scripts, et

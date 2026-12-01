@@ -108,7 +108,7 @@ JSON y como `structuredContent`, rechazos incluidos. Un cliente que ejecuta cód
 (Code Mode) lee el segundo; la [guía para el modelo](GUIDE_LLM.md) muestra cómo.
 
 `execute_script(target_app: str, script_content: str) -> str` ejecuta un script completo, en el lenguaje del
-destino, en la aplicación que nombra `target_app`, o en el motor de ese nombre. Devuelve el texto de un objeto JSON con `status` (`ok`, `error`, `timeout`,
+destino, en la aplicación que nombra `target_app`, o en el motor de ese nombre. Devuelve un objeto JSON con `status` (`ok`, `error`, `timeout`,
 `busy`, `refused` o `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error` (`null`, o `type`,
 `message` y `traceback`, los de la aplicación), `artifacts` (los archivos que la llamada creó o cambió en sus
 directorios de trabajo y de intercambio, cada uno con `path`, `size` y `type`), `truncated` y `reason` cuando el propio Hub rechazó el script o no
@@ -116,7 +116,7 @@ pudo ejecutarlo.
 
 `get_state(target_app: str) -> dict` devuelve `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (lo propio de la aplicación), `content_origin`, `screenshot` (la ruta de un archivo PNG, o `null`) y
-`warnings`; la respuesta llega al cliente como el texto de un objeto JSON. El destino `hub` devuelve la lista de
+`warnings`; la respuesta llega al cliente como un objeto JSON, en las dos formas anteriores. El destino `hub` devuelve la lista de
 aplicaciones configuradas, con la familia (`family`), el ámbito (`domain`) y el lenguaje (`language`) de cada una,
 cómo se llega a ella y si está conectada, sin ejecutar ningún script. Un destino cuyo modo es `cli` recibe además
 `usage`, una nota sobre cómo escribir sus scripts, y `files`, los últimos archivos de sus directorios de trabajo

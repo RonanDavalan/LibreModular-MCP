@@ -111,7 +111,7 @@ JSON und als `structuredContent`, Ablehnungen eingeschlossen. Ein Client, der Co
 ausführt (Code Mode), liest das zweite; der [Leitfaden für das Modell](GUIDE_LLM.md) zeigt, wie.
 
 `execute_script(target_app: str, script_content: str) -> str` führt ein vollständiges Skript in der Sprache des
-Ziels in der von `target_app` benannten Anwendung aus, oder in der Engine dieses Namens. Es liefert den Text eines JSON-Objekts mit `status` (`ok`, `error`,
+Ziels in der von `target_app` benannten Anwendung aus, oder in der Engine dieses Namens. Es liefert ein JSON-Objekt mit `status` (`ok`, `error`,
 `timeout`, `busy`, `refused` oder `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`, `result`, `error`
 (`null`, oder `type`, `message` und `traceback`, die der Anwendung), `artifacts` (die Dateien, die der Aufruf
 in seinem Arbeits- und seinem Austauschverzeichnis angelegt oder geändert hat, jede mit `path`, `size` und
@@ -120,7 +120,7 @@ das Skript abgelehnt hat oder es nicht ausführen konnte.
 
 `get_state(target_app: str) -> dict` liefert `app`, `connected`, `app_version`, `bridge_version`, `captured_at`,
 `state` (was für die Anwendung spezifisch ist), `content_origin`, `screenshot` (der Pfad einer PNG-Datei oder
-`null`) und `warnings`; die Antwort erreicht den Client als Text eines JSON-Objekts. Das Ziel `hub` liefert die
+`null`) und `warnings`; die Antwort erreicht den Client als JSON-Objekt, in beiden oben genannten Formen. Das Ziel `hub` liefert die
 Liste der konfigurierten Anwendungen, mit Familie (`family`), Gebiet (`domain`) und Sprache (`language`) jeder
 Anwendung, wie sie erreicht wird und ob sie verbunden ist, ohne ein Skript auszuführen. Ein Ziel mit dem Modus
 `cli` erhält zusätzlich `usage`, einen Hinweis, wie man seine Skripte schreibt, und `files`, die neuesten Dateien

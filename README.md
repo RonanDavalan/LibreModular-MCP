@@ -112,7 +112,7 @@ Each tool declares an `outputSchema` and returns its answer twice, identical: as
 second; the [guide for the model](docs/GUIDE_LLM.md) shows how.
 
 `execute_script(target_app: str, script_content: str) -> str` runs a complete script, in the language
-of the target, in the application named by `target_app`, or in the engine of that name. It returns the text of a JSON object with `status` (`ok`,
+of the target, in the application named by `target_app`, or in the engine of that name. It returns a JSON object with `status` (`ok`,
 `error`, `timeout`, `busy`, `refused` or `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`,
 `result`, `error` (`null`, or `type`, `message` and `traceback`, the application's own),
 `artifacts` (the files the call created or changed in its work and exchange directories, each with
@@ -120,8 +120,8 @@ of the target, in the application named by `target_app`, or in the engine of tha
 
 `get_state(target_app: str) -> dict` returns `app`, `connected`, `app_version`, `bridge_version`,
 `captured_at`, `state` (what is specific to the application), `content_origin`, `screenshot` (the
-path of a PNG file, or `null`) and `warnings`; the answer reaches the client as the text of a JSON
-object. The target `hub` returns the list of configured applications, with the `family`, `domain` and
+path of a PNG file, or `null`) and `warnings`; the answer reaches the client as a JSON object,
+in the two forms above. The target `hub` returns the list of configured applications, with the `family`, `domain` and
 `language` of each, how each one is reached and whether it is connected, without running any script.
 A target whose mode is `cli` also gets `usage`, a note on how to write its scripts, and `files`, the
 latest files of its work and exchange directories.
