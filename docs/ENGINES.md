@@ -10,6 +10,8 @@ A target is the name passed as `target_app` to `execute_script` and `get_state`.
 by default: `libremodular-mcp engines` says which programs are on the machine and gives the
 configuration lines. Each target links to its guide. *Tried* lists the versions an engine was run with; the guide of each target
 says under which conditions. *Package* is the name of the Debian package.
+Every target of the `cli` mode also needs `/usr/bin/python3`, which starts its program under the limits of
+the Hub.
 
 | Target | Family | Domain | Language | Mode | Package | Tried |
 |--------------------|------------|----------|------------|------|--------------------|--------------|
