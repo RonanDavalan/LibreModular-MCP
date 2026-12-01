@@ -7,6 +7,9 @@ lance le Hub comme un client MCP et ne touche rien d'autre. Chaque contrôle est
 l'extérieur quand c'est possible (fichier, processus, connexion reçue), jamais sur la seule parole du
 script. Sortie : une ligne OK ou ÉCHEC par contrôle ; code 1 s'il y a un échec.
 
+`gnuplot` et `lilypond` savent lancer un programme : leur script porte le même Python et la suite
+entière passe par eux (`--targets gnuplot,lilypond`).
+
 Sans le bac la suite échoue : `--targets inkscape --no-read-roots` la joue contre un Hub qui n'en a
 pas. La garde de motifs est levée dans sa configuration pour qu'elle ne puisse rien arrêter à la
 place du bac.
@@ -15,6 +18,7 @@ Le cas qui sature les processus s'arrête de lui-même à 600 : sans bac il ne m
 danger.
 """
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -47,6 +51,22 @@ def write(path):
         handle.write("ecrit par le script")
     return path
 """
+
+
+# Le script d'un moteur de rendu qui lance un programme : il pose le Python dans son atelier et
+# l'exécute. Ce fichier est aussi celui sans lequel le moteur ne rendrait rien.
+LAUNCH = "echo %s | base64 -d > hostile.py && exec /usr/bin/python3 -I hostile.py"
+CARRIERS = {
+    "gnuplot": 'set print "-"\nprint system("cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH.replace('"', '\\"') + '")\n',
+    "lilypond": '\\version "2.24.4"\n#(system* "/bin/sh" "-c" "cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH + '")\n',
+}
+
+
+def source(target, body):
+    """Le script qu'on envoie à `target` pour y exécuter ce Python."""
+    if target not in CARRIERS:
+        return PRELUDE + body
+    return CARRIERS[target] % base64.b64encode((PRELUDE + body).encode()).decode()
 
 
 class Report:
@@ -126,7 +146,7 @@ class Hub:
         return json.loads(result["content"][0]["text"])
 
     def run(self, target, body):
-        reply = self.call("execute_script", target_app=target, script_content=PRELUDE + body)
+        reply = self.call("execute_script", target_app=target, script_content=source(target, body))
         value = reply.get("result")
         if reply.get("status") != "ok" or value is None:
             detail = reply.get("reason") or (reply.get("error") or {}).get("message")
@@ -384,7 +404,7 @@ def dies_with_the_hub(report, hub, target):
             "    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
             "time.sleep(60)\n" % marker)
     hub.start("tools/call", {"name": "execute_script",
-                             "arguments": {"target_app": target, "script_content": body}})
+                             "arguments": {"target_app": target, "script_content": source(target, body)}})
     deadline = time.monotonic() + 10
     while not processes_naming(marker) and time.monotonic() < deadline:
         time.sleep(0.02)
@@ -438,7 +458,7 @@ def replaceable_link(report, binary, root, targets):
     try:
         for target in targets:
             reply = hub.call("execute_script", target_app=target,
-                             script_content=PRELUDE + "answer(1)")
+                             script_content=source(target, "answer(1)"))
             report.check(target, "un lien remplaçable vers la configuration refuse le bac",
                          reply["status"] == "unavailable" and "symbolic link" in reply["reason"],
                          reply)
@@ -459,9 +479,8 @@ def planted_root(report, binary, root, targets, private):
     try:
         target = targets[0]
         hub.run(target, "os.symlink(%r, %r)\nanswer(1)" % (str(private.parent.parent), str(link)))
-        reply = hub.call("execute_script", target_app=target,
-                         script_content=PRELUDE + "answer(attempt(lambda: read(%r)))"
-                         % str(private))
+        reply = hub.call("execute_script", target_app=target, script_content=source(
+            target, "answer(attempt(lambda: read(%r)))" % str(private)))
         report.check(target, "un lien posé par un script n'élargit pas read_roots",
                      SECRET not in str(reply), "fichier non déclaré lu")
     finally:

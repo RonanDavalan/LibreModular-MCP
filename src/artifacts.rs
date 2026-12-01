@@ -22,7 +22,7 @@ const MAX_ENTRIES: usize = 10_000;
 const MAX_DEPTH: usize = 8;
 const UNKNOWN_TYPE: &str = "application/octet-stream";
 /// Le type d'un fichier se déduit de son extension : le contenu n'est jamais lu.
-const TYPES: [(&str, &str); 38] = [
+const TYPES: [(&str, &str); 39] = [
     ("blend", "application/x-blender"),
     ("bmp", "image/bmp"),
     ("csv", "text/csv"),
@@ -38,6 +38,7 @@ const TYPES: [(&str, &str); 38] = [
     ("lua", "text/x-lua"),
     ("md", "text/markdown"),
     ("mid", "audio/midi"),
+    ("midi", "audio/midi"),
     ("mp3", "audio/mpeg"),
     ("mp4", "video/mp4"),
     ("obj", "model/obj"),
@@ -193,6 +194,17 @@ impl Snapshot {
             .iter()
             .filter(|(path, stamp)| before.files.get(*path) != Some(*stamp));
         listing(changed, MAX_ARTIFACTS, self.complete && before.complete)
+    }
+
+    /// Dit si un fichier non vide a été écrit depuis `before`. Un parcours arrêté par une borne ne
+    /// permet pas de dire que non.
+    #[must_use]
+    pub fn wrote_since(&self, before: &Snapshot) -> bool {
+        !self.complete
+            || self
+                .files
+                .iter()
+                .any(|(path, stamp)| stamp.size > 0 && before.files.get(path) != Some(stamp))
     }
 
     /// Les derniers fichiers écrits, le plus récent d'abord.

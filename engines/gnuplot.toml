@@ -1,0 +1,46 @@
+schema = 1
+name = "gnuplot"
+order = 170
+family = "renderer"
+domain = "data"
+language = "gnuplot"
+description = "Gnuplot scripts plotted to a PNG image, one isolated process per script."
+package = "gnuplot-nox"
+tried = ["6.0"]
+mode = "cli"
+
+[cli]
+script_name = "plot.gp"
+usage = """
+Write a Gnuplot 6 script. The terminal is already `pngcairo size 960,600` and the output is \
+LMM_SHARED_DIR/gnuplot.png, replaced by each call that plots into it; a script may choose another terminal and \
+`set output`. The variables LMM_SHARED_DIR and LMM_WORK_DIR are defined: \
+`plot LMM_SHARED_DIR.\"/data.csv\" using 1:2`. To return a value: `set print \"-\"` then \
+`print \"LMM_RESULT: 1\"` as the last output. \
+It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), \
+LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends without \
+an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right."""
+
+[cli.paths]
+application = "/usr/bin/gnuplot"
+interpreter = "/usr/bin/python3"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:gnuplot.run.py}", "{path:application}", "{script}",
+]
+
+[cli.version]
+program = "application"
+args = ["--version"]
+prefix = "gnuplot"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256

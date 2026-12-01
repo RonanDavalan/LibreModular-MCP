@@ -102,6 +102,11 @@ pub enum Language {
     Lua,
     Javascript,
     Ruby,
+    Povray,
+    Openscad,
+    Dot,
+    Lilypond,
+    Gnuplot,
 }
 
 impl Language {
@@ -113,6 +118,11 @@ impl Language {
             Language::Lua => "lua",
             Language::Javascript => "javascript",
             Language::Ruby => "ruby",
+            Language::Povray => "povray",
+            Language::Openscad => "openscad",
+            Language::Dot => "dot",
+            Language::Lilypond => "lilypond",
+            Language::Gnuplot => "gnuplot",
         }
     }
 }
@@ -127,6 +137,8 @@ pub enum Piece {
     Document,
     /// Le répertoire de travail.
     WorkDir,
+    /// Le répertoire d'échange.
+    SharedDir,
     /// Le fichier que l'aperçu doit écrire.
     Output,
     CpuSeconds,
@@ -189,6 +201,8 @@ pub struct WindowsSpec {
 pub struct CliSpec {
     /// Le langage des scripts : il dit comment une erreur se lit.
     pub language: Language,
+    /// Un moteur de rendu : un script qui ne laisse aucun fichier n'a pas réussi.
+    pub renderer: bool,
     /// La note d'usage que `get_state` donne au modèle.
     pub usage: Option<String>,
     /// La fin du nom du fichier où un script est écrit.
@@ -410,6 +424,7 @@ impl Context<'_> {
             "script" => Piece::Script,
             "document" => Piece::Document,
             "work_dir" => Piece::WorkDir,
+            "shared_dir" => Piece::SharedDir,
             "output" => Piece::Output,
             "cpu_seconds" => Piece::CpuSeconds,
             "memory_bytes" => Piece::MemoryBytes,
@@ -502,7 +517,7 @@ fn windows_spec(
     })
 }
 
-fn cli_spec(raw: RawCli, language: Language, files: &Files) -> Checked<CliSpec> {
+fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> Checked<CliSpec> {
     require(
         language == Language::Python || raw.windows.is_none(),
         "cli.windows needs the language python, which the script guard reads",
@@ -539,7 +554,7 @@ fn cli_spec(raw: RawCli, language: Language, files: &Files) -> Checked<CliSpec> 
         allowed
     };
     let limits = |extra: &[Piece]| [LIMIT_PIECES.as_slice(), extra].concat();
-    let run_pieces = with_document(limits(&[Piece::Script, Piece::WorkDir]));
+    let run_pieces = with_document(limits(&[Piece::Script, Piece::WorkDir, Piece::SharedDir]));
     let state_pieces = with_document(limits(&[Piece::WorkDir]));
     let preview_pieces = with_document(limits(&[Piece::WorkDir, Piece::Output]));
     let command = |command: RawCommand, allowed: &[Piece]| {
@@ -603,6 +618,7 @@ fn cli_spec(raw: RawCli, language: Language, files: &Files) -> Checked<CliSpec> 
     require(raw.sandbox.processes > 0, "cli.sandbox.processes is zero")?;
     Ok(CliSpec {
         language,
+        renderer: family == Family::Renderer,
         usage: raw.usage,
         sandbox: raw.sandbox,
         script_name: raw.script_name,
@@ -622,6 +638,7 @@ fn connection(
     tcp: Option<RawTcp>,
     uno: Option<RawUno>,
     cli: Option<RawCli>,
+    family: Family,
     language: Language,
     files: &Files,
 ) -> Checked<Connection> {
@@ -638,9 +655,9 @@ fn connection(
                 document_family: uno.document_family,
             })
         }
-        ("cli", None, None, Some(cli)) => {
-            Ok(Connection::Cli(Box::new(cli_spec(cli, language, files)?)))
-        }
+        ("cli", None, None, Some(cli)) => Ok(Connection::Cli(Box::new(cli_spec(
+            cli, family, language, files,
+        )?))),
         _ => Err("mode must be tcp, uno or cli, with its table and no other".to_owned()),
     }
 }
@@ -663,13 +680,25 @@ fn parse(file: &str, text: &str, files: &Files) -> Checked<Engine> {
         "a language other than python needs the mode cli",
     )?;
     require(
+        raw.family != Family::Renderer || raw.mode == "cli",
+        "a renderer needs the mode cli",
+    )?;
+    require(
         raw.program
             .as_deref()
             .is_none_or(|program| raw.mode != "cli" && program.starts_with('/')),
         "program is an absolute path, for an engine joined by a bridge",
     )?;
     Ok(Engine {
-        connection: connection(&raw.mode, raw.tcp, raw.uno, raw.cli, raw.language, files)?,
+        connection: connection(
+            &raw.mode,
+            raw.tcp,
+            raw.uno,
+            raw.cli,
+            raw.family,
+            raw.language,
+            files,
+        )?,
         program: raw.program,
         name: raw.name,
         order: raw.order,

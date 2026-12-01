@@ -89,6 +89,11 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("lua", "interpreter", "script", "lua"),
             ("nodejs", "interpreter", "script", "javascript"),
             ("ruby", "interpreter", "script", "ruby"),
+            ("povray", "renderer", "3d", "povray"),
+            ("openscad", "renderer", "3d", "openscad"),
+            ("graphviz", "renderer", "2d", "dot"),
+            ("lilypond", "renderer", "sound", "lilypond"),
+            ("gnuplot", "renderer", "data", "gnuplot"),
         ]
     );
 }

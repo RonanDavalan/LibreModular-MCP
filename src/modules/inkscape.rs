@@ -32,6 +32,7 @@ use rustix::process::{
 };
 use serde_json::{Map, Value, json};
 
+use crate::artifacts;
 #[cfg(windows)]
 use crate::config;
 use crate::config::Limits;
@@ -286,6 +287,7 @@ struct Values<'a> {
     script: Option<&'a Path>,
     document: Option<&'a Path>,
     work_dir: Option<&'a Path>,
+    shared_dir: Option<&'a Path>,
     output: Option<&'a Path>,
     cpu_seconds: u32,
     memory_bytes: u64,
@@ -304,6 +306,7 @@ fn expand(argument: &Argument, paths: &ProgramPaths, values: &Values<'_>) -> OsS
             Piece::Script => path(&mut text, values.script),
             Piece::Document => path(&mut text, values.document),
             Piece::WorkDir => path(&mut text, values.work_dir),
+            Piece::SharedDir => path(&mut text, values.shared_dir),
             Piece::Output => path(&mut text, values.output),
             Piece::CpuSeconds => text.push(values.cpu_seconds.max(1).to_string()),
             Piece::MemoryBytes => text.push(values.memory_bytes.to_string()),
@@ -818,6 +821,22 @@ pub fn process_reply(finished: &Finished) -> ExecReply {
     }
 }
 
+/// La réponse d'un moteur de rendu qui s'est terminé sans erreur et sans rien rendre : ce que le
+/// programme a écrit sur sa sortie d'erreur dit pourquoi.
+fn nothing_rendered(answer: ExecReply, finished: &Finished) -> ExecReply {
+    ExecReply {
+        ok: false,
+        result: Value::Null,
+        error: json!({
+            "type": "NoOutput",
+            "message": "the process ended without an error and wrote no file, or only empty ones, \
+                        in the work and exchange directories",
+            "traceback": traceback_of(finished),
+        }),
+        ..answer
+    }
+}
+
 /// La version que la commande de version a affichée : le mot qui suit `prefix` en tête de ligne.
 fn parse_version(output: &str, prefix: &str) -> Option<String> {
     output.lines().find_map(|line| {
@@ -1251,9 +1270,15 @@ impl Module for InkscapeModule {
             })?;
         let values = Values {
             script: Some(&script_file),
+            shared_dir: self.exchange_dir.as_deref(),
             cpu_seconds: timeout_s,
             ..self.values(work_dir, document.as_deref())
         };
+        // Pris après l'écriture du script, qui ne compte pas comme un fichier produit.
+        let produced_in: Vec<&Path> = std::iter::once(work_dir)
+            .chain(self.exchange_dir.as_deref())
+            .collect();
+        let before = self.cli.renderer.then(|| artifacts::snapshot(&produced_in));
         let spec = self.process(&self.cli.run, &values);
         let outcome = self.launch(&spec, &access, Duration::from_secs(u64::from(timeout_s)));
         // Le script ne reste sur le disque que pendant son exécution.
@@ -1263,7 +1288,17 @@ impl Module for InkscapeModule {
         } else {
             process_reply
         };
-        outcome.map(|finished| reply(&finished))
+        outcome.map(|finished| {
+            let answer = reply(&finished);
+            match &before {
+                Some(before)
+                    if answer.ok && !artifacts::snapshot(&produced_in).wrote_since(before) =>
+                {
+                    nothing_rendered(answer, &finished)
+                }
+                _ => answer,
+            }
+        })
     }
 
     fn state(&self, capture_path: &Path, work_dir: &Path) -> Result<StateReply, ModuleError> {

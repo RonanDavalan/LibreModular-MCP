@@ -1,0 +1,48 @@
+schema = 1
+name = "openscad"
+order = 140
+family = "renderer"
+domain = "3d"
+language = "openscad"
+description = "OpenSCAD models exported to STL (3D) or SVG (2D) with a PNG preview, one isolated process per script."
+package = "openscad"
+tried = ["2021.01"]
+mode = "cli"
+
+[cli]
+script_name = "model.scad"
+usage = """
+Write a complete OpenSCAD program. A 3D model is exported to LMM_SHARED_DIR/openscad.stl, a 2D model to \
+LMM_SHARED_DIR/openscad.svg, and either is drawn in LMM_SHARED_DIR/openscad.png (three-quarter view for 3D, \
+no colour() of the model); each call replaces them. The variables LMM_SHARED_DIR and LMM_WORK_DIR are defined: \
+`import(str(LMM_SHARED_DIR, \"/part.stl\"));`. `use <file.scad>` also searches LMM_SHARED_DIR. Do not print an LMM_RESULT \
+line: on success `result` already holds the size of the bounding box and the number of triangles or paths. \
+It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), \
+LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends without \
+an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right."""
+
+[cli.paths]
+application = "/usr/bin/openscad"
+interpreter = "/usr/bin/python3"
+
+# OpenSCAD 2021.01 ne dessine une image qu'avec un serveur X, que le bac interdit : l'amorce exporte
+# la géométrie puis la trace elle-même.
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:openscad.run.py}", "{path:application}", "{script}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "OpenSCAD", "{path:application}", "--version"]
+prefix = "OpenSCAD"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256

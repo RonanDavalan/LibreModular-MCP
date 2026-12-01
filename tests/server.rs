@@ -583,6 +583,11 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("lua", "cli"),
             ("nodejs", "cli"),
             ("ruby", "cli"),
+            ("povray", "cli"),
+            ("openscad", "cli"),
+            ("graphviz", "cli"),
+            ("lilypond", "cli"),
+            ("gnuplot", "cli"),
         ]
     );
     let base = common::private_tempdir();
