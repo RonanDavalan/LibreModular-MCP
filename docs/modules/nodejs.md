@@ -105,7 +105,7 @@ the work and exchange directories, newest first.
 |---|---|
 | Wall-clock time | `default_timeout_s` (30 s by default); every process of the sandbox is then killed, and the answer is `timeout`. A background job runs for at most `background_timeout_s` (3600 s by default) instead. |
 | `RLIMIT_CPU` | The same number of seconds; for a background job, its seconds multiplied by the number of processors |
-| `RLIMIT_DATA` (memory a process writes to) | 2 GiB per process. Node.js reserves far more address space than it uses, so its address space is not bounded |
+| `RLIMIT_DATA` (memory a process writes to) | 2 GiB per process. Node.js reserves far more address space than it uses, so its address space is not bounded. A script that reaches this limit gets an error, or ends with `SIGABRT` (`Committing semi space failed`) when Node.js itself can take no more |
 | `RLIMIT_NOFILE` | 256 open files |
 | `RLIMIT_CORE` | 0: no core dump |
 | Processes and threads at once | 256 |
