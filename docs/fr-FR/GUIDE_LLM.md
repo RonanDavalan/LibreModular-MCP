@@ -27,7 +27,9 @@ fichier.
 ## 3. Écrivez un seul script complet, dans le langage de l'application
 
 Le langage est celui que `get_state("hub")` donne pour la cible : Python pour les applications, et Python, Bash,
-Lua, JavaScript ou Ruby pour les moteurs qui exécutent un script comme un processus. Écrivez tout le travail dans un seul script plutôt que dans
+Lua, JavaScript ou Ruby pour les moteurs qui exécutent un script comme un processus ; pour une cible de la
+famille `renderer`, le script est une source dans son langage (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot),
+qui ne réussit que si elle laisse un fichier : regardez l'image avant de dire qu'elle est juste. Écrivez tout le travail dans un seul script plutôt que dans
 plusieurs petits. Dans une application jointe par un pont (`mode` `tcp` ou `uno`), laissez ce que vous voulez récupérer
 dans la variable `result`, sous la forme d'une valeur que JSON sait représenter : nombres, texte, listes,
 dictionnaires. Dans une cible dont le `mode` est `cli` (Inkscape et ces moteurs), affichez plutôt `LMM_RESULT: `
@@ -49,7 +51,7 @@ avez besoin y manque, demandez à l'opérateur de déclarer son répertoire. (So
 | `status` | Signification et conduite à tenir |
 |---|---|
 | `ok` | Le script est allé jusqu'au bout. Lisez `result`, `stdout` et `artifacts`. |
-| `error` | Le script ou l'application a levé une exception, ou le processus a échoué. `error.traceback` est la trace d'erreur propre à l'application, ou la fin de la sortie d'erreur du processus ; ses numéros de ligne sont ceux de votre script. Corrigez la cause. |
+| `error` | Le script ou l'application a levé une exception, ou le processus a échoué. `error.traceback` est la trace d'erreur propre à l'application, ou la fin de la sortie d'erreur du processus ; ses numéros de ligne sont ceux de votre script. Un moteur de rendu qui s'est terminé sans erreur et n'a écrit aucun fichier répond `error` avec le type `NoOutput`. Corrigez la cause. |
 | `refused` | Le Hub n'a pas envoyé le script, et `reason` en donne la raison. Pour le garde-fou de script (qui ne s'applique pas à une cible en bac à sable), il nomme la catégorie (`G-1` suppression de fichier, `G-2` lancement de processus, `G-3` accès réseau, `G-4` écriture hors du répertoire de travail, `G-5` contournement de l'analyse), la construction et la ligne : réécrivez sans elle, et n'essayez pas de la dissimuler au garde-fou, que seul l'opérateur peut lever. Les autres raisons sont un script qui dépasse la limite de taille, une cible absente de la liste, ou un journal d'audit que le Hub ne peut pas écrire. |
 | `timeout` | Le script a duré plus longtemps que le délai accordé. Raccourcissez le travail ou découpez-le. |
 | `busy` | L'application exécute encore un script précédent, qui peut être celui d'un autre client. N'en envoyez pas un autre ; demandez à l'opérateur ou attendez. |

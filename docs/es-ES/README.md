@@ -13,7 +13,7 @@
 
 ## Servidor MCP universal escrito en Rust, con un Hub que solo expone dos herramientas
 
-Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby se ejecutan también solos, en un entorno aislado; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
+Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy, y los scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby se ejecutan también solos, en un entorno aislado, donde POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten además un texto fuente en una imagen, un modelo 3D o una partitura; el Hub está pensado para conectar el mayor número posible de aplicaciones en un único servidor ([CONTRIBUTING.md](../../CONTRIBUTING.md), en inglés, explica cómo añadir una).
 
 <p align=«center»>
   <img src=«../images/chaine-cinq-applications-v2.png» srcset=«../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x» width=«1120» height=«232» alt=«Un friso: la chispa del modelo, las dos herramientas execute_script y get_state, y cinco miniaturas en una misma línea: una escena 3D para Blender, una chispa sobre un damero para GIMP, un paisaje pintado al anochecer para Krita, un dibujo de órbitas para Inkscape y una carta para LibreOffice.»>
@@ -49,7 +49,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` exige `--allo
 libremodular-mcp init
 ```
 
-El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs` y `ruby` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
+El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` y `gnuplot` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
 
 El paquete instala también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán y español.
 
@@ -139,7 +139,7 @@ de una actualización, reinicie los puentes como dicen sus guías en *Actualizar
 
 ## Aplicaciones
 
-La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs` y `ruby` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
+La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` y `gnuplot` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
 que las guías dan como probadas; la guía de cada aplicación dice en qué condiciones y qué no formó parte de la
 prueba.
 
@@ -155,11 +155,16 @@ prueba.
 | `lua` | Lua | `cli` | 5.4.7 | [docs/modules/lua.md](../modules/lua.md) |
 | `nodejs` | Node.js | `cli` | 20.19.2 | [docs/modules/nodejs.md](../modules/nodejs.md) |
 | `ruby` | Ruby | `cli` | 3.3.14 | [docs/modules/ruby.md](../modules/ruby.md) |
+| `povray` | POV-Ray | `cli` | 3.7.0.10 | [docs/modules/povray.md](../modules/povray.md) |
+| `openscad` | OpenSCAD | `cli` | 2021.01 | [docs/modules/openscad.md](../modules/openscad.md) |
+| `graphviz` | Graphviz | `cli` | 2.42.4 | [docs/modules/graphviz.md](../modules/graphviz.md) |
+| `lilypond` | LilyPond | `cli` | 2.24.4 | [docs/modules/lilypond.md](../modules/lilypond.md) |
+| `gnuplot` | Gnuplot | `cli` | 6.0 | [docs/modules/gnuplot.md](../modules/gnuplot.md) |
 
 Los modos: `tcp`, un puente cargado en la aplicación escucha en un puerto local; `uno`, un puente independiente se
 conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta cada script, en un entorno aislado.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs` y `ruby`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada.
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond` y `gnuplot`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada.
 
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
 puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y

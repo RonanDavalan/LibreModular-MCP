@@ -27,7 +27,9 @@ leer ese archivo.
 ## 3. Escriba un script completo, en el lenguaje de la aplicación
 
 El lenguaje es el que `get_state("hub")` indica para el destino: Python para las aplicaciones, y Python, Bash, Lua,
-JavaScript o Ruby para los motores que ejecutan un script como un proceso. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. En una aplicación conectada por un puente (`mode` `tcp` o `uno`), deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. En un destino cuyo `mode` es `cli` (Inkscape y esos motores), imprima en su lugar `LMM_RESULT: ` seguido de JSON como última línea, sea cual sea el lenguaje. Lo que imprime el script vuelve en `stdout`. La guía de cada destino, `docs/modules/<name>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) y un ejemplo.
+JavaScript o Ruby para los motores que ejecutan un script como un proceso; en un destino de la familia
+`renderer`, el script es un texto fuente en su propio lenguaje (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot),
+que solo tiene éxito si deja un archivo: mire la imagen antes de decir que es correcta. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. En una aplicación conectada por un puente (`mode` `tcp` o `uno`), deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. En un destino cuyo `mode` es `cli` (Inkscape y esos motores), imprima en su lugar `LMM_RESULT: ` seguido de JSON como última línea, sea cual sea el lenguaje. Lo que imprime el script vuelve en `stdout`. La guía de cada destino, `docs/modules/<name>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) y un ejemplo.
 
 Cada script de un destino `cli` es un proceso nuevo: de él solo quedan los archivos que escribió. Falle con claridad: termine con un código distinto de cero o con una excepción cuando el trabajo no está hecho (en Bash, empiece por `set -euo pipefail`).
 
@@ -38,7 +40,7 @@ El script de un destino `cli` se ejecuta en un entorno aislado: lee los archivos
 | `status` | Significado y qué hacer |
 |---|---|
 | `ok` | El script se ejecutó hasta el final. Lea `result`, `stdout` y `artifacts`. |
-| `error` | El script o la aplicación lanzaron una excepción, o el proceso falló. `error.traceback` es la traza de error propia de la aplicación, o el final de la salida de error del proceso; sus números de línea son las líneas de su script. Corrija la causa. |
+| `error` | El script o la aplicación lanzaron una excepción, o el proceso falló. `error.traceback` es la traza de error propia de la aplicación, o el final de la salida de error del proceso; sus números de línea son las líneas de su script. Un motor de renderizado que terminó sin error y no escribió ningún archivo responde `error` con el tipo `NoOutput`. Corrija la causa. |
 | `refused` | El Hub no envió el script y `reason` dice por qué. Si la causa es la compuerta de scripts (que no se aplica a un destino aislado), esa razón nombra la categoría (`G-1` eliminación de archivos, `G-2` lanzamiento de procesos, `G-3` acceso a la red, `G-4` escritura fuera del directorio de trabajo, `G-5` evasión del análisis), la construcción y la línea: reescriba sin esa construcción y no intente ocultársela a la compuerta, que solo el operador puede levantar. Otras causas son un script que supera el límite de tamaño, un destino que no está listado o un diario de auditoría en el que el Hub no puede escribir. |
 | `timeout` | El script se ejecutó más tiempo del permitido. Acorte el trabajo o divídalo. |
 | `busy` | La aplicación aún está ejecutando un script anterior, que puede ser de otro cliente. No envíe otro; pregunte al operador o espere. |

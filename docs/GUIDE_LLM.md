@@ -26,7 +26,9 @@ read that file.
 ## 3. Write one complete script, in the application's language
 
 The language is the one `get_state("hub")` gives for the target: Python for the applications, and
-Python, Bash, Lua, JavaScript or Ruby for the engines that run a script as a process. Write the whole job in one script rather than
+Python, Bash, Lua, JavaScript or Ruby for the engines that run a script as a process; for a target of
+family `renderer` the script is a source in its own language (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot),
+which succeeds only if it leaves a file: look at the image before you say it is right. Write the whole job in one script rather than
 many small ones. In an application joined by a bridge (`mode` `tcp` or `uno`), leave what you want
 back in the variable `result`, as a value JSON can represent: numbers, text, lists, dictionaries.
 In a target whose `mode` is `cli` (Inkscape and these engines), print `LMM_RESULT: ` followed by JSON
@@ -48,7 +50,7 @@ missing there, ask the operator to declare its directory. (On Windows, Inkscape 
 | `status` | Meaning and what to do |
 |---|---|
 | `ok` | The script ran to its end. Read `result`, `stdout` and `artifacts`. |
-| `error` | The script or the application raised, or the process failed. `error.traceback` is the application's own trace, or the end of the error output of the process; its line numbers are the lines of your script. Fix the cause. |
+| `error` | The script or the application raised, or the process failed. `error.traceback` is the application's own trace, or the end of the error output of the process; its line numbers are the lines of your script. A renderer that ended without error and wrote no file answers `error` with the type `NoOutput`. Fix the cause. |
 | `refused` | The Hub did not send the script, and `reason` says why. For the safety guard (which does not apply to a sandboxed target) it names the category (`G-1` file deletion, `G-2` process launch, `G-3` network access, `G-4` write outside the work directory, `G-5` analysis bypass), the construct and the line: rewrite without it, and do not try to hide it from the guard, which only the operator can lift. Other reasons are a script over the size limit, a target that is not listed, or a journal the Hub cannot write. |
 | `timeout` | The script ran longer than the time allowed. Shorten the work or split it. |
 | `busy` | The application is still running an earlier script, which may be another client's. Do not send another one; ask the operator or wait. |

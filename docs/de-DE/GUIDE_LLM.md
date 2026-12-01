@@ -26,7 +26,9 @@ Datei lesen können.
 ## 3. Schreiben Sie ein einziges vollständiges Skript in der Sprache der Anwendung
 
 Die Sprache ist die, die `get_state("hub")` für das Ziel nennt: Python für die Anwendungen und Python, Bash, Lua,
-JavaScript oder Ruby für die Engines, die ein Skript als Prozess ausführen. Schreiben Sie die ganze Aufgabe in ein Skript statt in viele kleine. Legen Sie
+JavaScript oder Ruby für die Engines, die ein Skript als Prozess ausführen; bei einem Ziel der Familie
+`renderer` ist das Skript ein Quelltext in seiner eigenen Sprache (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot),
+der nur gelingt, wenn er eine Datei hinterlässt: Sehen Sie sich das Bild an, bevor Sie es für richtig erklären. Schreiben Sie die ganze Aufgabe in ein Skript statt in viele kleine. Legen Sie
 in einer Anwendung, die über eine Brücke angeschlossen ist (`mode` `tcp` oder `uno`), in der Variablen `result` ab,
 was Sie zurückerhalten möchten, und zwar als Wert, den JSON darstellen kann: Zahlen, Text, Listen, Wörterbücher. In
 einem Ziel, dessen `mode` `cli` ist (Inkscape und diese Engines), geben Sie stattdessen als letzte Zeile `LMM_RESULT: `
@@ -48,7 +50,7 @@ brauchen, bitten Sie den Bediener, ihr Verzeichnis anzugeben. (Unter Windows hat
 | `status` | Bedeutung und was zu tun ist |
 |---|---|
 | `ok` | Das Skript ist bis zum Ende gelaufen. Lesen Sie `result`, `stdout` und `artifacts`. |
-| `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst, oder der Prozess ist gescheitert. `error.traceback` ist die eigene Fehlerspur der Anwendung oder das Ende der Fehlerausgabe des Prozesses; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Beheben Sie die Ursache. |
+| `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst, oder der Prozess ist gescheitert. `error.traceback` ist die eigene Fehlerspur der Anwendung oder das Ende der Fehlerausgabe des Prozesses; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Eine Render-Engine, die ohne Fehler endet und keine Datei schreibt, antwortet mit `error` und dem Typ `NoOutput`. Beheben Sie die Ursache. |
 | `refused` | Der Hub hat das Skript nicht abgeschickt, und `reason` nennt den Grund. Bei der Skriptsperre (die für ein Ziel in der Sandbox nicht gilt) nennt er die Kategorie (`G-1` Dateilöschung, `G-2` Prozessstart, `G-3` Netzwerkzugriff, `G-4` Schreiben außerhalb des Arbeitsverzeichnisses, `G-5` Umgehung der Analyse), das Konstrukt und die Zeile: Schreiben Sie das Skript ohne dieses Konstrukt neu und versuchen Sie nicht, es vor der Sperre zu verbergen; nur der Bediener kann sie aufheben. Andere Gründe sind ein Skript, das die Größenbegrenzung überschreitet, ein Ziel, das nicht in der Liste steht, oder ein Audit-Journal, das der Hub nicht schreiben kann. |
 | `timeout` | Das Skript ist länger gelaufen, als erlaubt ist. Verkürzen Sie die Arbeit oder teilen Sie sie auf. |
 | `busy` | Die Anwendung führt noch ein früheres Skript aus, das von einem anderen Client stammen kann. Senden Sie kein weiteres; fragen Sie den Bediener oder warten Sie. |
