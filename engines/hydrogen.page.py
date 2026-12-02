@@ -183,7 +183,8 @@ def checked_song(path, data):
 
 def preferences(data):
     """Les préférences du paquet avec le pilote de son nul et aucun pilote MIDI : h2cli n'essaie ni JACK ni
-    ALSA, qui prennent vingt-cinq secondes et lancent un serveur de son."""
+    ALSA, qui prennent vingt-cinq secondes et lancent un serveur de son. Hydrogen 1.2.6 et suivants ne
+    reconnaissent plus ce nom et reviennent à JACK : le rendu interdit alors le démarrage de `jackd`."""
     import os
     import re
 
@@ -243,6 +244,7 @@ def render(rate=44100, bits=16, timeout=20):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 cwd=work,
+                env=dict(os.environ, JACK_NO_START_SERVER="1"),
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired:

@@ -40,6 +40,7 @@ with open("calls.log", "a", encoding="utf-8") as log:
         "args": args,
         "audio": re.findall(r"<audio_driver>(.*?)</audio_driver>", conf),
         "midi": re.findall(r"<driverName>(.*?)</driverName>", conf),
+        "jack_no_start": os.environ.get("JACK_NO_START_SERVER"),
     }) + "\n")
 found = re.search(r"<name>(.*?)</name>", text)
 mode = found.group(1) if found else ""
@@ -236,6 +237,15 @@ fn the_preferences_given_to_hydrogen_have_no_sound_driver() {
     let launch = &fixture.launches()[0];
     assert_eq!(launch["audio"], json!(["NullDriver"]), "{launch}");
     assert_eq!(launch["midi"], json!(["None"]), "{launch}");
+}
+
+#[test]
+fn hydrogen_never_starts_a_sound_server_even_when_it_does_not_know_the_driver_name() {
+    let fixture = Fixture::new();
+    let module = fixture.module();
+    rendered_with(&fixture, &module);
+    let launch = &fixture.launches()[0];
+    assert_eq!(launch["jack_no_start"], json!("1"), "{launch}");
 }
 
 #[test]
