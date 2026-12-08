@@ -40,6 +40,7 @@ the Hub.
 | [`ffmpeg`](modules/ffmpeg.md) | interpreter | video | python | `cli` | `ffmpeg` | 7.1.6 |
 | [`imagemagick`](modules/imagemagick.md) | interpreter | image | python | `cli` | `imagemagick` | 7.1.1 |
 | [`sox`](modules/sox.md) | interpreter | sound | python | `cli` | `sox` | 14.4.2 |
+| [`lv2`](modules/lv2.md) | interpreter | sound | python | `cli` | `ffmpeg lilv-utils calf-plugins lsp-plugins-lv2` | 7.1.6 |
 
 ## `gimp`
 
@@ -405,3 +406,20 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `sox(*arguments, output=name, effects=(), duration=None, timeout=None)` runs `sox arguments output effects`: `arguments` are the inputs and the format options that come before the output file on the command line of SoX, `effects` what follows it. A relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there for an input. A cut normalized to -1 dBFS is `sox(shared("take.wav"), "-b", 16, output="cut.wav", effects=["trim", 2, 10, "gain", "-n", -1])`; a tone is made with `sox("-n", "-r", 48000, output="tone.wav", effects=["synth", 1, "sine", 440])`; `"-m"` first mixes the inputs. The function returns the measure of the file (`format`, `duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, null for silence, `full_scale_samples`, and `size_bytes`) with `warnings`, where clipping is told; `duration` is checked within 50 ms. `measure(path)` reads any sound file the same way. `get_state` gives `render`: the measure of the last file produced, as it is now, with `changed` true if something else replaced it. `sox` raises RenderError, with the reason, and leaves the previous file in place when SoX fails, meets the end of an input too soon or writes no sample. There is no sound device: nothing is played or recorded. You cannot hear: say that the sound is measured, never that it sounds good. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/sox.md](modules/sox.md).
+
+## `lv2`
+
+Python scripts that pass a sound file through LV2 effect plugins (Calf, LSP) and measure the result; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `effects(source, chain, output, tail=0, bits=24, timeout=None)` passes a sound file through LV2 plugins, in order, and writes `output`, a .wav file: relative names are taken in `LMM_SHARED_DIR`, where the other engines write their renders. A step of `chain` is a plugin, by its short name or its URI, or a pair (plugin, {symbol: value}); a setting not given keeps its default. `effects("drums.wav", [("Compressor", {"threshold": 0.005, "ratio": 8}), ("para_equalizer_x8_stereo", {"g_out": 0.5})], output="drums_fx.wav")`. `tail` adds seconds of silence before the effects, for a reverb or a delay to ring. Levels are often linear factors, not decibels (1 is 0 dB, 0.5 about -6 dB), and a threshold above the level of the sound changes nothing: read the settings. `plugins(text)` lists the usable plugins whose name holds `text`; `settings(plugin)` gives each setting with its `symbol`, `type`, `default`, `min`, `max` and `choices` (a choice takes the number or the name). The function returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, null for silence, `full_scale_samples`) with `source`, the same measure of the input, `chain` and `warnings`. `measure(path)` reads any sound file the same way. An unknown plugin or setting, a value outside its bounds, or a wrong type is refused before anything runs (ValueError); a missing, empty, truncated or unreadable source raises RenderError; the previous file stays. A mono sound is copied on both channels for a stereo plugin and a stereo one averaged for a mono plugin, with a warning. Instruments, side-chain and mixer plugins are not usable, a plugin cannot be given a file (an impulse response, a sample), and the delay a plugin adds is not compensated. `get_state` gives `render` (the measure of the last file produced, as it is now, with `changed`), `source`, `chain` (every setting of the plugins last used, with its `value`), `plugins` (the usable ones) and `settings_file`, a JSON file with the settings of all of them. You cannot hear: say that the sound is measured, never that it sounds good. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/lv2.md](modules/lv2.md).

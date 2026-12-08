@@ -49,7 +49,7 @@ Die RPM-Pakete und das Arch-Paket sind nicht signiert: `zypper` verlangt `--allo
 libremodular-mcp init
 ```
 
-Das Paket hängt von `bubblewrap` ab, das die Sandbox der Prozess-Engines baut: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick` und `sox` (siehe *Die Sandbox der Prozess-Engines*). Sie brauchen Version 0.8 oder neuer: Unter Ubuntu 22.04, das 0.6 liefert, antworten sie mit `unavailable`.
+Das Paket hängt von `bubblewrap` ab, das die Sandbox der Prozess-Engines baut: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox` und `lv2` (siehe *Die Sandbox der Prozess-Engines*). Sie brauchen Version 0.8 oder neuer: Unter Ubuntu 22.04, das 0.6 liefert, antworten sie mit `unavailable`.
 
 Das Paket installiert außerdem die Leitfäden in `/usr/share/doc/libremodular-mcp/` und die Handbuchseiten (`man libremodular-mcp`, `man libremodular-launch`) auf Englisch, Französisch, Deutsch und Spanisch.
 
@@ -156,7 +156,7 @@ dieselben. Der Hub gibt die Brücke nach jeder Anfrage frei; ein Client, der ein
 
 ## Anwendungen
 
-Die Zielplattform ist Debian 13, und das Calc-Beispiel unten lief auch unter Ubuntu 24.04. Unter Windows 11 wurde nur das Inkscape-Modul ausprobiert (Inkscape 1.4.2 und 1.4.4; die Ziele `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick` und `sox` gibt es dort nicht): Die Brücken für GIMP, Krita, Blender und LibreOffice wurden dort gegen einen nachgebildeten Host ausprobiert, nicht in den echten Anwendungen, und `libremodular-launch` weigert sich zu laufen. Der Hub wird aus einem nativen Paket installiert (Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux, siehe Schnellstart) oder aus den Quellen gebaut (Schnellstart). Die Versionen sind die, die die
+Die Zielplattform ist Debian 13, und das Calc-Beispiel unten lief auch unter Ubuntu 24.04. Unter Windows 11 wurde nur das Inkscape-Modul ausprobiert (Inkscape 1.4.2 und 1.4.4; die Ziele `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox` und `lv2` gibt es dort nicht): Die Brücken für GIMP, Krita, Blender und LibreOffice wurden dort gegen einen nachgebildeten Host ausprobiert, nicht in den echten Anwendungen, und `libremodular-launch` weigert sich zu laufen. Der Hub wird aus einem nativen Paket installiert (Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux, siehe Schnellstart) oder aus den Quellen gebaut (Schnellstart). Die Versionen sind die, die die
 Leitfäden als ausprobiert nennen; der Leitfaden jeder Anwendung sagt, unter welchen Bedingungen und was nicht Teil
 des Laufs war.
 
@@ -184,12 +184,13 @@ des Laufs war.
 | `ffmpeg` | FFmpeg | `cli` | 7.1.6 | [docs/modules/ffmpeg.md](../modules/ffmpeg.md) |
 | `imagemagick` | ImageMagick | `cli` | 7.1.1 | [docs/modules/imagemagick.md](../modules/imagemagick.md) |
 | `sox` | SoX | `cli` | 14.4.2 | [docs/modules/sox.md](../modules/sox.md) |
+| `lv2` | Calf, LSP (FFmpeg) | `cli` | 7.1.6 | [docs/modules/lv2.md](../modules/lv2.md) |
 | `jack` | JACK, bedient von PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Die Modi: `tcp`, eine Brücke lauscht an einem lokalen Port (in die Anwendung geladen oder, bei `jack`, ein eigenständiger Prozess neben dem Soundserver); `uno`, eine eigenständige
 Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein Prozess führt jedes Skript aus, in einer Sandbox.
 
-Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick` und `sox`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
+Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox` und `lv2`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
 
 In den Modi `tcp` und `uno` startet, schließt oder beendet der Hub nie eine Anwendung auf Wunsch des Modells:
 Brücken und Anwendungen starten auf eine ausdrückliche Geste des Bedieners, die in jedem Leitfaden beschrieben
