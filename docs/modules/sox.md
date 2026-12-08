@@ -54,7 +54,8 @@ The script receives, besides the standard library:
 - `RenderError`, the exception the functions raise.
 
 The command run is `sox -V2 arguments output effects`: `arguments` are the inputs and the format options that come before the output file,
-`effects` is the list of words that follow it. A relative `output` is taken in the exchange directory.
+`effects` is the list of words that follow it. A `-V` option in `arguments` is
+refused: the engine reads the warnings. A relative `output` is taken in the exchange directory.
 
 ```python
 import json

@@ -65,6 +65,10 @@ def run_sox(*arguments, output, effects=(), duration=None, timeout=None):
     if isinstance(effects, str):
         raise ValueError('effects is a list of words, such as ["gain", "-3"], not one text')
     before, after = command_line(arguments), command_line(effects, "effect")
+    for word in before:
+        # `-V1` ou `-V0` ferait taire l'avertissement d'une entrée tronquée, que le moteur lit.
+        if word.startswith("-V"):
+            raise ValueError("%s is set by the engine, which reads the warnings of sox: leave it out" % word)
     path = output_path(output)
     temporary = hidden_path(path)
     remove_if_there(temporary)

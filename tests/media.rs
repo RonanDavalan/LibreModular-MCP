@@ -80,6 +80,8 @@ elif mode == "empty":
     media = {"streams": [], "format": {"format_name": "mov,mp4", "size": "261"}}
 elif mode == "noframe":
     video["nb_frames"] = "0"
+elif mode == "unfiltered":
+    say("[af#0:0 @ 0x55aa] [warning] No filtered frames for output stream, trying to initialize anyway.")
 if mode != "nofile":
     with open(out, "w", encoding="utf-8") as handle:
         json.dump(media, handle)
@@ -440,6 +442,70 @@ fn a_choice_of_the_script_on_frame_changes_is_kept() {
 }
 
 #[test]
+fn a_choice_made_for_one_input_leaves_the_others_protected() {
+    let fixture = Fixture::new();
+    let module = fixture.module("ffmpeg");
+    fixture.value(
+        &module,
+        "ffmpeg('-reinit_filter', 1, '-i', 'a.mp4', '-i', 'b.mp4', output='c.mp4')",
+    );
+    let args = fixture.launches("ffmpeg").remove(0);
+    let from = args
+        .iter()
+        .position(|a| a == "-reinit_filter")
+        .expect("choice");
+    assert_eq!(
+        words(&args[from..from + 8]),
+        [
+            "-reinit_filter",
+            "1",
+            "-i",
+            "a.mp4",
+            "-reinit_filter",
+            "0",
+            "-i",
+            "b.mp4"
+        ],
+        "{args:?}"
+    );
+}
+
+#[test]
+fn a_verbosity_that_would_hide_the_messages_is_refused() {
+    let fixture = Fixture::new();
+    let module = fixture.module("ffmpeg");
+    for word in ["-v", "-loglevel"] {
+        let call = format!("ffmpeg('{word}', 'error', '-i', 'a.mp4', output='b.mp4')");
+        let why = fixture.refusal(&module, &call, "ValueError");
+        assert!(why.contains(word), "{why}");
+    }
+    assert!(fixture.launches("ffmpeg").is_empty());
+    let module = fixture.module("sox");
+    for word in ["-V1", "-V", "-V0"] {
+        let call = format!("sox('{word}', 'a.wav', output='b.wav')");
+        let why = fixture.refusal(&module, &call, "ValueError");
+        assert!(why.contains(word), "{why}");
+    }
+    assert!(fixture.launches("sox").is_empty());
+}
+
+#[test]
+fn a_gap_beyond_the_frames_asked_is_not_read() {
+    let fixture = Fixture::new();
+    let module = fixture.module("ffmpeg");
+    fixture.sequence((1..=3).chain(10..=10));
+    fixture.value(
+        &module,
+        "ffmpeg('-i', shared('frames/f_%04d.png'), '-frames:v', 3, output='a.mp4')",
+    );
+    for options in ["'-frames:v', 4", "'-vf', 'framestep=2', '-frames:v', 3"] {
+        let call = format!("ffmpeg('-i', shared('frames/f_%04d.png'), {options}, output='a.mp4')");
+        let why = fixture.refusal(&module, &call, "RenderError");
+        assert!(why.contains("f_0004.png is missing"), "{why}");
+    }
+}
+
+#[test]
 fn a_sequence_with_a_gap_is_refused_before_ffmpeg_runs() {
     let fixture = Fixture::new();
     let module = fixture.module("ffmpeg");
@@ -475,12 +541,13 @@ fn a_sequence_with_a_gap_is_refused_before_ffmpeg_runs() {
 }
 
 /// Les modes où le faux `ffmpeg` rend un résultat faux, avec ce que le refus doit dire.
-const FFMPEG_FAILURES: [(&str, &str); 7] = [
+const FFMPEG_FAILURES: [(&str, &str); 8] = [
     ("broken", "chunk too big"),
     ("resized", "change of size or pixel format"),
     ("empty", "nothing was encoded"),
     ("noframe", "nothing was encoded"),
     ("nofile", "wrote no file"),
+    ("unfiltered", "nothing was encoded"),
     ("fail", "ended with code 3: boom"),
     ("hang", "did not finish in 1 seconds"),
 ];
@@ -488,7 +555,7 @@ const FFMPEG_FAILURES: [(&str, &str); 7] = [
 #[test]
 fn counter_proof_ffmpeg_ends_with_code_0_for_each_wrong_result() {
     let fixture = Fixture::new();
-    for (mode, _) in &FFMPEG_FAILURES[..5] {
+    for (mode, _) in &FFMPEG_FAILURES[..6] {
         let out = fixture.work.join(format!("{mode}.mp4"));
         let code = fixture.alone("ffmpeg", mode, &["-i", "a", out.to_str().expect("path")]);
         assert_eq!(code, Some(0), "{mode}");

@@ -10,6 +10,10 @@ MOST_PROCESSORS = 16
 FIXED_ARGUMENTS = ["-hide_banner", "-nostdin", "-nostats", "-loglevel", "level+warning", "-xerror", "-y"]
 FAILING_LEVELS = ("[error]", "[fatal]", "[panic]")
 CHANGED_FRAMES = "Changing video frame properties"
+# Un flux vide : ffmpeg écrit l'en-tête seul et sort à zéro.
+NOTHING_ENCODED = ("Output file is empty", "No filtered frames for output stream")
+# Les options qui feraient taire les messages que le moteur lit.
+VERBOSITY = ("-v", "-loglevel")
 
 
 def limit_processors():
@@ -39,6 +43,31 @@ def option_before(options, name):
         if options[rank] == name:
             return options[rank + 1]
     return None
+
+
+def frames_asked(words):
+    """Le nombre d'images de la suite qui seront lues, quand la commande le dit : une seule entrée, `-frames:v`
+    après elle, et rien qui saute, ajoute ou change la cadence des images. Sinon `None`."""
+    if words.count("-i") != 1:
+        return None
+    after = words[words.index("-i") + 2:]
+    if any(word.startswith(("-vf", "-filter", "-r", "-ss", "-lavfi")) for word in after):
+        return None
+    asked = option_before(after, "-frames:v") or option_before(after, "-vframes")
+    return int(asked) if asked is not None and asked.isdigit() and int(asked) > 0 else None
+
+
+def mark_inputs(words):
+    """`-reinit_filter 0` devant chaque entrée qui n'a pas son propre choix : une image d'une autre taille ou
+    d'un autre format de pixels s'annonce au lieu d'être convertie."""
+    marked, options = [], []
+    for word in words:
+        if word == "-i" and "-reinit_filter" not in options:
+            marked += ["-reinit_filter", "0"]
+        marked.append(word)
+        # Les options d'une entrée commencent après le nom de la précédente.
+        options = [] if len(options) and options[-1] == "-i" else options + [word]
+    return marked
 
 
 def check_sequences(words):
@@ -72,6 +101,9 @@ def check_sequences(words):
         if first is None:
             continue
         last = max(present, default=first)
+        wanted = frames_asked(words)
+        if wanted is not None:
+            last = min(last, first + wanted - 1)
         for number in range(first, last + 1):
             if number not in present:
                 raise RenderError(
@@ -168,15 +200,11 @@ def ffmpeg(*arguments, output, width=None, height=None, duration=None, frames=No
 
     words = command_line(arguments)
     path = output_path(output, forbidden="%")
+    for word in words:
+        if word in VERBOSITY:
+            raise ValueError("%s is set by the engine, which reads the messages of ffmpeg: leave it out" % word)
     check_sequences(words)
-    if "-reinit_filter" not in words:
-        # Une image d'une autre taille ou d'un autre format de pixels s'annonce au lieu d'être convertie.
-        marked = []
-        for word in words:
-            if word == "-i":
-                marked += ["-reinit_filter", "0"]
-            marked.append(word)
-        words = marked
+    words = mark_inputs(words)
     temporary = hidden_path(path)
     remove_if_there(temporary)
     try:
@@ -194,6 +222,8 @@ def ffmpeg(*arguments, output, width=None, height=None, duration=None, frames=No
         warnings = said(errors, ("[warning]",))
         if not os.path.isfile(temporary) or os.path.getsize(temporary) == 0:
             raise RenderError("ffmpeg wrote no file: %s" % tail(errors))
+        if any(marker in errors for marker in NOTHING_ENCODED):
+            raise RenderError("nothing was encoded for a stream: %s" % " | ".join(warnings))
         measured = probed(temporary)
         if not measured["streams"] or any(s["type"] == "video" and s["frames"] == 0 for s in measured["streams"]):
             raise RenderError("nothing was encoded: %s" % (" | ".join(warnings) or "the file holds no stream"))

@@ -56,8 +56,8 @@ The script receives, besides the standard library:
 
 `arguments` are the words of the command line of FFmpeg: inputs and options, without `ffmpeg`, `-y` or the output file. Numbers are
 accepted as they are. `output` is one file; a relative name is taken in the exchange directory, and its extension chooses the container.
-`-hide_banner -nostdin -nostats -loglevel level+warning -xerror -y` come first, and `-reinit_filter 0` before each `-i` unless the script
-gives its own.
+`-hide_banner -nostdin -nostats -loglevel level+warning -xerror -y` come first, and `-reinit_filter 0` before each `-i` that has no choice of
+its own. `-v` and `-loglevel` are refused: the engine reads the messages.
 
 Rendered frames (here `frames/f_0001.png` to `f_0048.png` in the exchange directory) and a sound (`music.wav`) make a video:
 
@@ -89,14 +89,15 @@ document and no screenshot.
 `ffmpeg` raises `RenderError`, and nothing is replaced, when:
 
 - FFmpeg ends with another code than 0, or reports an error and still ends with 0 (an unreadable frame in a sequence);
+- nothing is encoded, in the whole file or in one of its streams (a `-ss` past the end), even when FFmpeg writes a file for it;
 - a numbered input sequence has a gap: FFmpeg would stop there and call it a success;
 - the frames of an input change of size or pixel format: FFmpeg would convert them without saying (`"-reinit_filter", 1` before `-i`
   accepts it);
-- nothing was encoded (a `-ss` past the end);
 - `width`, `height`, `duration` or `frames` is not met;
 - FFmpeg does not finish before `timeout`.
 
-A gap is looked for in a `%d` pattern of an image sequence, from `-start_number` or the first number found between 0 and 4. A glob
+A gap is looked for in a `%d` pattern of an image sequence, from `-start_number` or the first number found between 0 and 4, up to
+the last number present, or to the count of `-frames:v` when there is one input and no filter, rate or seek option after it. A glob
 (`-pattern_type glob`) takes whatever exists: check `frames` then. One output file per call: for numbered images, call once per image.
 
 An `output` in a directory that does not exist is a `ValueError`: create it first with `os.makedirs`. A directory the sandbox mounts read only
