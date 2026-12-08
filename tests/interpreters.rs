@@ -164,6 +164,23 @@ fn the_script_reaches_the_program_with_its_directories_and_returns_a_value() {
     }
 }
 
+/// Sans ce réglage, `import numpy` ne finit pas sous la limite d'espace d'adressage dès que la
+/// machine a beaucoup de processeurs.
+#[test]
+fn every_script_process_starts_openblas_with_one_thread() {
+    for (name, _, _) in INTERPRETERS {
+        let setup = setup(engine(name).1);
+        let module = module_with(name, &setup.fake, &setup.shared);
+        let reply = run(
+            &module,
+            &setup,
+            "printf 'LMM_RESULT: \"%s\"\\n' \"$OPENBLAS_NUM_THREADS\"\n",
+        );
+        assert!(reply.ok, "{name}: {reply:?}");
+        assert_eq!(reply.result, json!("1"), "{name}");
+    }
+}
+
 #[test]
 fn a_failed_process_gives_its_code_and_the_end_of_its_error_output() {
     for (name, _, _) in INTERPRETERS {

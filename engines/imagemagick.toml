@@ -40,7 +40,6 @@ application = "/usr/bin/magick"
 [cli.env]
 MALLOC_ARENA_MAX = "2"
 OMP_NUM_THREADS = "8"
-OPENBLAS_NUM_THREADS = "1"
 
 [cli.run]
 program = "interpreter"

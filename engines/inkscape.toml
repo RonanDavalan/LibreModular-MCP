@@ -25,9 +25,8 @@ application = "/usr/bin/inkscape"
 
 [cli.env]
 PYTHONPATH = "{path:extensions}"
-# `inkex` importe numpy, dont la bibliothèque BLAS démarre un fil par cœur : sous la limite d'espace
-# d'adressage, l'import ne finit pas avant le délai.
-OPENBLAS_NUM_THREADS = "1"
+# `inkex` importe numpy, dont la bibliothèque BLAS peut démarrer un fil OpenMP par cœur : sous la
+# limite d'espace d'adressage, l'import ne finit pas avant le délai.
 OMP_NUM_THREADS = "1"
 
 [cli.document]

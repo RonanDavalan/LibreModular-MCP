@@ -78,6 +78,10 @@ their directory in `read_roots`; the packages of the system are.
 
 Nothing outlives the call: every process started by a script ends with it, and with the Hub.
 
+`OPENBLAS_NUM_THREADS` is `1`: with one thread per processor, `import numpy` does not finish under
+the address space limit on a machine with many processors. A script that needs more threads sets the
+variable before it imports numpy, and stays within the limit.
+
 ## What does not work inside the sandbox
 
 - Any network access, including a server listening on `127.0.0.1`.

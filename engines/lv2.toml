@@ -44,10 +44,9 @@ list = "/usr/bin/lv2ls"
 info = "/usr/bin/lv2info"
 
 [cli.env]
-# OpenBLAS et OpenMP, chargés par une bibliothèque de FFmpeg, réservent des adresses par processeur.
+# OpenMP et l'allocateur, sollicités par les bibliothèques de FFmpeg, réservent des adresses par processeur.
 MALLOC_ARENA_MAX = "2"
 OMP_NUM_THREADS = "1"
-OPENBLAS_NUM_THREADS = "1"
 
 [cli.run]
 program = "interpreter"

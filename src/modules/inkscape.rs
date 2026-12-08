@@ -356,7 +356,8 @@ fn spec_of(
 }
 
 /// L'environnement d'un processus : les variables héritées qui appartiennent à
-/// [`INHERITED_VARIABLES`], celles de la description, puis le document et le répertoire de travail.
+/// [`INHERITED_VARIABLES`], un fil pour OpenBLAS, celles de la description, puis le document et le
+/// répertoire de travail.
 fn environment_of(
     cli: &CliSpec,
     paths: &ProgramPaths,
@@ -369,6 +370,9 @@ fn environment_of(
         .filter(|(name, _)| is_inherited(name))
         .cloned()
         .collect();
+    // OpenBLAS, que numpy charge, réserve des adresses par processeur : sous la limite d'espace
+    // d'adressage, l'import ne finit pas.
+    env.push(("OPENBLAS_NUM_THREADS".into(), "1".into()));
     for (name, value) in &cli.env {
         env.push((name.into(), expand(value, paths, &Values::default())));
     }
