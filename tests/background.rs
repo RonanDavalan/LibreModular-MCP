@@ -335,12 +335,19 @@ fn the_description_of_povray_fits_a_machine_with_many_processors() {
         "{:?}",
         cli.env
     );
-    let others = Catalog::embedded()
+    let catalog = Catalog::embedded();
+    let mut declaring: Vec<&str> = catalog
         .engines()
         .iter()
         .filter(|engine| matches!(&engine.connection, Connection::Cli(cli) if cli.every_processor))
-        .count();
-    assert_eq!(others, 1, "only an engine measured to need it declares it");
+        .map(|engine| engine.name.as_str())
+        .collect();
+    declaring.sort_unstable();
+    assert_eq!(
+        declaring,
+        ["ffmpeg", "imagemagick", "povray"],
+        "only an engine measured to need it declares it"
+    );
 }
 
 #[test]
