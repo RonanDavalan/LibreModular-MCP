@@ -105,6 +105,8 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("lv2", "interpreter", "sound", "python"),
             ("csound", "interpreter", "sound", "python"),
             ("abc", "interpreter", "sound", "python"),
+            ("espeak", "interpreter", "sound", "python"),
+            ("festival", "interpreter", "sound", "python"),
         ]
     );
 }

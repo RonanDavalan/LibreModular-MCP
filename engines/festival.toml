@@ -1,0 +1,64 @@
+schema = 1
+name = "festival"
+order = 300
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that make Festival say an English sentence into a measured WAV file; one process per script."
+package = "festival"
+tried = ["2.5.0"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script. `say(text, voice=None, stretch=1.0, output=\"festival.wav\")` says an English `text` into a \
+WAV file; a relative `output` is taken in LMM_SHARED_DIR, and `shared(name)` gives the path of a file there. \
+`voices()` lists the installed free voices (`voice`, `language`, `stretch`); the first is used when `voice` is None. \
+`stretch` (0.5 to 3) lengthens the speech, for the voices that say `stretch` true. Festival here speaks English only: \
+accents are removed, with a warning, and other writing systems are refused; for another language use the `espeak` \
+engine. The text holds at most 20000 characters and the speech at most 600 s. `say` returns the measure of the file \
+(`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) \
+with `said` and `warnings`. It raises ValueError for a voice or a setting that does not exist, and RenderError, \
+leaving the previous file in place, when Festival fails or says nothing. `measure(path)` reads any PCM WAV file. \
+`get_state` gives `voices`, `render` (the measure of the last file produced, with `changed` true if something else \
+replaced it) and `said`, what that file says. You cannot hear: say that the sound is measured, never that it is well \
+pronounced. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/festival"
+text2wave = "/usr/bin/text2wave"
+voices = "/usr/share/festival/voices"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:speech.page.py}{file:festival.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:text2wave}", "{path:voices}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:speech.page.py}{file:festival.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}", "{path:text2wave}", "{path:voices}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "Festival", "{path:application}", "--version"]
+prefix = "Festival"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

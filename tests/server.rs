@@ -599,6 +599,8 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("lv2", "cli"),
             ("csound", "cli"),
             ("abc", "cli"),
+            ("espeak", "cli"),
+            ("festival", "cli"),
         ]
     );
     let base = common::private_tempdir();

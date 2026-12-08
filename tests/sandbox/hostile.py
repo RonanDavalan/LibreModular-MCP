@@ -10,7 +10,8 @@ script. Sortie : une ligne OK ou ÉCHEC par contrôle ; code 1 s'il y a un éche
 `gnuplot` et `lilypond` savent lancer un programme : leur script porte le même Python et la suite
 entière passe par eux (`--targets gnuplot,lilypond`) ; `hydrogen`, `puredata`, `fluidsynth`, `csound` et `abc` écrivent
 leur document par un script Python et la suite passe aussi par eux
-(`--targets hydrogen,puredata,fluidsynth,csound,abc`).
+(`--targets hydrogen,puredata,fluidsynth,csound,abc`). Les moteurs dont le script est le Python lui-même passent la même suite
+(`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival`).
 
 Sans le bac la suite échoue : `--targets inkscape --no-read-roots` la joue contre un Hub qui n'en a
 pas. La garde de motifs est levée dans sa configuration pour qu'elle ne puisse rien arrêter à la
