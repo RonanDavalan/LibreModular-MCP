@@ -41,6 +41,8 @@ the Hub.
 | [`imagemagick`](modules/imagemagick.md) | interpreter | image | python | `cli` | `imagemagick` | 7.1.1 |
 | [`sox`](modules/sox.md) | interpreter | sound | python | `cli` | `sox` | 14.4.2 |
 | [`lv2`](modules/lv2.md) | interpreter | sound | python | `cli` | `ffmpeg lilv-utils calf-plugins lsp-plugins-lv2` | 7.1.6 |
+| [`csound`](modules/csound.md) | interpreter | sound | python | `cli` | `csound` | 6.18 |
+| [`abc`](modules/abc.md) | interpreter | sound | python | `cli` | `abcmidi abcm2ps ghostscript` | 5.02 |
 
 ## `gimp`
 
@@ -423,3 +425,37 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `effects(source, chain, output, tail=0, bits=24, timeout=None)` passes a sound file through LV2 plugins, in order, and writes `output`, a .wav file: relative names are taken in `LMM_SHARED_DIR`, where the other engines write their renders. A step of `chain` is a plugin, by its short name or its URI, or a pair (plugin, {symbol: value}); a setting not given keeps its default. `effects("drums.wav", [("Compressor", {"threshold": 0.005, "ratio": 8}), ("para_equalizer_x8_stereo", {"g_out": 0.5})], output="drums_fx.wav")`. `tail` adds seconds of silence before the effects, for a reverb or a delay to ring. Levels are often linear factors, not decibels (1 is 0 dB, 0.5 about -6 dB), and a threshold above the level of the sound changes nothing: read the settings. `plugins(text)` lists the usable plugins whose name holds `text`; `settings(plugin)` gives each setting with its `symbol`, `type`, `default`, `min`, `max` and `choices` (a choice takes the number or the name). The function returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, null for silence, `full_scale_samples`) with `source`, the same measure of the input, `chain` and `warnings`. `measure(path)` reads any sound file the same way. An unknown plugin or setting, a value outside its bounds, or a wrong type is refused before anything runs (ValueError); a missing, empty, truncated or unreadable source raises RenderError; the previous file stays. A mono sound is copied on both channels for a stereo plugin and a stereo one averaged for a mono plugin, with a warning. Instruments, side-chain and mixer plugins are not usable, a plugin cannot be given a file (an impulse response, a sample), and the delay a plugin adds is not compensated. `get_state` gives `render` (the measure of the last file produced, as it is now, with `changed`), `source`, `chain` (every setting of the plugins last used, with its `value`), `plugins` (the usable ones) and `settings_file`, a JSON file with the settings of all of them. You cannot hear: say that the sound is measured, never that it sounds good. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/lv2.md](modules/lv2.md).
+
+## `csound`
+
+Python scripts that write a Csound document (.csd) and render it to a WAV file, off line; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script that writes the Csound document named by `LMM_DOCUMENT`, a .csd text (`<CsoundSynthesizer>`, `<CsInstruments>` with the orchestra, `<CsScore>` with the score, then `</CsoundSynthesizer>`), and ends with `render()`. In a Python string write r"""...""" so that backslashes stay. Set `sr`, `ksmps`, `nchnls` and `0dbfs = 1` in the orchestra: without `0dbfs`, full scale is 32768 and there is one channel. Every instrument sends its sound with `out` or `outs`. The score is not empty: `i` statements, or `f 0 seconds` when the orchestra schedules its own notes. The `<CsOptions>` section is ignored: the output is `LMM_SHARED_DIR/csound.wav`, 16 bits. A file the document names without a path (a sample for `diskin2` or GEN01, an `#include`) is looked for in `LMM_SHARED_DIR`, where the other engines write. `render(timeout=20)` runs csound on the document, as fast as the machine computes, and returns the measure of the file: `duration_s` (at most 600), `sample_rate`, `bits`, for each channel `peak_dbfs`, `rms_dbfs` (null for silence) and `full_scale_samples`, with `warnings` (clipped samples among them) and `stale` false. It raises RenderError, with the reason, and leaves the previous file in place, when Csound fails or when the sound is not what the document says: an orchestra that does not compile, a note on an instrument that does not exist, an init error, no sample, silence on every channel, values that are not numbers, a score that does not end, or a render longer than `timeout`. `get_state` gives `header` (`sr`, `kr`, `ksmps`, `nchnls`, `0dbfs` as written), `instruments`, `opcodes`, `score` (how many `i` and `f` statements are written, before loops and macros expand) and `render`, the measure of `LMM_SHARED_DIR/csound.wav` as it is now, with `stale` true when the document changed after the render. You cannot hear: say that the sound is measured, never that it sounds good. It runs in a sandbox: no network (the OSC and socket opcodes reach nothing), no sound server, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long render with `background: true` and give `render` a longer `timeout`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/csound.md](modules/csound.md).
+
+## `abc`
+
+Python scripts that write a tune in ABC notation and render it to a MIDI file and engraved PNG pages; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`, `/etc/paperspecs`, `/etc/ghostscript`, `/var/lib/ghostscript`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script that writes one tune in ABC notation to the file named by `LMM_DOCUMENT` and ends with `render()`. The header is `X:1`, `T:title`, `M:4/4`, `L:1/8`, `Q:1/4=120`, then `K:C` (the key closes the header), then the notes: `CDEF GABc|` (`C` is middle C, `c` the octave above, `'` and `,` move octaves, `^` `_` `=` are accidentals, a number multiplies the length, `z` is a rest, `[CEG]` a chord, `|:` `:|` a repeat). `V:1`, `V:2` write several voices; `%%MIDI program 73` chooses a General MIDI instrument (0 to 127) and `%%MIDI channel 10` percussion. One tune per document. In a Python string write r"""...""". `render(timeout=20)` writes `LMM_SHARED_DIR/abc.mid` and the engraved score, `LMM_SHARED_DIR/abc.png` (abc-page1.png... for several pages, at most 30), and returns `midi` (`duration_s` to the end of the last note, `tempo`, `notes`, `channels`: `channel` from 0, `programs`, `notes`, `lowest`, `highest`), `pages` (`path`, `width`, `height`, `size_bytes`), `warnings` (a bar of the wrong length among them) and `stale` false. It raises RenderError, with the reason, and leaves the previous files in place, when the document does not hold exactly one tune, abc2midi or abcm2ps report an error, no note plays or a program is above 127. PostScript written in the document is ignored. `get_state` gives the header of the tune as written (`tunes`, `title`, `composer`, `meter`, `unit_length`, `tempo`, `key`) and `render`, read on the files as they are now: `midi`, `pages`, `stale` (the document changed after the render) and `changed` (something else replaced a file). To hear the tune, ask the `fluidsynth` engine, if it is enabled, to copy `LMM_SHARED_DIR/abc.mid` on its `LMM_DOCUMENT` and call its `render()`. Look at the page before you say that the score is right. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/abc.md](modules/abc.md).
