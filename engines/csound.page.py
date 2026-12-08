@@ -58,11 +58,14 @@ def without_comments(text):
 
 def without_options(text):
     """Le document sans ses sections `<CsOptions>`, au même nombre de lignes : `-+ignore_csopts` laisse passer
-    des options du document, dont `--port`, `--daemon` et `--sample-rate`."""
+    des options du document, dont `--port`, `--daemon` et `--sample-rate`. csound reconnaît la balise en tête de
+    ligne, après un retour chariot aussi, même dans un commentaire en bloc ; ailleurs, la balise seule est
+    neutralisée et le texte reste."""
     import re
 
-    return re.sub(r"<CsOptions>.*?(?:</CsOptions>|\Z)", lambda found: "\n" * found.group().count("\n"), text,
-                  flags=re.S)
+    text = re.sub(r"(?:\A|(?<=[\r\n]))[^\S\r\n]*<CsOptions>.*?(?:</CsOptions>|\Z)",
+                  lambda found: "\n" * found.group().count("\n"), text, flags=re.S)
+    return text.replace("<CsOptions>", "CsOptions")
 
 
 def section(text, name):

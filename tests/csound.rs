@@ -280,6 +280,33 @@ fn a_document_is_rendered_to_the_exchange_directory_and_measured() {
     assert!(fixture.rendered().is_file());
 }
 
+/// Une balise citée dans un commentaire n'ouvre pas de section : le document reste entier. Aucune balise ne
+/// parvient à csound, qui en reconnaît une après un retour chariot ou dans un commentaire en bloc.
+#[test]
+fn a_tag_quoted_in_a_comment_leaves_the_document_whole() {
+    let fixture = Fixture::new();
+    let module = fixture.module();
+    for hidden in [
+        "; no <CsOptions> section is needed\n<CsInstruments>",
+        "/*\n<CsOptions>\n--daemon\n</CsOptions>\n*/\n<CsInstruments>",
+        "; x\r<CsOptions>\n--daemon\n</CsOptions>\n<CsInstruments>",
+        "  \t<CsOptions>\n--daemon\n</CsOptions>\n<CsInstruments>",
+    ] {
+        let text = document("audible").replace("<CsInstruments>", hidden);
+        let reply = run(&fixture, &module, &writing(&text, "render()"));
+        assert!(reply.ok, "{hidden:?}: {reply:?}");
+        let launches = fixture.launches();
+        let read = launches.last().expect("launch")["read"]
+            .as_str()
+            .expect("read")
+            .to_owned();
+        assert!(
+            !read.contains("<CsOptions>") && !read.contains("--daemon"),
+            "{hidden:?}: {read}"
+        );
+    }
+}
+
 /// Les options d'un document ne parviennent pas à csound, et les lignes gardent leur numéro.
 #[test]
 fn the_options_of_the_document_do_not_reach_csound() {
