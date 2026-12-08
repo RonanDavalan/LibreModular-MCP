@@ -49,7 +49,8 @@ but the sandbox protects such an engine.
 - A program that runs once per script (`mode = "cli"`) needs its description and the files the
   description names: a state script and a preview command when the model has to see a document. No
   code of the Hub changes. Its `[cli.sandbox]` table names the system paths it reads and how many
-  processes it may hold: every process of such an engine runs in the sandbox. `engines/inkscape.toml`
+  processes it may hold: every process of such an engine runs in the sandbox. Each process has 2 GiB of address space unless `[cli]
+  memory_gib` says otherwise, from 2 to 16 (`engines/ffmpeg.toml`). `engines/inkscape.toml`
   is the example of an engine with a document, `engines/lua.toml` of an interpreter, `engines/graphviz.toml` of a renderer (`family = "renderer"`:
   a script that leaves no file has failed), and
   `tests/engines.rs` runs an engine that exists only as a description. `[cli] usage` is the note

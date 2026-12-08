@@ -37,6 +37,9 @@ the Hub.
 | [`puredata`](modules/puredata.md) | interpreter | sound | python | `cli` | `puredata` | 0.55.2 |
 | [`fluidsynth`](modules/fluidsynth.md) | interpreter | sound | python | `cli` | `fluidsynth` | 2.4.4 |
 | [`jack`](modules/jack.md) | application | sound | python | `tcp` | `pipewire-bin` | 1.4.2 |
+| [`ffmpeg`](modules/ffmpeg.md) | interpreter | video | python | `cli` | `ffmpeg` | 7.1.6 |
+| [`imagemagick`](modules/imagemagick.md) | interpreter | image | python | `cli` | `imagemagick` | 7.1.1 |
+| [`sox`](modules/sox.md) | interpreter | sound | python | `cli` | `sox` | 14.4.2 |
 
 ## `gimp`
 
@@ -349,3 +352,56 @@ The audio and MIDI ports and links of the sound server (JACK served by PipeWire)
 Joined through a stand-alone bridge on port 9305 of 127.0.0.1 by default.
 
 Guide: [modules/jack.md](modules/jack.md).
+
+## `ffmpeg`
+
+Python scripts that run FFmpeg to assemble, convert and measure video and sound; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `ffmpeg(*arguments, output=name, width=None, height=None, duration=None, frames=None, timeout=None)` runs ffmpeg with the words of its command line, inputs and options only (no `ffmpeg`, no output file, no `-y`), and writes `output`: a relative name is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there for an input. No shell runs, so no quoting and no wildcard. Rendered frames and a sound make a video with `ffmpeg("-framerate", 24, "-i", shared("frames/f_%04d.png"), "-i", shared("music.wav"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", output="film.mp4", width=1920, height=1080, duration=12.0)`. The function returns what ffprobe says of the file (`format`, `duration_s`, `size_bytes`, `streams`: `type`, `codec`, `duration_s`, `width`, `height`, `pix_fmt`, `fps`, `frames`, or `sample_rate`, `channels`) with `warnings`; `width`, `height`, `duration` and `frames` are checked on the file produced. `probe(path)` reads any file the same way. `get_state` gives `render`: that reading of the last file `ffmpeg` produced, as the file is now, with `changed` true if something else replaced it. `ffmpeg` raises RenderError, with the reason, and leaves the previous file in place when FFmpeg fails or would give a wrong result in silence: a numbered sequence with a missing frame, an unreadable frame, frames of another size or pixel format (`-reinit_filter 1` before `-i` accepts them), nothing encoded, an expectation not met. One output file per call: for a series of numbered images, call it once per image. You cannot watch the video: say what is measured, and extract a frame (`"-ss", 2, "-i", path, "-frames:v", 1`, output `frame.png`) to look at it. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/ffmpeg.md](modules/ffmpeg.md).
+
+## `imagemagick`
+
+Python scripts that run ImageMagick to process, assemble and compare images; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`, `/etc/ImageMagick-7`, `/etc/paperspecs`, `/etc/ghostscript`, `/var/lib/ghostscript`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `magick(*arguments, output=name, width=None, height=None, timeout=None)` runs `magick` with the words of its command line, without the output file, and writes `output` (png, jpg, gif, tif, webp, bmp, ppm, pgm, pbm or exr): a relative name is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there for an input. No shell runs: parentheses are written `"("` and `")"`, with no backslash. A contact sheet is `magick("montage", "-label", "%f", shared("a.png"), shared("b.png"), "-geometry", "320x180+4+4", output="sheet.png")`; for a batch, loop in Python and call it once per image. The function returns what `identify` says of the image (`format`, `width`, `height`, `depth_bits`, `colorspace`, `alpha`, `images`, `size_bytes`) with `warnings`; `width` and `height` are checked. `identify(path)` reads any image the same way. `compare(first, second, metric="RMSE", output=None, fuzz=None)` measures two images of the same size: `value`, `normalized`, `same` (metrics: AE, MAE, MSE, RMSE, PAE, PSNR, SSIM, NCC). `get_state` gives `render`: the reading of the last image produced, as the file is now, with `changed` true if something else replaced it. The functions raise RenderError, with the reason, and leave the previous file in place when ImageMagick fails, writes several files or another format than the extension says, or when two compared images differ in size. The security policy of the system applies: no `@file` argument, no web address, 1 GiB of memory, 256 megapixels. Look at the image before you say it is right. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/imagemagick.md](modules/imagemagick.md).
+
+## `sox`
+
+Python scripts that run SoX to cut, mix, normalize, convert and measure sound; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `sox(*arguments, output=name, effects=(), duration=None, timeout=None)` runs `sox arguments output effects`: `arguments` are the inputs and the format options that come before the output file on the command line of SoX, `effects` what follows it. A relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there for an input. A cut normalized to -1 dBFS is `sox(shared("take.wav"), "-b", 16, output="cut.wav", effects=["trim", 2, 10, "gain", "-n", -1])`; a tone is made with `sox("-n", "-r", 48000, output="tone.wav", effects=["synth", 1, "sine", 440])`; `"-m"` first mixes the inputs. The function returns the measure of the file (`format`, `duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, null for silence, `full_scale_samples`, and `size_bytes`) with `warnings`, where clipping is told; `duration` is checked within 50 ms. `measure(path)` reads any sound file the same way. `get_state` gives `render`: the measure of the last file produced, as it is now, with `changed` true if something else replaced it. `sox` raises RenderError, with the reason, and leaves the previous file in place when SoX fails, meets the end of an input too soon or writes no sample. There is no sound device: nothing is played or recorded. You cannot hear: say that the sound is measured, never that it sounds good. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/sox.md](modules/sox.md).
