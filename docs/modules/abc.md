@@ -113,6 +113,7 @@ print("LMM_RESULT: " + json.dumps(render()))
 `render` reads what both programs say and the MIDI file before it gives the files their names. It raises `RenderError` for:
 
 - a document that is missing, empty, larger than 1 MiB or does not hold exactly one tune;
+- a blank line is followed by music: it ends the tune, and `abc2midi` would leave out the rest without saying;
 - an error line of `abc2midi`, no MIDI file, no note, or a `%%MIDI program` above 127;
 - an error of `abcm2ps`, with the faulty line and the place, or no page;
 - a score of more than 30 pages, a page that Ghostscript does not draw, or a render that does not end within `timeout` seconds.

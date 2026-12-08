@@ -417,8 +417,16 @@ fn a_document_that_is_not_one_tune_is_refused_before_the_programs_run() {
     let module = fixture.module();
     let two = format!("{}\nX:2\nK:C\nC|\n", tune("midi ok"));
     let large = format!("{}%{}", tune("midi ok"), "x".repeat(1024 * 1024));
+    let cut = format!("{}\n\nCDEF|\n", tune("midi ok"));
+    let spaced = format!("{}\n   \nCDEF|\n", tune("midi ok"));
     for (label, text, fragment) in [
         ("empty", "", "does not exist or is empty"),
+        ("blank line", cut.as_str(), "a blank line ends the tune"),
+        (
+            "line of spaces",
+            spaced.as_str(),
+            "a blank line ends the tune",
+        ),
         ("no tune", "bonjour\n", "holds 0 tunes"),
         ("two tunes", two.as_str(), "holds 2 tunes"),
         ("too large", large.as_str(), "is larger than"),

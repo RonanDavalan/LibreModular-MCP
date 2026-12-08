@@ -62,8 +62,33 @@ def described_tune(text):
     return described
 
 
+def lost_lines(text):
+    """Les lignes de musique qui suivent la ligne vide terminant le morceau : abc2midi les laisse sans le dire.
+    Les commentaires et les blocs de texte (`%%begintext`) ne sont pas de la musique."""
+    lost, inside, ended, block = [], False, False, False
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("%%begin"):
+            block = True
+        elif line.startswith("%%end"):
+            block = False
+        elif block:
+            continue
+        elif line.startswith("X:"):
+            inside, ended = True, False
+        elif inside and not line.strip():
+            ended = True
+        elif ended and not line.startswith("%"):
+            lost.append(number)
+    return lost
+
+
 def checked_tune(path):
-    tunes = described_tune(document_text(path))["tunes"]
+    text = document_text(path)
+    tunes = described_tune(text)["tunes"]
+    if tunes == 1 and lost_lines(text):
+        raise RenderError(
+            "a blank line ends the tune: abc2midi would silently leave out line %d and what follows. Remove the "
+            "blank line, or comment it with `%%`" % lost_lines(text)[0])
     if tunes != 1:
         raise RenderError(
             "the document holds %d tunes (lines starting with `X:`): it takes exactly one, since abc2midi would "
