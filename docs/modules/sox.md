@@ -4,7 +4,7 @@
 normalized, mixed and converted to FLAC, MP3 and Ogg Vorbis, its measure read by the Hub and by a calculation of its own, the wrong requests
 listed below refused with their reason, ten minutes of sound, and attempts to read the token and a file of the home directory, to reach a
 sound server and to write outside the declared directories were observed through the Hub. The measure is all that was checked: nothing
-was listened to. It is not available on Windows.**
+was listened to. It is not available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.

@@ -4,7 +4,7 @@
 POV-Ray through the Hub and a WAV file assembled into a video whose duration and size were read again with `ffprobe` outside the Hub, a
 frame extracted and looked at, the wrong inputs listed below refused with their reason, a script that fails, 74 seconds at 3840x2160 in the
 background, and attempts to read the token and a file of the home directory, to reach the network and to write outside the declared
-directories were observed through the Hub. It is not available on Windows.**
+directories were observed through the Hub. It is not available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.

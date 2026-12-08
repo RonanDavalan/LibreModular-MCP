@@ -4,7 +4,7 @@
 images, a contact sheet and a comparison with its figure, text drawn with a font of the system, the images looked at, the wrong requests
 listed below refused with their reason, the security policy of the system applying in the sandbox, an image of 64 megapixels, and attempts
 to read the token and a file of the home directory, to reach the network and to write outside the declared directories were observed through
-the Hub. It is not available on Windows.**
+the Hub. It is not available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.

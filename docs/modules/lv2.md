@@ -5,7 +5,7 @@ stdio. The answer to `get_state` before any script, a render of the FluidSynth e
 read by the Hub and by a calculation of its own, every usable plugin installed run once with its defaults, the wrong requests listed below
 refused with their reason, ten minutes of sound, and attempts to read the token and a file of the home directory, to reach a sound server and to
 write outside the declared directories were observed through the Hub. The measure is all that was checked: nothing was listened to. It is not
-available on Windows.**
+available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.
