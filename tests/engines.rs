@@ -103,6 +103,8 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("imagemagick", "interpreter", "image", "python"),
             ("sox", "interpreter", "sound", "python"),
             ("lv2", "interpreter", "sound", "python"),
+            ("csound", "interpreter", "sound", "python"),
+            ("abc", "interpreter", "sound", "python"),
         ]
     );
 }

@@ -1,0 +1,71 @@
+schema = 1
+name = "csound"
+order = 270
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that write a Csound document (.csd) and render it to a WAV file, off line; one process per script."
+package = "csound"
+tried = ["6.18"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script that writes the Csound document named by LMM_DOCUMENT, a .csd text \
+(`<CsoundSynthesizer>`, `<CsInstruments>` with the orchestra, `<CsScore>` with the score, then \
+`</CsoundSynthesizer>`), and ends with `render()`. In a Python string write r\"\"\"...\"\"\" so that backslashes stay. \
+Set `sr`, `ksmps`, `nchnls` and `0dbfs = 1` in the orchestra: without `0dbfs`, full scale is 32768 and there is one \
+channel. Every instrument sends its sound with `out` or `outs`. The score is not empty: `i` statements, or \
+`f 0 seconds` when the orchestra schedules its own notes. The `<CsOptions>` section is ignored: the output is \
+LMM_SHARED_DIR/csound.wav, 16 bits. A file the document names without a path (a sample for `diskin2` or GEN01, an \
+`#include`) is looked for in LMM_SHARED_DIR, where the other engines write. \
+`render(timeout=20)` runs csound on the document, as fast as the machine computes, and returns the measure of the \
+file: `duration_s` (at most 600), `sample_rate`, `bits`, for each channel `peak_dbfs`, `rms_dbfs` (null for silence) \
+and `full_scale_samples`, with `warnings` (clipped samples among them) and `stale` false. It raises RenderError, with \
+the reason, and leaves the previous file in place, when Csound fails or when the sound is not what the document says: \
+an orchestra that does not compile, a note on an instrument that does not exist, an init error, no sample, silence on \
+every channel, values that are not numbers, a score that does not end, or a render longer than `timeout`. \
+`get_state` gives `header` (`sr`, `kr`, `ksmps`, `nchnls`, `0dbfs` as written), `instruments`, `opcodes`, `score` \
+(how many `i` and `f` statements are written, before loops and macros expand) and `render`, the measure of \
+LMM_SHARED_DIR/csound.wav as it is now, with `stale` true when the document changed after the render. You cannot \
+hear: say that the sound is measured, never that it sounds good. \
+It runs in a sandbox: no network (the OSC and socket opcodes reach nothing), no sound server, an empty home, write \
+access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the \
+delay of the Hub (30 s by default): launch a long render with `background: true` and give `render` a longer \
+`timeout`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/csound"
+
+[cli.document]
+name = "current.csd"
+initial = "csound.document.csd"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:csound.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:csound.page.py}{file:csound.state.py}",
+    "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "Csound", "{path:application}", "--version"]
+prefix = "Csound"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

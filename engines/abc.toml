@@ -1,0 +1,73 @@
+schema = 1
+name = "abc"
+order = 280
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that write a tune in ABC notation and render it to a MIDI file and engraved PNG pages; one process per script."
+package = "abcmidi abcm2ps ghostscript"
+tried = ["5.02"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script that writes one tune in ABC notation to the file named by LMM_DOCUMENT and ends with \
+`render()`. The header is `X:1`, `T:title`, `M:4/4`, `L:1/8`, `Q:1/4=120`, then `K:C` (the key closes the header), then \
+the notes: `CDEF GABc|` (`C` is middle C, `c` the octave above, `'` and `,` move octaves, `^` `_` `=` are accidentals, a \
+number multiplies the length, `z` is a rest, `[CEG]` a chord, `|:` `:|` a repeat). `V:1`, `V:2` write several voices; \
+`%%MIDI program 73` chooses a General MIDI instrument (0 to 127) and `%%MIDI channel 10` percussion. One tune per \
+document. In a Python string write r\"\"\"...\"\"\". \
+`render(timeout=20)` writes LMM_SHARED_DIR/abc.mid and the engraved score, LMM_SHARED_DIR/abc.png (abc-page1.png... for \
+several pages, at most 30), and returns `midi` (`duration_s` to the end of the last note, `tempo`, `notes`, \
+`channels`: `channel` from 0, `programs`, `notes`, `lowest`, `highest`), `pages` (`path`, `width`, `height`, \
+`size_bytes`), `warnings` (a bar of the wrong length among them) and `stale` false. It raises RenderError, with the \
+reason, and leaves the previous files in place, when the document does not hold exactly one tune, abc2midi or \
+abcm2ps report an error, no note plays or a program is above 127. PostScript written in the document is ignored. \
+`get_state` gives the header of the tune as written (`tunes`, `title`, `composer`, `meter`, `unit_length`, `tempo`, \
+`key`) and `render`, read on the files as they are now: `midi`, `pages`, `stale` (the document changed after the \
+render) and `changed` (something else replaced a file). To hear the tune, ask the `fluidsynth` engine, if it is \
+enabled, to copy LMM_SHARED_DIR/abc.mid on its LMM_DOCUMENT and call its `render()`. Look at the page before you say \
+that the score is right. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR, LMM_SHARED_DIR \
+and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last \
+line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/abc2midi"
+engraver = "/usr/bin/abcm2ps"
+raster = "/usr/bin/gs"
+
+[cli.document]
+name = "current.abc"
+initial = "abc.document.abc"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:midi.read.py}{file:abc.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:engraver}", "{path:raster}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:midi.read.py}{file:abc.page.py}{file:abc.state.py}",
+    "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "abc2midi", "{path:application}", "-ver"]
+prefix = "abc2midi"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+    "/etc/paperspecs", "/etc/ghostscript", "/var/lib/ghostscript",
+]
+processes = 256

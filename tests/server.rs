@@ -597,6 +597,8 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("imagemagick", "cli"),
             ("sox", "cli"),
             ("lv2", "cli"),
+            ("csound", "cli"),
+            ("abc", "cli"),
         ]
     );
     let base = common::private_tempdir();

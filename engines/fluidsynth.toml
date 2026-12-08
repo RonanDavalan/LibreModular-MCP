@@ -49,7 +49,7 @@ initial = "fluidsynth.document.mid"
 [cli.run]
 program = "interpreter"
 args = [
-    "-c", "{file:sound.measure.py}{file:fluidsynth.page.py}{file:python.run.py}",
+    "-c", "{file:sound.measure.py}{file:midi.read.py}{file:fluidsynth.page.py}{file:python.run.py}",
     "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
     "{path:application}", "{path:soundfont}",
 ]
@@ -57,7 +57,7 @@ args = [
 [cli.state]
 program = "interpreter"
 args = [
-    "-c", "{file:sound.measure.py}{file:fluidsynth.page.py}{file:fluidsynth.state.py}",
+    "-c", "{file:sound.measure.py}{file:midi.read.py}{file:fluidsynth.page.py}{file:fluidsynth.state.py}",
     "{document}", "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}", "{path:soundfont}",
 ]
 
