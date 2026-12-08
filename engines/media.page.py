@@ -1,4 +1,4 @@
-# Ce que les moteurs `ffmpeg`, `imagemagick` et `sox` partagent : le nom du fichier à produire, le lancement du
+# Ce que les moteurs `ffmpeg`, `imagemagick`, `sox` et `lv2` partagent : le nom du fichier à produire, le lancement du
 # programme sans interpréteur de commandes, l'écriture sous un nom caché puis le renommage, et la trace du
 # dernier fichier produit que l'état relit. Le Hub met ce texte devant les limites : il ne fait que définir, et
 # chaque import attend l'appel, quand le répertoire courant ne fournit plus aucun module.
@@ -129,15 +129,15 @@ def digest(path):
             summed.update(block)
 
 
-def publish(temporary, path):
-    """Donne au fichier contrôlé son nom et le note comme le dernier produit."""
+def publish(temporary, path, noted=None):
+    """Donne au fichier contrôlé son nom et le note comme le dernier produit, avec ce que `noted` en dit."""
     import json
     import os
 
     os.replace(temporary, path)
     record = os.path.join(os.environ["LMM_WORK_DIR"], RECORD)
     with open(record + ".new", "w", encoding="utf-8") as out:
-        json.dump({"path": path, "sha256": digest(path)}, out)
+        json.dump(dict(noted or {}, path=path, sha256=digest(path)), out)
     os.replace(record + ".new", record)
 
 

@@ -102,6 +102,7 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("ffmpeg", "interpreter", "video", "python"),
             ("imagemagick", "interpreter", "image", "python"),
             ("sox", "interpreter", "sound", "python"),
+            ("lv2", "interpreter", "sound", "python"),
         ]
     );
 }

@@ -1,0 +1,78 @@
+schema = 1
+name = "lv2"
+order = 260
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that pass a sound file through LV2 effect plugins (Calf, LSP) and measure the result; one process per script."
+package = "ffmpeg lilv-utils calf-plugins lsp-plugins-lv2"
+tried = ["7.1.6"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script. `effects(source, chain, output, tail=0, bits=24, timeout=None)` passes a sound file through \
+LV2 plugins, in order, and writes `output`, a .wav file: relative names are taken in LMM_SHARED_DIR, where the other \
+engines write their renders. A step of `chain` is a plugin, by its short name or its URI, or a pair (plugin, \
+{symbol: value}); a setting not given keeps its default. \
+`effects(\"drums.wav\", [(\"Compressor\", {\"threshold\": 0.005, \"ratio\": 8}), (\"para_equalizer_x8_stereo\", \
+{\"g_out\": 0.5})], output=\"drums_fx.wav\")`. `tail` adds seconds of silence before the effects, for a reverb or a \
+delay to ring. Levels are often linear factors, not decibels (1 is 0 dB, 0.5 about -6 dB), and a threshold above the level of the sound changes nothing: read the settings. \
+`plugins(text)` lists the usable plugins whose name holds `text`; `settings(plugin)` gives each setting with its \
+`symbol`, `type`, `default`, `min`, `max` and `choices` (a choice takes the number or the name). The function returns \
+the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, null for silence, \
+`full_scale_samples`) with `source`, the same measure of the input, `chain` and `warnings`. `measure(path)` reads any \
+sound file the same way. An unknown plugin or setting, a value outside its bounds, or a wrong type is refused before \
+anything runs (ValueError); a missing, empty, truncated or unreadable source raises RenderError; the previous file \
+stays. A mono sound is copied on both channels for a stereo plugin and a stereo one averaged for a mono plugin, with a \
+warning. Instruments, side-chain and mixer plugins are not usable, a plugin cannot be given a file (an impulse \
+response, a sample), and the delay a plugin adds is not compensated. `get_state` gives `render` (the measure of the \
+last file produced, as it is now, with `changed`), `source`, `chain` (every setting of the plugins last used, with \
+its `value`), `plugins` (the usable ones) and `settings_file`, a JSON file with the settings of all of them. You cannot \
+hear: say that the sound is measured, never that it sounds good. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/ffmpeg"
+probe = "/usr/bin/ffprobe"
+list = "/usr/bin/lv2ls"
+info = "/usr/bin/lv2info"
+
+[cli.env]
+# OpenBLAS et OpenMP, chargés par une bibliothèque de FFmpeg, réservent des adresses par processeur.
+MALLOC_ARENA_MAX = "2"
+OMP_NUM_THREADS = "1"
+OPENBLAS_NUM_THREADS = "1"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:lv2.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:probe}", "{path:list}", "{path:info}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:lv2.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}", "{path:probe}", "{path:list}", "{path:info}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "FFmpeg", "{path:application}", "-version"]
+prefix = "FFmpeg"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

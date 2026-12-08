@@ -596,6 +596,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("ffmpeg", "cli"),
             ("imagemagick", "cli"),
             ("sox", "cli"),
+            ("lv2", "cli"),
         ]
     );
     let base = common::private_tempdir();

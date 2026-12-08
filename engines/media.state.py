@@ -15,6 +15,9 @@ except Exception as error:
     sys.exit(3)
 try:
     state = {"render": last_output(work_dir, measure_output)}
+    # Ce qu'un moteur ajoute à son état, quand sa description met sa définition devant ce texte.
+    if "more_state" in globals():
+        more_state(state, work_dir)
 except Exception as error:
     report(type(error).__name__, str(error))
     sys.exit(1)
