@@ -593,6 +593,9 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("puredata", "cli"),
             ("fluidsynth", "cli"),
             ("jack", "tcp"),
+            ("ffmpeg", "cli"),
+            ("imagemagick", "cli"),
+            ("sox", "cli"),
         ]
     );
     let base = common::private_tempdir();

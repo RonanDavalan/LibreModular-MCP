@@ -1,0 +1,76 @@
+schema = 1
+name = "ffmpeg"
+order = 230
+family = "interpreter"
+domain = "video"
+language = "python"
+description = "Python scripts that run FFmpeg to assemble, convert and measure video and sound; one process per script."
+package = "ffmpeg"
+tried = ["7.1.6"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+# Un encodage en 3840x2160 prend plusieurs gibioctets (mesuré).
+memory_gib = 8
+usage = """
+Write a Python script. `ffmpeg(*arguments, output=name, width=None, height=None, duration=None, frames=None, \
+timeout=None)` runs ffmpeg with the words of its command line, inputs and options only (no `ffmpeg`, no output \
+file, no `-y`), and writes `output`: a relative name is taken in LMM_SHARED_DIR, and `shared(name)` gives the path of \
+a file there for an input. No shell runs, so no quoting and no wildcard. Rendered frames and a sound make a video with \
+`ffmpeg(\"-framerate\", 24, \"-i\", shared(\"frames/f_%04d.png\"), \"-i\", shared(\"music.wav\"), \"-c:v\", \"libx264\", \
+\"-pix_fmt\", \"yuv420p\", \"-c:a\", \"aac\", output=\"film.mp4\", width=1920, height=1080, duration=12.0)`. The function \
+returns what ffprobe says of the file (`format`, `duration_s`, `size_bytes`, `streams`: `type`, `codec`, `duration_s`, \
+`width`, `height`, `pix_fmt`, `fps`, `frames`, or `sample_rate`, `channels`) with `warnings`; `width`, `height`, \
+`duration` and `frames` are checked on the file produced. `probe(path)` reads any file the same way. `get_state` gives \
+`render`: that reading of the last file `ffmpeg` produced, as the file is now, with `changed` true if something else \
+replaced it. `ffmpeg` raises RenderError, with the reason, and leaves the previous file in place when FFmpeg fails or \
+would give a wrong result in silence: a numbered sequence with a missing frame, an unreadable frame, frames of another \
+size or pixel format (`-reinit_filter 1` before `-i` accepts them), nothing encoded, an expectation not met. One output \
+file per call: for a series of numbered images, call it once per image. You cannot watch the video: say what is \
+measured, and extract a frame (`\"-ss\", 2, \"-i\", path, \"-frames:v\", 1`, output `frame.png`) to look at it. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/ffmpeg"
+probe = "/usr/bin/ffprobe"
+
+[cli.env]
+# OpenBLAS et OpenMP, chargés par une bibliothèque de FFmpeg, réservent des adresses par processeur.
+MALLOC_ARENA_MAX = "2"
+OMP_NUM_THREADS = "1"
+OPENBLAS_NUM_THREADS = "1"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:ffmpeg.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:probe}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:ffmpeg.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}", "{path:probe}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "FFmpeg", "{path:application}", "-version"]
+prefix = "FFmpeg"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256

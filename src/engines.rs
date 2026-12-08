@@ -23,6 +23,8 @@ const NAME_MAX: usize = 32;
 const SUFFIX: &str = ".toml";
 /// Les familles de documents que le pont de LibreOffice sert.
 const DOCUMENT_FAMILIES: [&str; 3] = ["writer", "calc", "impress"];
+/// Ce qu'une description peut demander de mémoire : jamais moins que la borne ordinaire.
+const MEMORY_GIB_RANGE: std::ops::RangeInclusive<u32> = 2..=16;
 /// Les trois limites qu'une amorce reçoit, dans cet ordre.
 const LIMIT_PIECES: [Piece; 3] = [Piece::CpuSeconds, Piece::MemoryBytes, Piece::OpenFiles];
 
@@ -75,6 +77,7 @@ pub enum Domain {
     Sound,
     Document,
     Data,
+    Video,
 }
 
 impl Domain {
@@ -88,6 +91,7 @@ impl Domain {
             Domain::Sound => "sound",
             Domain::Document => "document",
             Domain::Data => "data",
+            Domain::Video => "video",
         }
     }
 }
@@ -215,6 +219,9 @@ pub struct CliSpec {
     pub every_processor: bool,
     /// Un script qui porte des données personnelles : son texte n'entre jamais au journal.
     pub private_script: bool,
+    /// La borne d'espace d'adressage des processus du moteur, quand celle de tous les moteurs ne lui
+    /// suffit pas.
+    pub memory_gib: Option<u32>,
     pub paths: BTreeMap<String, String>,
     pub env: Vec<(String, Argument)>,
     pub document: Option<Document>,
@@ -342,6 +349,7 @@ struct RawCli {
     every_processor: bool,
     #[serde(default)]
     private_script: bool,
+    memory_gib: Option<u32>,
     paths: BTreeMap<String, String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
@@ -427,7 +435,7 @@ fn embedded(files: &Files, name: &str) -> Checked<&'static str> {
 /// de `engines/` qui pose des limites.
 pub const LIMITS_BOOTSTRAP: &str = "limits.py";
 /// Les amorces que le Hub fait précéder de [`LIMITS_BOOTSTRAP`], quelle que soit la description.
-pub const BOUNDED_BOOTSTRAPS: [&str; 7] = [
+pub const BOUNDED_BOOTSTRAPS: [&str; 8] = [
     "python.run.py",
     "python.exec.py",
     "inkscape.state.py",
@@ -435,6 +443,7 @@ pub const BOUNDED_BOOTSTRAPS: [&str; 7] = [
     "hydrogen.state.py",
     "puredata.state.py",
     "fluidsynth.state.py",
+    "media.state.py",
 ];
 
 /// Ce qu'une commande peut employer.
@@ -570,6 +579,11 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         "cli.background_timeout_s is zero",
     )?;
     require(
+        raw.memory_gib
+            .is_none_or(|gib| MEMORY_GIB_RANGE.contains(&gib)),
+        "cli.memory_gib is not between 2 and 16",
+    )?;
+    require(
         is_file_name(&raw.script_name),
         "cli.script_name is not a file name",
     )?;
@@ -666,6 +680,7 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         background_timeout_s: raw.background_timeout_s,
         every_processor: raw.every_processor,
         private_script: raw.private_script,
+        memory_gib: raw.memory_gib,
         sandbox: raw.sandbox,
         script_name: raw.script_name,
         env,

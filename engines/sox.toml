@@ -1,0 +1,63 @@
+schema = 1
+name = "sox"
+order = 250
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that run SoX to cut, mix, normalize, convert and measure sound; one process per script."
+package = "sox"
+tried = ["14.4.2"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+usage = """
+Write a Python script. `sox(*arguments, output=name, effects=(), duration=None, timeout=None)` runs \
+`sox arguments output effects`: `arguments` are the inputs and the format options that come before the output file on \
+the command line of SoX, `effects` what follows it. A relative `output` is taken in LMM_SHARED_DIR, and `shared(name)` \
+gives the path of a file there for an input. A cut normalized to -1 dBFS is `sox(shared(\"take.wav\"), \"-b\", 16, \
+output=\"cut.wav\", effects=[\"trim\", 2, 10, \"gain\", \"-n\", -1])`; a tone is made with `sox(\"-n\", \"-r\", 48000, \
+output=\"tone.wav\", effects=[\"synth\", 1, \"sine\", 440])`; `\"-m\"` first mixes the inputs. The function returns the \
+measure of the file (`format`, `duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, null for \
+silence, `full_scale_samples`, and `size_bytes`) with `warnings`, where clipping is told; `duration` is checked within \
+50 ms. `measure(path)` reads any sound file the same way. `get_state` gives `render`: the measure of the last file \
+produced, as it is now, with `changed` true if something else replaced it. `sox` raises RenderError, with the reason, \
+and leaves the previous file in place when SoX fails, meets the end of an input too soon or writes no sample. There is \
+no sound device: nothing is played or recorded. You cannot hear: say that the sound is measured, never that it sounds \
+good. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/sox"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:sox.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:sox.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "SoX", "{path:application}", "--version"]
+prefix = "SoX"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

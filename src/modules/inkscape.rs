@@ -950,7 +950,9 @@ impl InkscapeModule {
             cli,
             paths,
             limits,
-            memory_bytes: DEFAULT_MEMORY_BYTES,
+            memory_bytes: cli
+                .memory_gib
+                .map_or(DEFAULT_MEMORY_BYTES, |gib| u64::from(gib) << 30),
             inherited,
             files,
             busy: Arc::default(),

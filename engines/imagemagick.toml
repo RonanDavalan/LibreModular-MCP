@@ -1,0 +1,75 @@
+schema = 1
+name = "imagemagick"
+order = 240
+family = "interpreter"
+domain = "image"
+language = "python"
+description = "Python scripts that run ImageMagick to process, assemble and compare images; one process per script."
+package = "imagemagick"
+tried = ["7.1.1"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+usage = """
+Write a Python script. `magick(*arguments, output=name, width=None, height=None, timeout=None)` runs `magick` \
+with the words of its command line, without the output file, and writes `output` (png, jpg, gif, tif, webp, bmp, ppm, \
+pgm, pbm or exr): a relative name is taken in LMM_SHARED_DIR, and `shared(name)` gives the path of a file there for an \
+input. No shell runs: parentheses are written `\"(\"` and `\")\"`, with no backslash. A contact sheet is \
+`magick(\"montage\", \"-label\", \"%f\", shared(\"a.png\"), shared(\"b.png\"), \"-geometry\", \"320x180+4+4\", \
+output=\"sheet.png\")`; for a batch, loop in Python and call it once per image. The function returns what `identify` \
+says of the image (`format`, `width`, `height`, `depth_bits`, `colorspace`, `alpha`, `images`, `size_bytes`) with \
+`warnings`; `width` and `height` are checked. `identify(path)` reads any image the same way. \
+`compare(first, second, metric=\"RMSE\", output=None, fuzz=None)` measures two images of the same size: `value`, \
+`normalized`, `same` (metrics: AE, MAE, MSE, RMSE, PAE, PSNR, SSIM, NCC). `get_state` gives `render`: the reading of \
+the last image produced, as the file is now, with `changed` true if something else replaced it. The functions raise \
+RenderError, with the reason, and leave the previous file in place when ImageMagick fails, writes several files or \
+another format than the extension says, or when two compared images differ in size. The security policy of the system \
+applies: no `@file` argument, no web address, 1 GiB of memory, 256 megapixels. Look at the image before you say it \
+is right. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/magick"
+
+[cli.env]
+MALLOC_ARENA_MAX = "2"
+OMP_NUM_THREADS = "8"
+OPENBLAS_NUM_THREADS = "1"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:imagemagick.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:imagemagick.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "ImageMagick", "{path:application}", "-version"]
+prefix = "ImageMagick"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+    # La politique de la distribution : sans elle ImageMagick n'en applique aucune.
+    "/etc/ImageMagick-7",
+    "/etc/paperspecs", "/etc/ghostscript", "/var/lib/ghostscript",
+]
+processes = 256
