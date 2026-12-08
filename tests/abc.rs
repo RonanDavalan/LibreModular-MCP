@@ -518,3 +518,22 @@ fn a_missing_program_makes_the_engine_unavailable() {
         other => panic!("the script ran: {other:?}"),
     }
 }
+
+#[test]
+fn a_page_that_cannot_take_its_name_leaves_the_midi_file_untouched() {
+    let fixture = Fixture::new();
+    let module = fixture.module();
+    rendered(&fixture, &module, "");
+    fs::write(fixture.shared.join("abc.mid"), b"le MIDI precedent").expect("sentinel");
+    fs::remove_file(fixture.shared.join("abc.png")).expect("page");
+    fs::create_dir(fixture.shared.join("abc.png")).expect("a directory in the way");
+    let reply = run(&fixture, &module, &tune(""), "render()");
+    assert!(!reply.ok, "{reply:?}");
+    let said = message(&reply, "directory");
+    assert!(said.contains("it is a directory"), "{said}");
+    assert_eq!(
+        fs::read(fixture.shared.join("abc.mid")).expect("midi"),
+        b"le MIDI precedent"
+    );
+    assert_eq!(fixture.produced(), ["abc.mid", "abc.png"]);
+}

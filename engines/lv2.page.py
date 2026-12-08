@@ -418,7 +418,6 @@ def effects(source, chain, output, tail=0, bits=24, timeout=None):
     names are taken in the exchange directory. A step is a plugin or a pair (plugin, {symbol: value}). `tail` adds
     that many seconds of silence before the effects, for a reverb or a delay to ring. Returns the measure of the file
     with `source` (the measure of the input), `chain` and `warnings`."""
-    import math
     import os
 
     if not isinstance(source, (str, os.PathLike)) or not os.fspath(source):

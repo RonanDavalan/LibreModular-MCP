@@ -213,14 +213,24 @@ def publish(files, document, shared, work):
     import os
     import shutil
 
-    for source, name in files:
-        hidden = os.path.join(shared, ".lmm-" + name)
-        try:
-            shutil.copyfile(source, hidden)
-            os.replace(hidden, os.path.join(shared, name))
-        except OSError as error:
-            raise RenderError("%s cannot be written: %s" % (os.path.join(shared, name), error)) from None
-        finally:
+    # Tous les fichiers sont écrits sous un nom caché avant que le premier ne prenne le sien : un disque plein ou
+    # un nom impossible à prendre laisse le rendu précédent entier.
+    waiting = [(os.path.join(shared, ".lmm-" + name), os.path.join(shared, name), source) for source, name in files]
+    try:
+        for hidden, final, source in waiting:
+            if os.path.isdir(final):
+                raise RenderError("%s cannot be written: it is a directory" % final)
+            try:
+                shutil.copyfile(source, hidden)
+            except OSError as error:
+                raise RenderError("%s cannot be written: %s" % (final, error)) from None
+        for hidden, final, _ in waiting:
+            try:
+                os.replace(hidden, final)
+            except OSError as error:
+                raise RenderError("%s cannot be written: %s" % (final, error)) from None
+    finally:
+        for hidden, _, _ in waiting:
             if os.path.lexists(hidden):
                 os.unlink(hidden)
     previous = last_record(work)

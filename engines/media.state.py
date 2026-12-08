@@ -1,3 +1,5 @@
+# L'état des moteurs qui produisent un fichier par appel : la mesure du dernier, que la description définit par
+# `measure_output`, et ce que `more_state` ajoute. Il n'y a pas de document à relire.
 import json
 
 
