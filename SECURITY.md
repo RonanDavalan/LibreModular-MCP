@@ -35,7 +35,7 @@ Hub opening a connection to anything but a local bridge; a file the Hub creates 
 permissions wider than its owner's; a capture or a path escaping its directory; a script of a
 process engine (`inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`,
 `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`,
-`sox`, `lv2`, `csound`, `abc`) that leaves its sandbox: reads or writes a file it was not
+`sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`) that leaves its sandbox: reads or writes a file it was not
 given, reaches the token, the configuration or the journal, opens a connection, or leaves a process
 behind; or the text of a `pdf` script reaching the audit journal.
 

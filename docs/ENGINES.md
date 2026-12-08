@@ -43,6 +43,8 @@ the Hub.
 | [`lv2`](modules/lv2.md) | interpreter | sound | python | `cli` | `ffmpeg lilv-utils calf-plugins lsp-plugins-lv2` | 7.1.6 |
 | [`csound`](modules/csound.md) | interpreter | sound | python | `cli` | `csound` | 6.18 |
 | [`abc`](modules/abc.md) | interpreter | sound | python | `cli` | `abcmidi abcm2ps ghostscript` | 5.02 |
+| [`espeak`](modules/espeak.md) | interpreter | sound | python | `cli` | `espeak-ng` | 1.52.0 |
+| [`festival`](modules/festival.md) | interpreter | sound | python | `cli` | `festival` | 2.5.0 |
 
 ## `gimp`
 
@@ -459,3 +461,37 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script that writes one tune in ABC notation to the file named by `LMM_DOCUMENT` and ends with `render()`. The header is `X:1`, `T:title`, `M:4/4`, `L:1/8`, `Q:1/4=120`, then `K:C` (the key closes the header), then the notes: `CDEF GABc|` (`C` is middle C, `c` the octave above, `'` and `,` move octaves, `^` `_` `=` are accidentals, a number multiplies the length, `z` is a rest, `[CEG]` a chord, `|:` `:|` a repeat). `V:1`, `V:2` write several voices; `%%MIDI program 73` chooses a General MIDI instrument (0 to 127) and `%%MIDI channel 10` percussion. One tune per document. In a Python string write r"""...""". `render(timeout=20)` writes `LMM_SHARED_DIR/abc.mid` and the engraved score, `LMM_SHARED_DIR/abc.png` (abc-page1.png... for several pages, at most 30), and returns `midi` (`duration_s` to the end of the last note, `tempo`, `notes`, `channels`: `channel` from 0, `programs`, `notes`, `lowest`, `highest`), `pages` (`path`, `width`, `height`, `size_bytes`), `warnings` (a bar of the wrong length among them) and `stale` false. It raises RenderError, with the reason, and leaves the previous files in place, when the document does not hold exactly one tune, abc2midi or abcm2ps report an error, no note plays or a program is above 127. PostScript written in the document is ignored. `get_state` gives the header of the tune as written (`tunes`, `title`, `composer`, `meter`, `unit_length`, `tempo`, `key`) and `render`, read on the files as they are now: `midi`, `pages`, `stale` (the document changed after the render) and `changed` (something else replaced a file). To hear the tune, ask the `fluidsynth` engine, if it is enabled, to copy `LMM_SHARED_DIR/abc.mid` on its `LMM_DOCUMENT` and call its `render()`. Look at the page before you say that the score is right. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/abc.md](modules/abc.md).
+
+## `espeak`
+
+Python scripts that make eSpeak NG say a sentence into a measured WAV file, in many languages; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `say(text, voice="en-us", variant=None, speed=175, pitch=50, volume=100, output="espeak.wav")` says `text` into a WAV file; a relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there. `voices()` lists the voices (`voice`, such as "en-us", "en-gb", "fr-fr", "de", "es") and `variants()` the timbres (such as "f3" or "whisper"). `speed` is in words per minute (80 to 450), `pitch` 0 to 99, `volume` 1 to 200. The text is plain text: SSML markup is not interpreted. It holds at most 20000 characters and the speech at most 600 s. `say` returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) with `said` and `warnings`. It raises ValueError for a voice, a variant or a setting that does not exist, and RenderError, leaving the previous file in place, when nothing is said. `measure(path)` reads any PCM WAV file. `get_state` gives `voices`, `render` (the measure of the last file produced, with `changed` true if something else replaced it) and `said`, what that file says. MBROLA voices are not offered. The voice is synthetic and mechanical. You cannot hear: say that the sound is measured, never that it is well pronounced. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/espeak.md](modules/espeak.md).
+
+## `festival`
+
+Python scripts that make Festival say an English sentence into a measured WAV file; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `say(text, voice=None, stretch=1.0, output="festival.wav")` says an English `text` into a WAV file; a relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there. `voices()` lists the installed free voices (`voice`, `language`, `stretch`); the first is used when `voice` is None. `stretch` (0.5 to 3) lengthens the speech, for the voices that say `stretch` true. Festival here speaks English only: accents are removed, with a warning, and other writing systems are refused; for another language use the `espeak` engine. The text holds at most 20000 characters and the speech at most 600 s. `say` returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) with `said` and `warnings`. It raises ValueError for a voice or a setting that does not exist, and RenderError, leaving the previous file in place, when Festival fails or says nothing. `measure(path)` reads any PCM WAV file. `get_state` gives `voices`, `render` (the measure of the last file produced, with `changed` true if something else replaced it) and `said`, what that file says. You cannot hear: say that the sound is measured, never that it is well pronounced. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/festival.md](modules/festival.md).
