@@ -13,7 +13,16 @@
 
 ## Universal MCP server written in Rust, with a Hub that exposes only two tools
 
-One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today, and Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts run on their own, in a sandbox, where POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot also turn a source into an image, a 3D model or a score, and Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages, and where Python scripts write a drum song that Hydrogen renders, or a patch that Pure Data renders, or a tune that FluidSynth renders, to a WAV file with its level measured, and where FFmpeg, ImageMagick and SoX turn files into a video, an image or a sound that the Hub reads back, and where LV2 effects (Calf, LSP) process a sound whose level is measured, and where Csound renders a sound from a text and a tune in ABC notation becomes a MIDI file and an engraved score, and where eSpeak NG, Festival and Piper say a sentence into a measured WAV file, and where the ports of the sound server (JACK served by PipeWire) are listed and linked; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
+One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today. Process engines also run on their own, in a sandbox:
+
+- **Code**: Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts.
+- **Rendering**: POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot turn a source into an image, a 3D model or a score.
+- **Documents**: Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages.
+- **Music**: Python scripts write a drum song that Hydrogen renders, a patch that Pure Data renders or a tune that FluidSynth renders, to a WAV file with its level measured; Csound renders a sound from a text, and a tune in ABC notation becomes a MIDI file and an engraved score.
+- **Video, images and sound**: FFmpeg, ImageMagick and SoX turn files into a video, an image or a sound that the Hub reads back; LV2 effects (Calf, LSP) process a sound whose level is measured.
+- **Speech**: eSpeak NG, Festival and Piper say a sentence into a measured WAV file.
+
+The ports of the sound server (JACK served by PipeWire) are listed and linked too. The Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
 
 <p align="center">
   <img src="docs/images/chaine-cinq-applications-v2.png" srcset="docs/images/chaine-cinq-applications-v2.png 1x, docs/images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="A strip showing the model as a spark of light, the two tools execute_script and get_state, then five thumbnails in one line: a 3D scene for Blender, a spark on a checkerboard for GIMP, a painted dusk landscape for Krita, a drawing of orbits for Inkscape and a letter for LibreOffice.">

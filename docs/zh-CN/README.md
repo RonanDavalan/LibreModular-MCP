@@ -13,7 +13,16 @@
 
 ## 用 Rust 编写的通用 MCP 服务器，其 Hub 只提供两个工具
 
-只有一个 MCP 服务器，也就是 Hub，它让语言模型通过在桌面应用中运行脚本来驱动它们。应用通过一个模块和一个桥接程序接入 Hub；GIMP、Krita、Blender、Inkscape 和 LibreOffice 现已可用，此外，Python、Bash、Lua、JavaScript（Node.js）和 Ruby 的脚本也可以在沙箱中独自运行，POV-Ray、OpenSCAD、Graphviz、LilyPond 和 Gnuplot 同样可以从源文件生成图像、三维模型或乐谱，Python 脚本用 pypdf 填写 PDF 表单的副本，既可以填它的字段，也可以把文字放到页面上，Python 脚本还可以写出一段由 Hydrogen 渲染的鼓点、一个由 Pure Data 渲染的音频补丁，或者一段由 FluidSynth 渲染的旋律，输出为测量过电平的 WAV 文件，FFmpeg、ImageMagick 和 SoX 可以从文件生成视频、图像或声音，并由 Hub 读回，LV2 效果器（Calf、LSP）处理声音并测量其电平，Csound 从文本生成声音，用 ABC 记谱法写的旋律变成 MIDI 文件和排版好的乐谱，eSpeak NG、Festival 和 Piper 把一句话说成测量过的 WAV 文件，声音服务器（由 PipeWire 提供的 JACK）的端口也可以被列出和连接；Hub 的设计目标是在一个服务器中接入尽可能多的应用（[CONTRIBUTING.md](../../CONTRIBUTING.md)（英文）说明了如何添加新的应用）。
+只有一个 MCP 服务器，也就是 Hub，它让语言模型通过在桌面应用中运行脚本来驱动它们。应用通过一个模块和一个桥接程序接入 Hub；GIMP、Krita、Blender、Inkscape 和 LibreOffice 现已可用。进程引擎还可以在沙箱中独自运行：
+
+- **代码**：Python、Bash、Lua、JavaScript（Node.js）和 Ruby 的脚本。
+- **渲染**：POV-Ray、OpenSCAD、Graphviz、LilyPond 和 Gnuplot 从源文件生成图像、三维模型或乐谱。
+- **文档**：Python 脚本用 pypdf 填写 PDF 表单的副本，既可以填它的字段，也可以把文字放到页面上。
+- **音乐**：Python 脚本写出一段由 Hydrogen 渲染的鼓点、一个由 Pure Data 渲染的音频补丁，或者一段由 FluidSynth 渲染的旋律，输出为测量过电平的 WAV 文件；Csound 从文本生成声音，用 ABC 记谱法写的旋律变成 MIDI 文件和排版好的乐谱。
+- **视频、图像和声音**：FFmpeg、ImageMagick 和 SoX 从文件生成视频、图像或声音，并由 Hub 读回；LV2 效果器（Calf、LSP）处理声音并测量其电平。
+- **语音**：eSpeak NG、Festival 和 Piper 把一句话说成测量过的 WAV 文件。
+
+声音服务器（由 PipeWire 提供的 JACK）的端口也可以被列出和连接。Hub 的设计目标是在一个服务器中接入尽可能多的应用（[CONTRIBUTING.md](../../CONTRIBUTING.md)（英文）说明了如何添加新的应用）。
 
 <p align="center">
   <img src="../images/chaine-cinq-applications-v2.png" srcset="../images/chaine-cinq-applications-v2.png 1x, ../images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="一条横带：作为一点光芒的模型、两个工具 execute_script 和 get_state，然后是排成一行的五张缩略图：Blender 的三维场景、GIMP 的棋盘格上的一点光芒、Krita 的黄昏风景画、Inkscape 的轨道图，以及 LibreOffice 的一封信。">
