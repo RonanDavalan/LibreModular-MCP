@@ -23,6 +23,11 @@ if mode == "slow":
 if mode == "garbage":
     sys.stdout.write("this is not JSON")
     sys.exit(0)
+if mode == "endless":
+    sys.stdout.write(" " * 4096)
+    sys.stdout.flush()
+    time.sleep(2)
+    sys.exit(0)
 if mode == "huge":
     sys.stdout.write(" " * 4096)
     sys.exit(0)

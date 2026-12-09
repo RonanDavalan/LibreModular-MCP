@@ -975,7 +975,9 @@ qui les connaît, pour que le cœur reste le même pour toutes les applications.
 
 import json
 import os
+import selectors
 import subprocess
+import time
 
 DEFAULT_PORT = 9305
 
@@ -998,6 +1000,8 @@ VERSION_LINE = "Linked with libpipewire "
 # Les variables qui disent à un programme de PipeWire où est le serveur et où sont ses réglages.
 SERVER_VARIABLES = ("XDG_RUNTIME_DIR", "PIPEWIRE_RUNTIME_DIR", "PIPEWIRE_REMOTE", "HOME")
 STDERR_LIMIT = 300
+# Ce qu'on garde de la sortie d'erreur : le début, de quoi en tirer STDERR_LIMIT caractères.
+STDERR_KEPT = 4096
 
 
 class JackUnavailable(Exception):
@@ -1035,18 +1039,39 @@ def _run(arguments, timeout_s):
         )
     except OSError as error:
         raise JackUnavailable("cannot start %s: %s" % (program, error.strerror)) from None
+    output, errors = bytearray(), bytearray()
+    deadline = time.monotonic() + timeout_s
+    name = os.path.basename(program)
+    selector = selectors.DefaultSelector()
+    selector.register(process.stdout, selectors.EVENT_READ, output)
+    selector.register(process.stderr, selectors.EVENT_READ, errors)
     try:
-        output, errors = process.communicate(timeout=timeout_s)
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise JackUnavailable("%s did not answer within %g seconds" % (name, timeout_s))
+            for key, _ in selector.select(remaining):
+                chunk = os.read(key.fd, 65536)
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                elif key.data is output:
+                    output += chunk
+                    if len(output) > OUTPUT_LIMIT:
+                        raise JackUnavailable("%s wrote more than %d bytes" % (name, OUTPUT_LIMIT))
+                elif len(errors) < STDERR_KEPT:
+                    errors += chunk
+        process.wait(timeout=max(deadline - time.monotonic(), 0.001))
     except subprocess.TimeoutExpired:
-        process.kill()
-        process.communicate()
-        raise JackUnavailable(
-            "%s did not answer within %g seconds" % (os.path.basename(program), timeout_s)
-        ) from None
-    if len(output) > OUTPUT_LIMIT:
-        raise JackUnavailable("%s wrote more than %d bytes" % (os.path.basename(program), OUTPUT_LIMIT))
+        raise JackUnavailable("%s did not answer within %g seconds" % (name, timeout_s)) from None
+    finally:
+        selector.close()
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+        process.stdout.close()
+        process.stderr.close()
     text = errors.decode("utf-8", "replace").strip()[:STDERR_LIMIT]
-    return process.returncode, output, text
+    return process.returncode, bytes(output), text
 
 
 def _type_of(format_dsp):

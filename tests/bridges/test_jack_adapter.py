@@ -13,6 +13,7 @@ import contextlib
 import json
 import os
 import re
+import time
 import unittest
 
 import fake_pipewire as fake
@@ -132,7 +133,7 @@ class LoadingTests(CheckCase):
     def test_the_standard_library_is_all_it_imports(self):
         text = (fake.ROOT / "bridges" / "adapters" / "jack.py").read_text(encoding="utf-8")
         top_level = [line for line in text.splitlines() if re.match(r"(import|from)\s", line)]
-        self.assertEqual(sorted(top_level), ["import json", "import os", "import subprocess"])
+        self.assertEqual(sorted(top_level), ["import json", "import os", "import selectors", "import subprocess", "import time"])
 
     def test_the_programs_are_fixed_paths_and_the_environment_is_read_in_one_place(self):
         text = (fake.ROOT / "bridges" / "adapters" / "jack.py").read_text(encoding="utf-8")
@@ -474,10 +475,16 @@ class FailureTests(CheckCase):
     def test_counter_proof_a_wait_without_a_delay_is_detected(self):
         defective = defective_adapter(
             "jack",
-            "output, errors = process.communicate(timeout=timeout_s)",
-            "output, errors = process.communicate()",
+            "selector.select(remaining)",
+            "selector.select()",
         )
         self.must_fail(check_the_failures_are_said(defective))
+
+    def test_a_program_that_keeps_writing_is_stopped_at_the_limit_not_read_to_its_end(self):
+        started = time.monotonic()
+        answer, warning = warning_of(ADAPTER, "endless", OUTPUT_LIMIT=100)
+        self.assertIn("JackUnavailable: pw-dump wrote more than 100 bytes", warning)
+        self.assertLess(time.monotonic() - started, 1.5)
 
     def test_a_script_fails_with_the_reason_when_the_server_is_down(self):
         with server(ADAPTER) as directory:
