@@ -29,7 +29,7 @@ extra_write_roots = ["/home/alice/exports"]
 
 Both lists are empty by default. What to adapt: the two directories are yours. `bubblewrap` and
 the Debian package `bash` must be installed (`sudo apt install bubblewrap bash`); the
-packages of the Hub depend on `bubblewrap`, not on `bash`. `libremodular-mcp engines` says
+package of the Hub depends on `bubblewrap`, not on `bash`. `libremodular-mcp engines` says
 which engines find their program.
 
 ## What a script sees

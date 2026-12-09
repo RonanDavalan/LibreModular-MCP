@@ -24,8 +24,8 @@ mode = "cli"
 ```
 
 `bubblewrap`, the Debian package `festival` and at least one voice must be installed
-(`sudo apt install bubblewrap festival festvox-kallpc16k`; `festvox-kdlpc16k` and `festvox-us-slt-hts` add two voices). The packages of the Hub
-depend on `bubblewrap`, not on the engine.
+(`sudo apt install bubblewrap festival festvox-kallpc16k`; `festvox-kdlpc16k` and `festvox-us-slt-hts` add two voices). The package of the Hub
+depends on `bubblewrap`, not on the engine.
 
 ## What a script sees
 

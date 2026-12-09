@@ -29,7 +29,7 @@ extra_write_roots = ["/home/alice/exports"]
 ```
 
 Both lists are empty by default. What to adapt: the two directories are yours. `bubblewrap` must be
-installed (`sudo apt install bubblewrap`); the packages of the Hub depend on it.
+installed (`sudo apt install bubblewrap`); the package of the Hub depends on it.
 
 ## What a script sees
 

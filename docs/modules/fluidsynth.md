@@ -36,7 +36,7 @@ Both lists are empty by default. What to adapt: the two directories are yours; `
 `/usr`.
 
 `bubblewrap`, the Debian package `fluidsynth` and the soundfont of the system must be installed (`sudo apt install bubblewrap fluidsynth
-fluid-soundfont-gm`); the packages of the Hub depend on `bubblewrap`, not on the engine. The soundfont of the system is the file
+fluid-soundfont-gm`); the package of the Hub depends on `bubblewrap`, not on the engine. The soundfont of the system is the file
 `/usr/share/sounds/sf2/default-GM.sf2`, which the engine names in its description: without it the engine answers `unavailable`.
 `libremodular-mcp engines` says which engines find their program.
 

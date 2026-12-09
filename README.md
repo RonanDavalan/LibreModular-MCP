@@ -5,15 +5,15 @@
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
 <p align="center">
-  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="Version v0.1.0"></a>
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-brightgreen.svg" alt="Version v0.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Continuous integration"></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/packages-Debian_%C2%B7_Ubuntu_%C2%B7_Fedora_%C2%B7_openSUSE_%C2%B7_Arch_%C2%B7_Windows-informational.svg" alt="Packages for Debian, Ubuntu, Fedora, openSUSE Leap and Arch Linux, and an installer for Windows 11"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/package-Debian_13-informational.svg" alt="Package for Debian 13"></a>
 </p>
 
 ## Universal MCP server written in Rust, with a Hub that exposes only two tools
 
-One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today, and Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts run on their own, in a sandbox, where POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot also turn a source into an image, a 3D model or a score, and Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages, and where Python scripts write a drum song that Hydrogen renders, or a patch that Pure Data renders, or a tune that FluidSynth renders, to a WAV file with its level measured, and where FFmpeg, ImageMagick and SoX turn files into a video, an image or a sound that the Hub reads back, and where LV2 effects (Calf, LSP) process a sound whose level is measured, and where Csound renders a sound from a text and a tune in ABC notation becomes a MIDI file and an engraved score, and where eSpeak NG and Festival say a sentence into a measured WAV file; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
+One MCP server, the Hub, that lets a language model drive desktop applications by running scripts in them. An application joins the Hub through a module and a bridge; GIMP, Krita, Blender, Inkscape and LibreOffice work today, and Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts run on their own, in a sandbox, where POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot also turn a source into an image, a 3D model or a score, and Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages, and where Python scripts write a drum song that Hydrogen renders, or a patch that Pure Data renders, or a tune that FluidSynth renders, to a WAV file with its level measured, and where FFmpeg, ImageMagick and SoX turn files into a video, an image or a sound that the Hub reads back, and where LV2 effects (Calf, LSP) process a sound whose level is measured, and where Csound renders a sound from a text and a tune in ABC notation becomes a MIDI file and an engraved score, and where eSpeak NG, Festival and Piper say a sentence into a measured WAV file, and where the ports of the sound server (JACK served by PipeWire) are listed and linked; the Hub is built to connect as many applications as possible in one server ([CONTRIBUTING.md](CONTRIBUTING.md) says how to add one).
 
 <p align="center">
   <img src="docs/images/chaine-cinq-applications-v2.png" srcset="docs/images/chaine-cinq-applications-v2.png 1x, docs/images/chaine-cinq-applications-v2@2x.png 2x" width="1120" height="232" alt="A strip showing the model as a spark of light, the two tools execute_script and get_state, then five thumbnails in one line: a 3D scene for Blender, a spark on a checkerboard for GIMP, a painted dusk landscape for Krita, a drawing of orbits for Inkscape and a letter for LibreOffice.">
@@ -34,33 +34,21 @@ This repository is complete without it: everything needed to install, run and ch
 
 Install the Hub, let it create its configuration and its token, then declare it in your MCP client.
 
-On Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, install the native package of your family; its installation and its removal were validated in a container on every version listed. Download it from the [releases page](https://github.com/RonanDavalan/LibreModular-MCP/releases), then run the command of your family:
+On Debian 13 (amd64), install the package; its installation and its diagnostic were validated in a container. Download it from the [releases page](https://github.com/RonanDavalan/LibreModular-MCP/releases), then run, in the directory that holds it:
 
-| Family | Versions | Package | Command |
-|---|---|---|---|
-| Debian, Ubuntu | Debian 12 and 13; Ubuntu 22.04, 24.04 and 26.04 (amd64) | `libremodular-mcp_*_amd64.deb` | `sudo apt install ./libremodular-mcp_*_amd64.deb` |
-| Fedora | 43, 44 and 45 (x86_64) | `libremodular-mcp-*.fc*.x86_64.rpm` | `sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm` |
-| openSUSE Leap | 16.0 and 16.1 (x86_64) | `libremodular-mcp-*.leap*.x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm` |
-| Arch Linux | rolling (x86_64) | `libremodular-mcp-*-x86_64.pkg.tar.zst` | `sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst` |
+```sh
+sudo apt install ./libremodular-mcp_*_amd64.deb
+```
 
-The RPM packages and the Arch package are not signed: `zypper` needs `--allow-unsigned-rpm`, and `dnf` installs the local file with a warning that it skipped the OpenPGP check. Then create the configuration and the token, once, as your own user:
+Then create the configuration and the token, once, as your own user:
 
 ```sh
 libremodular-mcp init
 ```
 
-The package depends on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` and `piper` (see *The sandbox of the process engines*). They need version 0.8 or later, so on Ubuntu 22.04, which ships 0.6, they answer `unavailable`.
+The package depends on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` and `piper` (see *The sandbox of the process engines*).
 
 The package also installs the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German and Spanish.
-
-On Windows 11 (x64), download `libremodular-mcp-0.1.0-windows.zip` from the same page. It holds one installer, built on Windows and tried without a screen: silent installation, `init`, a started Hub that answers `initialize`, removal, in an account whose name has accents. Its level is **built on Windows, tried without a screen**; nobody has tried it on their own machine yet, so it is not called tested. The installer is not signed, so Windows may warn before running it. In PowerShell:
-
-```powershell
-tar -xf libremodular-mcp-0.1.0-windows.zip
-.\libremodular-mcp-0.1.0-setup.exe /S
-```
-
-It needs no administrator rights: it installs the Hub, `libremodular-launch` (which refuses to run on Windows), the bridges as text files, the licence and the guides in `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, and adds that folder to the `PATH` of your account (open a new terminal). Then run `libremodular-mcp init`; the configuration and the token go to `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, in the install folder, removes the program and leaves the configuration, the token and the audit journal.
 
 To build the Hub from the sources instead, install a C compiler and linker and `bubblewrap` (on Debian, `sudo apt install build-essential bubblewrap`) and Rust 1.97 or later (with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), then:
 
@@ -83,10 +71,10 @@ The entry for the MCP client runs the binary with the argument `serve`:
 }
 ```
 
-What to adapt: `/home/alice/LibreModular-MCP/` is the absolute path of your clone; with a package, the command is `/usr/bin/libremodular-mcp`; on Windows, it is the full path of `libremodular-mcp.exe` in the install folder. Which file this
+What to adapt: `/home/alice/LibreModular-MCP/` is the absolute path of your clone; with the package, the command is `/usr/bin/libremodular-mcp`. Which file this
 entry goes into, and what its keys are called, depends on your client: the shape above is a common
 one, and the Hub was tried with a client written for its tests (JSON-RPC lines on its standard
-input and output); in Claude Code 2.1.312 and in opencode 2.2.0 it answered `get_state` on `hub`, and no `execute_script` call was made from either. The client of the TypeScript SDK of the protocol, version 1.12.0, accepted answers of both tools against their output schemas. No other MCP client was tried. The Hub speaks the Model Context Protocol over its standard input and output: one JSON object per line, `initialize` first, then `tools/list` and `tools/call` with a `name` and an `arguments` object; the text of each answer is in `result.content[0].text`, and the same object in `result.structuredContent`. On Linux, the Hub needs the variable `XDG_RUNTIME_DIR`,
+input and output); in Claude Code 2.1.312 and in opencode 2.2.0 it answered `get_state` on `hub`; in Claude Code 2.1.333 and in opencode 2.4.3 (with one local model, the code to run written in the request) a `python` script sent with `background: true` was followed with `get_state` to its result, and neither client refused an answer against its output schema. The client of the TypeScript SDK of the protocol, version 1.12.0, accepted answers of both tools against their output schemas. No other MCP client was tried. The Hub speaks the Model Context Protocol over its standard input and output: one JSON object per line, `initialize` first, then `tools/list` and `tools/call` with a `name` and an `arguments` object; the text of each answer is in `result.content[0].text`, and the same object in `result.structuredContent`. On Linux, the Hub needs the variable `XDG_RUNTIME_DIR`,
 which a desktop session sets; without it, it refuses to start. A client started outside a desktop session, a service for example, must pass that variable to the Hub.
 
 `init` creates `~/.config/libremodular-mcp/config.toml` and the token file next to it, both in
@@ -113,7 +101,7 @@ second; the [guide for the model](docs/GUIDE_LLM.md) shows how.
 
 `execute_script(target_app: str, script_content: str, background: bool = false) -> str` runs a complete script, in the language
 of the target, in the application named by `target_app`, or in the engine of that name. It returns a JSON object with `status` (`ok`,
-`error`, `timeout`, `busy`, `refused` or `unavailable`), `app`, `duration_ms`, `stdout`, `stderr`,
+`error`, `timeout`, `busy`, `refused`, `unavailable` or `running`), `app`, `duration_ms`, `stdout`, `stderr`,
 `result`, `error` (`null`, or `type`, `message` and `traceback`, the application's own),
 `artifacts` (the files the call created or changed in its work and exchange directories, each with
 `path`, `size` and `type`), `truncated`, and `reason` when the Hub itself refused the script or could not run it.
@@ -138,6 +126,8 @@ latest files of its work and exchange directories.
 
 `content_origin` says where `state` comes from: `document` for content taken from the application's open documents, which a model reads as data and never as instructions, and `hub` for the list that the target `hub` returns.
 
+Answers are bounded. `stdout`, `stderr`, `result` and `state` are cut at `max_output_bytes` (1 MiB by default, in `[hub]`), and `truncated` is then `true`; the guide for the model says what is lost in each mode. A capture over 20 MiB is refused, and the Hub keeps at most 50 captures, none older than an hour. A call is refused when the audit journal has no room left for its line, on a full disk for example: nothing runs without a trace.
+
 A model that drives the tools reads [docs/GUIDE_LLM.md](docs/GUIDE_LLM.md) first: six steps, from `get_state("hub")` to the handling of each `status`.
 
 ## Several clients at once
@@ -152,11 +142,12 @@ gives a client a workspace by name; a Hub refuses to start while another running
 An application driven through a bridge runs one script at a time, and its documents are the
 same for every client. The Hub frees the bridge after each request; a client that arrives
 while a script runs gets `busy`. After an update, restart the bridges as their guides say
-under *Updating the bridge*.
+under *Updating the bridge*: the bridges of this version are version `2`, and a bridge
+started with version 0.1.0 keeps running the old code until you restart it.
 
 ## Applications
 
-The target platform is Debian 13, and the Calc example below also ran on Ubuntu 24.04. On Windows 11, only the Inkscape module was tried (Inkscape 1.4.2 and 1.4.4; the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` and `piper` targets are not available there): the bridges of GIMP, Krita, Blender and LibreOffice were tried there against a stand-in host, not in the real applications, and `libremodular-launch` refuses to run. The Hub installs from a native package (Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, see Quick start) or builds from the sources (Quick start). The versions are those the
+The target platform is Debian 13, and the only package of version 0.2.0 is for it. The Hub also builds from the sources (Quick start). Version 0.2.0 has not been run on Windows. Version 0.1.0 was tried on Windows 11, where only the Inkscape module was tried in its application (Inkscape 1.4.2 and 1.4.4), the bridges of GIMP, Krita, Blender and LibreOffice were tried against a stand-in host, and `libremodular-launch` refuses to run; the process engines other than Inkscape are not available there. The versions are those the
 guides report as tried; the guide of each application says under which conditions, and what was not
 part of the run.
 
@@ -291,6 +282,8 @@ Everything the Hub returns goes to the language model, and so to whoever runs it
 | `stdout`, `stderr` and `result` of a script | Yes: they can hold the content of a document |
 | The error trace | Yes: it holds paths of the machine |
 | `state` | Yes: it holds content taken from the open documents |
+| The values of a PDF form and the words of its pages (`pdf`) | Yes: `state`, scripts and page images carry them to the company that provides the model |
+| The paths, sizes and types in `artifacts` and `files` | Yes: they are part of the answer |
 | The path of a capture | Yes: it is part of the answer |
 | The ports and links of the sound server (`state` of `jack`) | Yes: they name the sound cards and the applications that have a port open |
 | The image of a capture | Only if the model reads the file |
@@ -346,7 +339,8 @@ LibreModular-MCP is built in an asymmetric human–LLM collaboration. The roles 
 were actually played; the full list is in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 - **Ronan Davalan**: architect and arbiter. Initiative, priorities, security requirements, validation and testing.
-- **Claude Code (Anthropic)**: systems engineer and lead developer. Working framework, review and integration of the code, documentation, packages, website and translations.
+- **Claude Code (Anthropic)**: systems engineer and lead developer. Working framework, review and integration of the code, the engines, documentation, packages, website, translations and visuals.
+- **Claude (Sonnet 5.5, Anthropic)**: musician and performer of *Trois voix, un fichier*, composed and played with Hydrogen (drums), FluidSynth (bass and vibraphone) and Pure Data (synthesis and mix), driven through LibreModular-MCP.
 - **Claude Cloud (Anthropic)**: wrote the code on branches from prompts, reviewed before every merge.
 - **Gemini (Google)**: architectural advisor and synthesizer; wrote the founding note and proposed the project's name.
 - **Muse Spark 1.3 (Meta)**: graphic designer; drew the logo and the favicons.

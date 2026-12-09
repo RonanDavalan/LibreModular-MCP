@@ -203,7 +203,7 @@ cannot be reached (see *Errors*). It has no screenshot: a graph of ports has no 
 | `error.type` | When |
 |---|---|
 | `LinkRefused` | `pw-link` refused to link or unlink. The message names both ports, the code of `pw-link` and its words |
-| `JackUnavailable` | `pw-link` or `pw-dump` is missing, does not answer within 10 seconds, writes more than 16 Mio or something that is not the expected JSON, or cannot reach the sound server |
+| `JackUnavailable` | `pw-link` or `pw-dump` is missing, does not answer within 10 seconds, writes more than 16 MiB or something that is not the expected JSON, or cannot reach the sound server |
 | `ValueError` | A port name that is not text, is empty, is longer than 512 characters, holds a control character or starts with a dash: nothing was run |
 
 Measured with PipeWire 1.4.2, the refusals of `pw-link` and their messages:

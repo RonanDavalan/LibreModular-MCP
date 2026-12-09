@@ -41,12 +41,15 @@ behind; or the text of a `pdf` script reaching the audit journal.
 
 Not in scope:
 
-- The applications themselves (GIMP, Krita, Blender, Inkscape, LibreOffice) and their scripting
+- The applications themselves (GIMP, Krita, Blender, Inkscape, LibreOffice), the sound server, the programs the engines run, and their scripting
   interfaces. This includes the UNO port of LibreOffice, which has no authentication: the
   README lists it under *Limits*.
 - A script that gets past the script guard. The guard is a safety net against accidents, not a
-  sandbox, and a script of an application joined by a bridge already runs with the rights of the
-  user inside the application.
+  sandbox, and a script of a target joined by a bridge (GIMP, Krita, Blender, LibreOffice,
+  `jack`), or of Inkscape on Windows, already runs with the rights of the user.
+- What a script reads or returns reaching the company that provides the model, the values of a
+  PDF form included: that is how the two tools work. The README says it under *What leaves the
+  machine*.
 - A write or a read that the operator allows through `read_roots` or `extra_write_roots`.
 - Anything that needs the attacker to already run code as the same user: that user can read the
   token file.

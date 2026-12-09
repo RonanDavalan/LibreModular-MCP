@@ -57,20 +57,20 @@ An MCP client starts the Hub with the argument **serve**. No application is enab
 # FILES
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   The configuration, mode 600. The default location is *~/.config/libremodular-mcp/config.toml*. Its section **[hub]** bounds sizes and times: **default_timeout_s** (30) is the time a call waits for its script, at most **max_timeout_s** (300); **max_background_jobs** (4, from 0 to 64) is the number of background jobs that may run at the same time, 0 refusing them all; **background_timeout_s** (3600, at least **default_timeout_s**) is the time a job may run, which the description of an engine may shorten. Its section **[security]** holds **read_roots**, the absolute directories the sandboxed engines may read, empty by default, and **extra_write_roots**, those they may write.
+:   The configuration, mode 600. The default location is *~/.config/libremodular-mcp/config.toml*. Its section **[hub]** bounds sizes and times: **default_timeout_s** (30) is the time a call waits for its script, at most **max_timeout_s** (300); **max_background_jobs** (4, from 0 to 64) is the number of background jobs that may run at the same time, 0 refusing them all; **background_timeout_s** (3600, at least **default_timeout_s**) is the time a job may run, which the description of an engine may shorten; **max_script_bytes** (262144) is the largest script accepted; **max_output_bytes** (1048576) bounds what a script printed and returned, and a state, the answer saying **truncated** when something was cut. Its section **[security]** holds **read_roots**, the absolute directories the sandboxed engines may read, empty by default, and **extra_write_roots**, those they may write.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   The token of the bridges, mode 600. It is never printed.
 
 *$XDG_STATE_HOME/libremodular-mcp/audit.jsonl*
-:   The audit journal, one line per tool call, mode 600. The default location is *~/.local/state/libremodular-mcp/audit.jsonl*.
+:   The audit journal, one line per tool call, mode 600. The default location is *~/.local/state/libremodular-mcp/audit.jsonl*. A call is refused when the journal has no room left for its line, on a full disk for example.
 
 *$XDG_RUNTIME_DIR/libremodular-mcp/*
-:   Volatile files, mode 700: the work directories, the exchange directory and the screenshots. A single Hub uses this directory; each other Hub running at the same time uses *workspaces/* followed by the name of its workspace.
+:   Volatile files, mode 700: the work directories, the exchange directory and the screenshots. A single Hub uses this directory; each other Hub running at the same time uses *workspaces/* followed by the name of its workspace. A screenshot over 20 MiB is refused, at most 50 are kept, and none older than an hour.
 
 */usr/share/libremodular-mcp/bridges/*
-:   The bridges installed by the package: *gimp_bridge.py*, *krita_bridge.py*, *blender_bridge.py* and *uno_bridge.py*, owned by root and readable by everyone. The guide of each application,
-    in */usr/share/doc/libremodular-mcp/docs/modules/*, says how to start its bridge.
+:   The bridges installed by the package: *gimp_bridge.py*, *krita_bridge.py*, *blender_bridge.py*, *uno_bridge.py* and *jack_bridge.py*, owned by root and readable by everyone. The guide of each application,
+    in */usr/share/doc/libremodular-mcp/docs/modules/*, says how to start its bridge. A bridge keeps running the code it was started with: restart it after an update.
 
 */usr/share/doc/libremodular-mcp/*
 :   The README and the guides, including *docs/GUIDE_LLM.md*, which a model reads before using the tools.
@@ -109,37 +109,10 @@ Declare the Hub in an MCP client: the command is */usr/bin/libremodular-mcp* wit
 
 # AVAILABILITY
 
-The native packages support Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04 (amd64), Fedora 43, 44 and 45 and openSUSE Leap 16.0 and 16.1 (x86_64), and Arch Linux (x86_64); their installation and their removal were validated in a container. Install the package of your family with one of these commands:
-
-Debian and Ubuntu:
+The package of this version supports Debian 13 (amd64); its installation and its diagnostic were validated in a container. Install it with:
 
 ```sh
 sudo apt install ./libremodular-mcp_*_amd64.deb
-```
-
-Fedora:
-
-```sh
-sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm
-```
-
-openSUSE Leap:
-
-```sh
-sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm
-```
-
-Arch Linux:
-
-```sh
-sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst
-```
-
-Windows 11 (x64) has an installer, built on Windows and tried without a screen, not yet tried on the machine of a user; it ships in the archive *libremodular-mcp-0.1.0-windows.zip* and installs the Hub without administrator rights. It does not install these manual pages. In PowerShell:
-
-```powershell
-tar -xf libremodular-mcp-0.1.0-windows.zip
-.\libremodular-mcp-0.1.0-setup.exe /S
 ```
 
 # SEE ALSO

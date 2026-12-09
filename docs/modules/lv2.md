@@ -33,7 +33,7 @@ exchange directory.
 
 `bubblewrap`, `ffmpeg`, `lilv-utils` and some plugins must be installed (`sudo apt install bubblewrap ffmpeg lilv-utils calf-plugins
 lsp-plugins-lv2`). Any LV2 effect installed for the whole system is offered; those of a home directory are not, since the sandbox has an empty
-one. The packages of the Hub depend on `bubblewrap`, not on the engine. `libremodular-mcp engines` says which engines find their program.
+one. The package of the Hub depends on `bubblewrap`, not on the engine. `libremodular-mcp engines` says which engines find their program.
 
 ## What a script sees
 

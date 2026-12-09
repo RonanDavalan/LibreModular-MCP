@@ -24,7 +24,7 @@ mode = "cli"
 ```
 
 `bubblewrap` and the Debian packages `abcmidi`, `abcm2ps` and `ghostscript` must be installed (`sudo apt install bubblewrap abcmidi
-abcm2ps ghostscript`); the packages of the Hub depend on `bubblewrap`, not on the engine. `libremodular-mcp engines` says which engines find
+abcm2ps ghostscript`); the package of the Hub depends on `bubblewrap`, not on the engine. `libremodular-mcp engines` says which engines find
 their programs.
 
 ## What a script sees

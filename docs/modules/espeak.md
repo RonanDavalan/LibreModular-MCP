@@ -22,7 +22,7 @@ enabled = true
 mode = "cli"
 ```
 
-`bubblewrap` and the Debian package `espeak-ng` must be installed (`sudo apt install bubblewrap espeak-ng`). The packages of the Hub depend on
+`bubblewrap` and the Debian package `espeak-ng` must be installed (`sudo apt install bubblewrap espeak-ng`). The package of the Hub depends on
 `bubblewrap`, not on the engine. `libremodular-mcp engines` says which engines find their program.
 
 ## What a script sees

@@ -30,7 +30,7 @@ extra_write_roots = ["/home/alice/exports"]
 Both lists are empty by default. What to adapt: the two directories are yours.
 
 `bubblewrap` and the Debian packages `lilypond` must be installed
-(`sudo apt install bubblewrap lilypond`); the packages of the Hub depend on `bubblewrap`, not on
+(`sudo apt install bubblewrap lilypond`); the package of the Hub depends on `bubblewrap`, not on
 the engine. `libremodular-mcp engines` says which engines find their program.
 
 ## What a script sees

@@ -35,7 +35,7 @@ extra_write_roots = ["/home/alice/exports"]
 Both lists are empty by default. What to adapt: the two directories are yours; `read_roots` is only needed for sound files you keep outside
 the exchange directory.
 
-`bubblewrap` and the Debian package `puredata` must be installed (`sudo apt install bubblewrap puredata`); the packages of the Hub depend on
+`bubblewrap` and the Debian package `puredata` must be installed (`sudo apt install bubblewrap puredata`); the package of the Hub depends on
 `bubblewrap`, not on the engine. `puredata` brings the extra objects of `/usr/lib/puredata/extra` (`rev1~`, `bob~`, `sigmund~`...), which
 a patch can use. `libremodular-mcp engines` says which engines find their program.
 

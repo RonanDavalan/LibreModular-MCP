@@ -61,7 +61,7 @@ An application joined by a bridge runs one script at a time and refuses a job.
 |---|---|
 | `ok` | The script ran to its end. Read `result`, `stdout` and `artifacts`. |
 | `error` | The script or the application raised, or the process failed. `error.traceback` is the application's own trace, or the end of the error output of the process; its line numbers are the lines of your script. A renderer that ended without error and wrote no file answers `error` with the type `NoOutput`. Fix the cause. |
-| `refused` | The Hub did not send the script, and `reason` says why. For the safety guard (which does not apply to a sandboxed target) it names the category (`G-1` file deletion, `G-2` process launch, `G-3` network access, `G-4` write outside the work directory, `G-5` analysis bypass), the construct and the line: rewrite without it, and do not try to hide it from the guard, which only the operator can lift. Other reasons are a script over the size limit, a target that is not listed, or a journal the Hub cannot write. |
+| `refused` | The Hub did not send the script, and `reason` says why. For the safety guard (which does not apply to a sandboxed target) it names the category (`G-1` file deletion, `G-2` process launch, `G-3` network access, `G-4` write outside the work directory, `G-5` analysis bypass), the construct and the line: rewrite without it, and do not try to hide it from the guard, which only the operator can lift. Other reasons are a script over the size limit, a target that is not listed, or a journal the Hub cannot write, on a full disk for example. |
 | `running` | A background job started, or is still running. Read it later with `get_state("job:<id>")`. |
 | `timeout` | The script ran longer than the time allowed. Shorten the work, split it, or, in a `cli` target, run it with `background: true`. |
 | `busy` | The target is still running an earlier script, which may be another client's or your own job, or as many background jobs are running as the operator allows: `reason` says which. Do not send another one; wait or ask the operator. |
@@ -71,8 +71,13 @@ An application joined by a bridge runs one script at a time and refuses a job.
 `path`, `size` and `type`: use these paths instead of guessing them. It can also list a file that
 another call wrote in the exchange directory at the same time.
 
-A list or an object in `result` or `state` larger than `max_output_bytes` comes back as the text
-`"[truncated]"`, with `truncated` set to `true`: return less, or write it to a file under `LMM_WORK_DIR`.
+Answers are bounded by `max_output_bytes` (1 MiB by default), and `truncated` is `true` when something
+was cut. In a target joined by a bridge, a list or an object in `result` larger than that comes back as
+the text `"[truncated]"`, and the bridge also cuts `stdout` and `stderr` at 524288 characters each,
+ending them with `[truncated by the bridge]`. In a `cli` target, the output is cut at the bound before
+the `LMM_RESULT:` line is read: a line that does not fit, or that comes after that much output, is lost
+and `result` is `null`. A `state` that is too large comes back as `"[truncated]"`. Return less, or write
+the data to a file under `LMM_WORK_DIR`.
 
 When a script fails, correct only what failed: do not rewrite what worked. A script that raised
 may have changed the document before it raised; call `get_state` before you retry.
