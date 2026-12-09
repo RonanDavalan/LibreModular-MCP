@@ -50,7 +50,7 @@ terminados. Una aplicación conectada por un puente ejecuta un script cada vez y
 |---|---|
 | `ok` | El script se ejecutó hasta el final. Lea `result`, `stdout` y `artifacts`. |
 | `error` | El script o la aplicación lanzaron una excepción, o el proceso falló. `error.traceback` es la traza de error propia de la aplicación, o el final de la salida de error del proceso; sus números de línea son las líneas de su script. Un motor de renderizado que terminó sin error y no escribió ningún archivo responde `error` con el tipo `NoOutput`. Corrija la causa. |
-| `refused` | El Hub no envió el script y `reason` dice por qué. Si la causa es la compuerta de scripts (que no se aplica a un destino aislado), esa razón nombra la categoría (`G-1` eliminación de archivos, `G-2` lanzamiento de procesos, `G-3` acceso a la red, `G-4` escritura fuera del directorio de trabajo, `G-5` evasión del análisis), la construcción y la línea: reescriba sin esa construcción y no intente ocultársela a la compuerta, que solo el operador puede levantar. Otras causas son un script que supera el límite de tamaño, un destino que no está listado o un diario de auditoría en el que el Hub no puede escribir. |
+| `refused` | El Hub no envió el script y `reason` dice por qué. Si la causa es la compuerta de scripts (que no se aplica a un destino aislado), esa razón nombra la categoría (`G-1` eliminación de archivos, `G-2` lanzamiento de procesos, `G-3` acceso a la red, `G-4` escritura fuera del directorio de trabajo, `G-5` evasión del análisis), la construcción y la línea: reescriba sin esa construcción y no intente ocultársela a la compuerta, que solo el operador puede levantar. Otras causas son un script que supera el límite de tamaño, un destino que no está listado o un diario de auditoría en el que el Hub no puede escribir, por ejemplo con el disco lleno. |
 | `running` | Un trabajo en segundo plano ha empezado o sigue en ejecución. Léalo más tarde con `get_state("job:<id>")`. |
 | `timeout` | El script se ejecutó más tiempo del permitido. Acorte el trabajo, divídalo o, en un destino `cli`, ejecútelo con `background: true`. |
 | `busy` | El destino aún está ejecutando un script anterior, que puede ser de otro cliente o su propio trabajo, o se ejecutan tantos trabajos en segundo plano como permite el operador: `reason` dice cuál. No envíe otro; espere o pregunte al operador. |
@@ -60,8 +60,12 @@ terminados. Una aplicación conectada por un puente ejecuta un script cada vez y
 `path`, `size` y `type`: use esas rutas en lugar de adivinarlas. La lista puede contener también un archivo que
 otra llamada escribió al mismo tiempo en el directorio de intercambio.
 
-Una lista o un objeto, en `result` o `state`, mayor que `max_output_bytes` vuelve como el texto
-`"[truncated]"`, y `truncated` vale `true`: devuelva menos o escriba el valor en un archivo bajo `LMM_WORK_DIR`.
+Las respuestas están acotadas por `max_output_bytes` (1 MiB por defecto), y `truncated` vale `true` cuando se ha
+cortado algo. En un destino unido por un puente, una lista o un objeto de `result` mayor que ese límite vuelve como el
+texto `"[truncated]"`, y el puente corta además `stdout` y `stderr` en 524.288 caracteres cada uno y los termina con
+`[truncated by the bridge]`. En un destino `cli`, la salida se corta en el límite antes de leer la línea `LMM_RESULT:`: una
+línea que no cabe, o que llega después de tanta salida, se pierde y `result` vale `null`. Un `state` demasiado grande
+vuelve como `"[truncated]"`. Devuelva menos o escriba los datos en un archivo bajo `LMM_WORK_DIR`.
 
 Cuando un script falla, corrija solo lo que falló: no reescriba lo que funcionó. Un script que lanzó una excepción puede haber cambiado el documento antes de lanzarla; llame a `get_state` antes de reintentarlo.
 
