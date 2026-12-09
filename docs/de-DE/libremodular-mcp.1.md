@@ -57,20 +57,20 @@ Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist a
 # DATEIEN
 
 *$XDG_CONFIG_HOME/libremodular-mcp/config.toml*
-:   Die Konfiguration, Modus 600. Der Standardort ist *~/.config/libremodular-mcp/config.toml*. Ihr Abschnitt **[hub]** begrenzt Größen und Zeiten: **default_timeout_s** (30) ist die Zeit, die ein Aufruf auf sein Skript wartet, höchstens **max_timeout_s** (300); **max_background_jobs** (4, von 0 bis 64) ist die Zahl der Hintergrundaufträge, die gleichzeitig laufen dürfen, 0 lehnt alle ab; **background_timeout_s** (3600, mindestens **default_timeout_s**) ist die Zeit, die ein Auftrag laufen darf; die Beschreibung einer Engine kann sie verkürzen. Ihr Abschnitt **[security]** enthält **read_roots**, die absoluten Verzeichnisse, die die Engines in der Sandbox lesen dürfen, standardmäßig leer, und **extra_write_roots**, die sie beschreiben dürfen.
+:   Die Konfiguration, Modus 600. Der Standardort ist *~/.config/libremodular-mcp/config.toml*. Ihr Abschnitt **[hub]** begrenzt Größen und Zeiten: **default_timeout_s** (30) ist die Zeit, die ein Aufruf auf sein Skript wartet, höchstens **max_timeout_s** (300); **max_background_jobs** (4, von 0 bis 64) ist die Zahl der Hintergrundaufträge, die gleichzeitig laufen dürfen, 0 lehnt alle ab; **background_timeout_s** (3600, mindestens **default_timeout_s**) ist die Zeit, die ein Auftrag laufen darf; die Beschreibung einer Engine kann sie verkürzen; **max_script_bytes** (262.144) ist das größte akzeptierte Skript; **max_output_bytes** (1.048.576) begrenzt, was ein Skript ausgegeben und zurückgegeben hat, sowie einen Zustand, und die Antwort sagt **truncated**, wenn etwas abgeschnitten wurde. Ihr Abschnitt **[security]** enthält **read_roots**, die absoluten Verzeichnisse, die die Engines in der Sandbox lesen dürfen, standardmäßig leer, und **extra_write_roots**, die sie beschreiben dürfen.
 
 *$XDG_CONFIG_HOME/libremodular-mcp/token*
 :   Das Token der Brücken, Modus 600. Es wird nie ausgegeben.
 
 *$XDG_STATE_HOME/libremodular-mcp/audit.jsonl*
-:   Das Audit-Journal, eine Zeile pro Werkzeugaufruf, Modus 600. Der Standardort ist *~/.local/state/libremodular-mcp/audit.jsonl*.
+:   Das Audit-Journal, eine Zeile pro Werkzeugaufruf, Modus 600. Der Standardort ist *~/.local/state/libremodular-mcp/audit.jsonl*. Ein Aufruf wird abgelehnt, wenn das Journal keinen Platz mehr für seine Zeile hat, zum Beispiel bei vollem Datenträger.
 
 *$XDG_RUNTIME_DIR/libremodular-mcp/*
-:   Flüchtige Dateien, Modus 700: die Arbeitsverzeichnisse, das Austauschverzeichnis und die Aufnahmen. Ein einzelner Hub nutzt dieses Verzeichnis; jeder weitere gleichzeitig laufende Hub nutzt *workspaces/* gefolgt vom Namen seines Arbeitsbereichs.
+:   Flüchtige Dateien, Modus 700: die Arbeitsverzeichnisse, das Austauschverzeichnis und die Aufnahmen. Ein einzelner Hub nutzt dieses Verzeichnis; jeder weitere gleichzeitig laufende Hub nutzt *workspaces/* gefolgt vom Namen seines Arbeitsbereichs. Eine Aufnahme über 20 MiB wird abgelehnt, höchstens 50 werden aufbewahrt, keine älter als eine Stunde.
 
 */usr/share/libremodular-mcp/bridges/*
-:   Die vom Paket installierten Brücken: *gimp_bridge.py*, *krita_bridge.py*, *blender_bridge.py* und *uno_bridge.py*, Eigentum von root und für alle lesbar. Der Leitfaden jeder Anwendung in
-    */usr/share/doc/libremodular-mcp/docs/modules/* sagt, wie ihre Brücke gestartet wird.
+:   Die vom Paket installierten Brücken: *gimp_bridge.py*, *krita_bridge.py*, *blender_bridge.py*, *uno_bridge.py* und *jack_bridge.py*, Eigentum von root und für alle lesbar. Der Leitfaden jeder Anwendung in
+    */usr/share/doc/libremodular-mcp/docs/modules/* sagt, wie ihre Brücke gestartet wird. Eine Brücke führt weiter den Code aus, mit dem sie gestartet wurde: Starten Sie sie nach einem Update neu.
 
 */usr/share/doc/libremodular-mcp/*
 :   Die README und die Leitfäden, darunter *docs/GUIDE_LLM.md*, den ein Modell liest, bevor es die Werkzeuge benutzt.
@@ -109,37 +109,10 @@ Den Hub in einem MCP-Client eintragen: Der Befehl ist */usr/bin/libremodular-mcp
 
 # VERFÜGBARKEIT
 
-Die nativen Pakete unterstützen Debian 12 und 13 sowie Ubuntu 22.04, 24.04 und 26.04 (amd64), Fedora 43, 44 und 45 sowie openSUSE Leap 16.0 und 16.1 (x86_64) und Arch Linux (x86_64); ihre Installation und ihre Entfernung wurden in einem Container validiert. Installieren Sie das Paket Ihrer Familie mit einem dieser Befehle:
-
-Debian und Ubuntu:
+Das Paket dieser Version unterstützt Debian 13 (amd64); seine Installation und seine Diagnose wurden in einem Container validiert. Installieren Sie es mit:
 
 ```sh
 sudo apt install ./libremodular-mcp_*_amd64.deb
-```
-
-Fedora:
-
-```sh
-sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm
-```
-
-openSUSE Leap:
-
-```sh
-sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm
-```
-
-Arch Linux:
-
-```sh
-sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst
-```
-
-Für Windows 11 (x64) gibt es ein Installationsprogramm, auf Windows gebaut und ohne Bildschirm erprobt, noch nicht auf dem Rechner eines Benutzers ausprobiert; es wird im Archiv *libremodular-mcp-0.1.0-windows.zip* geliefert und installiert den Hub ohne Administratorrechte. Es installiert diese Handbuchseiten nicht. In PowerShell:
-
-```powershell
-tar -xf libremodular-mcp-0.1.0-windows.zip
-.\libremodular-mcp-0.1.0-setup.exe /S
 ```
 
 # SIEHE AUCH

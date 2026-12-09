@@ -61,7 +61,7 @@ Anwendung führt ein Skript zur Zeit aus und lehnt einen Auftrag ab.
 |---|---|
 | `ok` | Das Skript ist bis zum Ende gelaufen. Lesen Sie `result`, `stdout` und `artifacts`. |
 | `error` | Das Skript oder die Anwendung hat eine Ausnahme ausgelöst, oder der Prozess ist gescheitert. `error.traceback` ist die eigene Fehlerspur der Anwendung oder das Ende der Fehlerausgabe des Prozesses; ihre Zeilennummern entsprechen den Zeilen Ihres Skripts. Eine Render-Engine, die ohne Fehler endet und keine Datei schreibt, antwortet mit `error` und dem Typ `NoOutput`. Beheben Sie die Ursache. |
-| `refused` | Der Hub hat das Skript nicht abgeschickt, und `reason` nennt den Grund. Bei der Skriptsperre (die für ein Ziel in der Sandbox nicht gilt) nennt er die Kategorie (`G-1` Dateilöschung, `G-2` Prozessstart, `G-3` Netzwerkzugriff, `G-4` Schreiben außerhalb des Arbeitsverzeichnisses, `G-5` Umgehung der Analyse), das Konstrukt und die Zeile: Schreiben Sie das Skript ohne dieses Konstrukt neu und versuchen Sie nicht, es vor der Sperre zu verbergen; nur der Bediener kann sie aufheben. Andere Gründe sind ein Skript, das die Größenbegrenzung überschreitet, ein Ziel, das nicht in der Liste steht, oder ein Audit-Journal, das der Hub nicht schreiben kann. |
+| `refused` | Der Hub hat das Skript nicht abgeschickt, und `reason` nennt den Grund. Bei der Skriptsperre (die für ein Ziel in der Sandbox nicht gilt) nennt er die Kategorie (`G-1` Dateilöschung, `G-2` Prozessstart, `G-3` Netzwerkzugriff, `G-4` Schreiben außerhalb des Arbeitsverzeichnisses, `G-5` Umgehung der Analyse), das Konstrukt und die Zeile: Schreiben Sie das Skript ohne dieses Konstrukt neu und versuchen Sie nicht, es vor der Sperre zu verbergen; nur der Bediener kann sie aufheben. Andere Gründe sind ein Skript, das die Größenbegrenzung überschreitet, ein Ziel, das nicht in der Liste steht, oder ein Audit-Journal, das der Hub nicht schreiben kann, zum Beispiel bei vollem Datenträger. |
 | `running` | Ein Hintergrundauftrag ist gestartet oder läuft noch. Lesen Sie ihn später mit `get_state("job:<id>")`. |
 | `timeout` | Das Skript ist länger gelaufen, als erlaubt ist. Verkürzen Sie die Arbeit, teilen Sie sie auf oder starten Sie sie bei einem `cli`-Ziel mit `background: true`. |
 | `busy` | Das Ziel führt noch ein früheres Skript aus, das von einem anderen Client oder von Ihrem eigenen Auftrag stammen kann, oder es laufen so viele Hintergrundaufträge, wie der Bediener erlaubt: `reason` sagt, welches. Senden Sie kein weiteres; warten Sie oder fragen Sie den Bediener. |
@@ -71,8 +71,13 @@ Anwendung führt ein Skript zur Zeit aus und lehnt einen Auftrag ab.
 `path`, `size` und `type`: Verwenden Sie diese Pfade, statt sie zu erraten. Die Liste kann auch eine Datei enthalten,
 die ein anderer Aufruf zur selben Zeit in das Austauschverzeichnis geschrieben hat.
 
-Eine Liste oder ein Objekt in `result` oder `state`, das größer als `max_output_bytes` ist, kommt als der Text
-`"[truncated]"` zurück, und `truncated` ist `true`: Geben Sie weniger zurück oder schreiben Sie den Wert in eine Datei unter `LMM_WORK_DIR`.
+Antworten sind durch `max_output_bytes` begrenzt (standardmäßig 1 MiB), und `truncated` ist `true`, wenn etwas
+abgeschnitten wurde. In einem Ziel, das über eine Brücke angebunden ist, kommt eine Liste oder ein Objekt in `result`,
+das größer als diese Grenze ist, als der Text `"[truncated]"` zurück, und die Brücke schneidet außerdem `stdout` und
+`stderr` bei je 524.288 Zeichen ab und beendet sie mit `[truncated by the bridge]`. In einem `cli`-Ziel wird die Ausgabe an
+der Grenze abgeschnitten, bevor die Zeile `LMM_RESULT:` gelesen wird: Eine Zeile, die nicht hineinpasst oder erst nach so
+viel Ausgabe kommt, geht verloren, und `result` ist `null`. Ein zu großer `state` kommt als `"[truncated]"` zurück. Geben
+Sie weniger zurück oder schreiben Sie die Daten in eine Datei unter `LMM_WORK_DIR`.
 
 Schlägt ein Skript fehl, korrigieren Sie nur, was fehlgeschlagen ist: Schreiben Sie nicht neu, was funktioniert hat.
 Ein Skript, das eine Ausnahme ausgelöst hat, kann das Dokument verändert haben, bevor es scheiterte; rufen Sie
