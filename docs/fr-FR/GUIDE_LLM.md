@@ -61,7 +61,7 @@ Une application jointe par un pont exécute un script à la fois et refuse tout 
 |---|---|
 | `ok` | Le script est allé jusqu'au bout. Lisez `result`, `stdout` et `artifacts`. |
 | `error` | Le script ou l'application a levé une exception, ou le processus a échoué. `error.traceback` est la trace d'erreur propre à l'application, ou la fin de la sortie d'erreur du processus ; ses numéros de ligne sont ceux de votre script. Un moteur de rendu qui s'est terminé sans erreur et n'a écrit aucun fichier répond `error` avec le type `NoOutput`. Corrigez la cause. |
-| `refused` | Le Hub n'a pas envoyé le script, et `reason` en donne la raison. Pour le garde-fou de script (qui ne s'applique pas à une cible en bac à sable), il nomme la catégorie (`G-1` suppression de fichier, `G-2` lancement de processus, `G-3` accès réseau, `G-4` écriture hors du répertoire de travail, `G-5` contournement de l'analyse), la construction et la ligne : réécrivez sans elle, et n'essayez pas de la dissimuler au garde-fou, que seul l'opérateur peut lever. Les autres raisons sont un script qui dépasse la limite de taille, une cible absente de la liste, ou un journal d'audit que le Hub ne peut pas écrire. |
+| `refused` | Le Hub n'a pas envoyé le script, et `reason` en donne la raison. Pour le garde-fou de script (qui ne s'applique pas à une cible en bac à sable), il nomme la catégorie (`G-1` suppression de fichier, `G-2` lancement de processus, `G-3` accès réseau, `G-4` écriture hors du répertoire de travail, `G-5` contournement de l'analyse), la construction et la ligne : réécrivez sans elle, et n'essayez pas de la dissimuler au garde-fou, que seul l'opérateur peut lever. Les autres raisons sont un script qui dépasse la limite de taille, une cible absente de la liste, ou un journal d'audit que le Hub ne peut pas écrire, sur un disque plein par exemple. |
 | `running` | Un travail en arrière-plan est parti, ou tourne encore. Lisez-le plus tard par `get_state("job:<id>")`. |
 | `timeout` | Le script a duré plus longtemps que le délai accordé. Raccourcissez le travail, découpez-le ou, sur une cible `cli`, lancez-le avec `background: true`. |
 | `busy` | La cible exécute encore un script précédent, qui peut être celui d'un autre client ou votre propre travail, ou autant de travaux en arrière-plan tournent que l'opérateur en permet : `reason` dit lequel. N'en envoyez pas un autre ; attendez ou demandez à l'opérateur. |
@@ -71,8 +71,12 @@ Une application jointe par un pont exécute un script à la fois et refuse tout 
 `path`, `size` et `type` : employez ces chemins au lieu de les deviner. La liste peut aussi contenir un fichier
 qu'un autre appel a écrit au même moment dans le répertoire d'échange.
 
-Une liste ou un objet, dans `result` ou `state`, plus grand que `max_output_bytes` revient sous la forme du texte
-`"[truncated]"`, et `truncated` vaut `true` : renvoyez moins, ou écrivez la valeur dans un fichier sous `LMM_WORK_DIR`.
+Les réponses sont bornées par `max_output_bytes` (1 Mio par défaut), et `truncated` vaut `true` quand quelque chose a
+été coupé. Dans une cible reliée par un pont, une liste ou un objet de `result` plus grand que cette borne revient sous la
+forme du texte `"[truncated]"`, et le pont coupe aussi `stdout` et `stderr` à 524 288 caractères chacun, en les terminant par
+`[truncated by the bridge]`. Dans une cible `cli`, la sortie est coupée à la borne avant que la ligne `LMM_RESULT:` soit
+lue : une ligne qui ne tient pas, ou qui vient après autant de sortie, est perdue et `result` vaut `null`. Un `state` trop
+grand revient sous la forme `"[truncated]"`. Renvoyez moins, ou écrivez les données dans un fichier sous `LMM_WORK_DIR`.
 
 Quand un script échoue, ne corrigez que ce qui a échoué : ne réécrivez pas ce qui a fonctionné. Un script qui a levé
 une exception a pu modifier le document avant de la lever ; appelez `get_state` avant de réessayer.
