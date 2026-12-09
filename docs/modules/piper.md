@@ -13,6 +13,8 @@ The script is Python. `say(...)` runs the `piper` program on a text with one of 
 
 LibreModular-MCP ships the description of the engine, this guide and the code of the bridge. It does not ship, download or install Piper or any voice, in the same way that it does not install GIMP or Blender: you install them, or your model does, and you tell the Hub where they are. `get_state("piper")` says whether they are there.
 
+On Debian, `python3 -m venv` needs the `python3-venv` package (`sudo apt install python3-venv`).
+
 ```sh
 python3 -m venv ~/piper-venv
 ~/piper-venv/bin/pip install piper-tts
