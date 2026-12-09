@@ -163,7 +163,7 @@ de una actualización, reinicie los puentes como dicen sus guías en *Actualizar
 
 ## Aplicaciones
 
-La plataforma prevista es Debian 13, y el único paquete de la versión 0.2.0 es para ella. El Hub también se construye desde las fuentes (Inicio rápido). La versión 0.2.0 no se ha ejecutado en Windows. La versión 0.1.0 se probó en Windows 11, donde solo se probó el módulo de Inkscape en su aplicación (Inkscape 1.4.2 y 1.4.4), los puentes de GIMP, Krita, Blender y LibreOffice se probaron contra un anfitrión de sustitución, y `libremodular-launch` se niega a ejecutarse; los motores en proceso distintos de Inkscape no están disponibles allí. Las versiones son las
+La plataforma prevista es Debian 13, y el único paquete de la versión 0.2.0 es para ella. El Hub también se construye desde las fuentes (Inicio rápido). La versión 0.2.0 se construyó desde las fuentes en Windows 11 y se probó allí sin ventana: sus pruebas de Rust pasaron, y un script se ejecutó por el Hub en Inkscape 1.4.4, Blender 5.3 y LibreOffice 26.8 (Writer, Calc e Impress) tal como están instalados allí; GIMP y Krita no se probaron en Windows. La versión 0.1.0 se probó en Windows 11, donde solo se probó el módulo de Inkscape en su aplicación (Inkscape 1.4.2 y 1.4.4), los puentes de GIMP, Krita, Blender y LibreOffice se probaron contra un anfitrión de sustitución, y `libremodular-launch` se niega a ejecutarse; los motores en proceso distintos de Inkscape no están disponibles allí. Las versiones son las
 que las guías dan como probadas; la guía de cada aplicación dice en qué condiciones y qué no formó parte de la
 prueba.
 

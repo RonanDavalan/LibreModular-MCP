@@ -116,21 +116,25 @@ fn invalid_configuration_fails_closed() {
     }
 }
 
+// Un chemin absolu s'écrit avec une lettre de lecteur sous Windows.
+#[cfg(windows)]
+const PIPER_PATHS: (&str, &str) = ("C:/opt/piper/bin/piper", "C:/srv/voices");
+#[cfg(not(windows))]
+const PIPER_PATHS: (&str, &str) = ("/opt/piper/bin/piper", "/srv/voices");
+
 #[test]
 fn an_engine_takes_the_paths_its_description_leaves_to_the_operator() {
-    let config = parse(
-        "[apps.piper]\nenabled = true\n[apps.piper.paths]\napplication = '/opt/piper/bin/piper'\nvoices = '/srv/voices'\n",
-    )
+    let (program, voices) = PIPER_PATHS;
+    let config = parse(&format!(
+        "[apps.piper]\nenabled = true\n[apps.piper.paths]\napplication = '{program}'\nvoices = '{voices}'\n"
+    ))
     .expect("valid");
     let piper = config.app("piper").expect("piper");
     assert_eq!(
         piper.paths.get("application").map(String::as_str),
-        Some("/opt/piper/bin/piper")
+        Some(program)
     );
-    assert_eq!(
-        piper.paths.get("voices").map(String::as_str),
-        Some("/srv/voices")
-    );
+    assert_eq!(piper.paths.get("voices").map(String::as_str), Some(voices));
     assert!(config.app("espeak").expect("espeak").paths.is_empty());
 }
 

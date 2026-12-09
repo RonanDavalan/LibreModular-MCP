@@ -166,7 +166,7 @@ Le Hub libère le pont après chaque requête ; un client qui arrive pendant qu
 
 ## Applications
 
-La plateforme visée est Debian 13, et le seul paquet de la version 0.2.0 est pour elle. Le Hub se construit aussi depuis les sources (Démarrage rapide). La version 0.2.0 n'a pas été exécutée sous Windows. La version 0.1.0 a été essayée sous Windows 11, où seul le module Inkscape a été essayé dans son application (Inkscape 1.4.2 et 1.4.4), les ponts de GIMP, Krita, Blender et LibreOffice l'ont été contre un faux hôte, et `libremodular-launch` refuse de s'exécuter ; les moteurs en processus autres qu'Inkscape n'y sont pas disponibles. Les
+La plateforme visée est Debian 13, et le seul paquet de la version 0.2.0 est pour elle. Le Hub se construit aussi depuis les sources (Démarrage rapide). La version 0.2.0 a été construite depuis les sources sous Windows 11 et essayée sans fenêtre : ses tests Rust ont réussi, et un script a tourné par le Hub dans Inkscape 1.4.4, Blender 5.3 et LibreOffice 26.8 (Writer, Calc et Impress) tels qu'ils y sont installés ; GIMP et Krita n'ont pas été essayés sous Windows. La version 0.1.0 a été essayée sous Windows 11, où seul le module Inkscape a été essayé dans son application (Inkscape 1.4.2 et 1.4.4), les ponts de GIMP, Krita, Blender et LibreOffice l'ont été contre un faux hôte, et `libremodular-launch` refuse de s'exécuter ; les moteurs en processus autres qu'Inkscape n'y sont pas disponibles. Les
 versions sont celles que les guides rapportent comme essayées ; le guide de chaque application dit dans quelles
 conditions, et ce qui n'a pas fait partie de l'essai.
 

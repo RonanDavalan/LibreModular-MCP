@@ -13,6 +13,7 @@ import contextlib
 import json
 import os
 import re
+import sys
 import time
 import unittest
 
@@ -79,6 +80,7 @@ def constants(module, **values):
             setattr(module, name, value)
 
 
+@unittest.skipIf(sys.platform == "win32", "PipeWire n'existe pas sous Windows : les faux programmes sont des scripts POSIX")
 class CheckCase(unittest.TestCase):
     """Un contrôle rend la liste de ce qui ne va pas : vide sur le vrai adaptateur, non vide sur une copie cassée."""
 

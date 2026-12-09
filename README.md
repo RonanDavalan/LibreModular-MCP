@@ -169,7 +169,7 @@ started with version 0.1.0 keeps running the old code until you restart it.
 
 ## Applications
 
-The target platform is Debian 13, and the only package of version 0.2.0 is for it. The Hub also builds from the sources (Quick start). Version 0.2.0 has not been run on Windows. Version 0.1.0 was tried on Windows 11, where only the Inkscape module was tried in its application (Inkscape 1.4.2 and 1.4.4), the bridges of GIMP, Krita, Blender and LibreOffice were tried against a stand-in host, and `libremodular-launch` refuses to run; the process engines other than Inkscape are not available there. The versions are those the
+The target platform is Debian 13, and the only package of version 0.2.0 is for it. The Hub also builds from the sources (Quick start). Version 0.2.0 was built from the sources on Windows 11 and tried there without a window: its Rust tests passed, and a script ran through the Hub in Inkscape 1.4.4, Blender 5.3 and LibreOffice 26.8 (Writer, Calc and Impress) as installed there; GIMP and Krita were not tried on Windows. Version 0.1.0 was tried on Windows 11, where only the Inkscape module was tried in its application (Inkscape 1.4.2 and 1.4.4), the bridges of GIMP, Krita, Blender and LibreOffice were tried against a stand-in host, and `libremodular-launch` refuses to run; the process engines other than Inkscape are not available there. The versions are those the
 guides report as tried; the guide of each application says under which conditions, and what was not
 part of the run.
 

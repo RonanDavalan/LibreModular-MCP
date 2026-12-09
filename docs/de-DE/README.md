@@ -168,7 +168,7 @@ dieselben. Der Hub gibt die Brücke nach jeder Anfrage frei; ein Client, der ein
 
 ## Anwendungen
 
-Die Zielplattform ist Debian 13, und das einzige Paket der Version 0.2.0 ist für sie. Der Hub lässt sich auch aus den Quellen bauen (Schnellstart). Die Version 0.2.0 wurde unter Windows nicht ausgeführt. Die Version 0.1.0 wurde unter Windows 11 ausprobiert, wo nur das Inkscape-Modul in seiner Anwendung ausprobiert wurde (Inkscape 1.4.2 und 1.4.4), die Brücken von GIMP, Krita, Blender und LibreOffice gegen einen Ersatz-Host ausprobiert wurden und `libremodular-launch` sich weigert zu laufen; die Prozess-Engines außer Inkscape sind dort nicht verfügbar. Die Versionen sind die, die die
+Die Zielplattform ist Debian 13, und das einzige Paket der Version 0.2.0 ist für sie. Der Hub lässt sich auch aus den Quellen bauen (Schnellstart). Die Version 0.2.0 wurde unter Windows 11 aus den Quellen gebaut und dort ohne Fenster ausprobiert: ihre Rust-Tests sind bestanden, und über den Hub lief je ein Skript in Inkscape 1.4.4, Blender 5.3 und LibreOffice 26.8 (Writer, Calc und Impress), wie sie dort installiert sind; GIMP und Krita wurden unter Windows nicht ausprobiert. Die Version 0.1.0 wurde unter Windows 11 ausprobiert, wo nur das Inkscape-Modul in seiner Anwendung ausprobiert wurde (Inkscape 1.4.2 und 1.4.4), die Brücken von GIMP, Krita, Blender und LibreOffice gegen einen Ersatz-Host ausprobiert wurden und `libremodular-launch` sich weigert zu laufen; die Prozess-Engines außer Inkscape sind dort nicht verfügbar. Die Versionen sind die, die die
 Leitfäden als ausprobiert nennen; der Leitfaden jeder Anwendung sagt, unter welchen Bedingungen und was nicht Teil
 des Laufs war.
 

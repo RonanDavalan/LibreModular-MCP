@@ -127,7 +127,7 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 
 ## 应用
 
-目标平台是 Debian 13，0.2.0 版本唯一的软件包就是为它准备的。Hub 也可以从源码构建（快速入门）。0.2.0 版本没有在 Windows 上运行过。0.1.0 版本在 Windows 11 上试用过，其中只有 Inkscape 模块在它的应用中试用过（Inkscape 1.4.2 和 1.4.4），GIMP、Krita、Blender 和 LibreOffice 的桥接程序是对着一个假的宿主试用的，`libremodular-launch` 拒绝运行；除 Inkscape 之外，以进程方式运行的引擎在那里不可用。版本是各指南报告为已试用的版本；每个应用的指南说明了试用的条件，以及哪些内容不属于试用。
+目标平台是 Debian 13，0.2.0 版本唯一的软件包就是为它准备的。Hub 也可以从源码构建（快速入门）。0.2.0 版本在 Windows 11 上从源码构建，并在那里不开窗口试用：它的 Rust 测试通过了，并且通过 Hub 在那里安装的 Inkscape 1.4.4、Blender 5.3 和 LibreOffice 26.8（Writer、Calc 和 Impress）中各运行了一个脚本；GIMP 和 Krita 没有在 Windows 上试用过。0.1.0 版本在 Windows 11 上试用过，其中只有 Inkscape 模块在它的应用中试用过（Inkscape 1.4.2 和 1.4.4），GIMP、Krita、Blender 和 LibreOffice 的桥接程序是对着一个假的宿主试用的，`libremodular-launch` 拒绝运行；除 Inkscape 之外，以进程方式运行的引擎在那里不可用。版本是各指南报告为已试用的版本；每个应用的指南说明了试用的条件，以及哪些内容不属于试用。
 
 | 目标 | 应用 | 模式 | 试用的版本 | 指南 |
 |---|---|---|---|---|
