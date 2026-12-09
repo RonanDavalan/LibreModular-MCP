@@ -1586,9 +1586,10 @@ fn repository_problems(root: &Path) -> Vec<String> {
         if name == "audit.jsonl" || name.starts_with("audit.jsonl.") {
             problems.push(format!("{relative}: an audit journal"));
         }
-        // Les PNG du logo et ceux de `docs/images/` (l'image des README) sont publiés et déclarés ; tout autre PNG peut être une capture d'écran.
+        // Les PNG du logo, de `docs/images/` et de `docs/media/` (images et affiches des README) sont publiés et déclarés ; tout autre PNG peut être une capture d'écran.
         let is_published_image = path.parent() == Some(&root.join("logo"))
-            || path.parent() == Some(&root.join("docs").join("images"));
+            || path.parent() == Some(&root.join("docs").join("images"))
+            || path.parent() == Some(&root.join("docs").join("media"));
         if path.extension().is_some_and(|extension| extension == "png") && !is_published_image {
             problems.push(format!("{relative}: a capture"));
         }
