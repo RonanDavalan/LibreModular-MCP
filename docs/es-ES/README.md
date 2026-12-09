@@ -49,7 +49,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` exige `--allo
 libremodular-mcp init
 ```
 
-El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak` y `festival` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
+El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` y `piper` (véase *El entorno aislado de los motores en proceso*). Necesitan la versión 0.8 o posterior: en Ubuntu 22.04, que trae la 0.6, responden `unavailable`.
 
 El paquete instala también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán y español.
 
@@ -151,7 +151,7 @@ de una actualización, reinicie los puentes como dicen sus guías en *Actualizar
 
 ## Aplicaciones
 
-La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak` y `festival` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
+La plataforma prevista es Debian 13, y el ejemplo de Calc de abajo también se ejecutó en Ubuntu 24.04. En Windows 11 solo se probó el módulo de Inkscape (Inkscape 1.4.2 y 1.4.4; los destinos `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` y `piper` no están disponibles allí): los puentes de GIMP, Krita, Blender y LibreOffice se probaron allí contra un anfitrión simulado, no en las aplicaciones reales, y `libremodular-launch` se niega a ejecutarse. El Hub se instala desde un paquete nativo (Debian, Ubuntu, Fedora, openSUSE Leap o Arch Linux, véase Inicio rápido) o se compila desde las fuentes (Inicio rápido). Las versiones son las
 que las guías dan como probadas; la guía de cada aplicación dice en qué condiciones y qué no formó parte de la
 prueba.
 
@@ -184,12 +184,15 @@ prueba.
 | `abc` | abcmidi, abcm2ps | `cli` | 5.02 | [docs/modules/abc.md](../modules/abc.md) |
 | `espeak` | eSpeak NG | `cli` | 1.52.0 | [docs/modules/espeak.md](../modules/espeak.md) |
 | `festival` | Festival | `cli` | 2.5.0 | [docs/modules/festival.md](../modules/festival.md) |
+| `piper` | Piper | `cli` | 1.8.0 | [docs/modules/piper.md](../modules/piper.md) |
 | `jack` | JACK servido por PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Los modos: `tcp`, un puente escucha en un puerto local (cargado en la aplicación o, para `jack`, un proceso independiente junto al servidor de sonido); `uno`, un puente independiente se
 conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta cada script, en un entorno aislado.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak` y `festival`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
+El motor `piper` es aquel cuyo programa no es un paquete de Debian 13: usted instala Piper y sus voces, como GIMP o Blender, y los declara en la configuración del Hub (`libremodular-mcp engines` escribe las líneas que hay que copiar); el proyecto solo entrega la descripción, la página y la guía del motor.
+
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` y `piper`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
 puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y `libremodular-launch libreoffice` inicia LibreOffice y su puente, y `libremodular-launch jack` inicia el puente del servidor de sonido (las demás aplicaciones se inician a mano). En el

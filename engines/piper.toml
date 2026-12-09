@@ -1,0 +1,74 @@
+schema = 1
+name = "piper"
+order = 310
+family = "interpreter"
+domain = "sound"
+language = "python"
+description = "Python scripts that make Piper say a sentence with a natural neural voice into a measured WAV file, in the voices the operator installed; one process per script."
+package = "none"
+tried = ["1.8.0"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+operator_paths = ["application", "voices"]
+install_hint = "python3 -m venv ~/piper-venv && ~/piper-venv/bin/pip install piper-tts, then declare ~/piper-venv/bin/piper as `application` and, when that directory is not under /usr, ~/piper-venv in security.read_roots"
+usage = """
+Write a Python script. `say(text, voice=None, speaker=0, length_scale=1.0, noise_scale=None, noise_w_scale=None, \
+sentence_silence=0.2, volume=0.9, output=\"piper.wav\", timeout=20)` says `text` into a WAV file with a Piper voice; \
+a relative `output` is taken in LMM_SHARED_DIR, and `shared(name)` gives the path of a file there. `voices()` lists \
+the voices the operator installed (`voice`, such as \"fr_FR-siwis-medium\", with `language`, `sample_rate`, `quality` \
+and `speakers`); the first is used when `voice` is None. `get_state` says `voices` and, when there is none, how to \
+download one. `length_scale` (0.25 to 4) is the length of the phonemes: above 1 is slower. `noise_scale` and \
+`noise_w_scale` (0 to 2) are the noise of the voice and of its rhythm: left to None they take the values of the voice, \
+and two renders of the same text then differ; with both at 0 two renders are identical sample by sample. \
+`sentence_silence` (0 to 10) is the silence in seconds after each sentence, `volume` (0.01 to 1, 0.9 by default) the share \
+of full scale the loudest sample reaches; at 1 it reaches full scale. `speaker` is the number of a speaker, for a voice that has several. The text is \
+plain text, at most 20000 characters, and the speech at most 600 s. `say` returns the measure of the file \
+(`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) \
+with `said` and `warnings`. It raises ValueError for a voice or a setting that does not exist, and RenderError, \
+leaving the previous file in place, when nothing is said. `measure(path)` reads any PCM WAV file. `get_state` gives \
+`voices`, `render` (the measure of the last file produced, with `changed` true if something else replaced it) and \
+`said`, what that file says. A voice says the language it was trained on: text in another language is said with a \
+foreign accent. You cannot hear: say that the sound is measured, never that it is well pronounced. \
+It runs in a sandbox: no network, no sound server, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+
+[cli.env]
+MALLOC_ARENA_MAX = "2"
+OMP_NUM_THREADS = "1"
+ORT_DISABLE_TELEMETRY = "1"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:speech.page.py}{file:piper.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:voices}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:sound.measure.py}{file:media.page.py}{file:speech.page.py}{file:piper.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}", "{path:voices}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:piper.version.py}", "{path:application}"]
+prefix = "Piper"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime", "/etc/os-release",
+]
+processes = 256

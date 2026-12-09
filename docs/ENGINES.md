@@ -9,7 +9,7 @@ several languages takes resources better spent on the engines.
 A target is the name passed as `target_app` to `execute_script` and `get_state`. Nothing is enabled
 by default: `libremodular-mcp engines` says which programs are on the machine and gives the
 configuration lines. Each target links to its guide. *Tried* lists the versions an engine was run with; the guide of each target
-says under which conditions. *Package* is the name of the Debian package.
+says under which conditions. *Package* is the name of the Debian package, or `none` for a program you install yourself and declare in the configuration.
 Every target of the `cli` mode also needs `/usr/bin/python3`, which starts its program under the limits of
 the Hub.
 
@@ -45,6 +45,7 @@ the Hub.
 | [`abc`](modules/abc.md) | interpreter | sound | python | `cli` | `abcmidi abcm2ps ghostscript` | 5.02 |
 | [`espeak`](modules/espeak.md) | interpreter | sound | python | `cli` | `espeak-ng` | 1.52.0 |
 | [`festival`](modules/festival.md) | interpreter | sound | python | `cli` | `festival` | 2.5.0 |
+| [`piper`](modules/piper.md) | interpreter | sound | python | `cli` | `none` | 1.8.0 |
 
 ## `gimp`
 
@@ -495,3 +496,21 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `say(text, voice=None, stretch=1.0, output="festival.wav")` says an English `text` into a WAV file; a relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there. `voices()` lists the installed free voices (`voice`, `language`, `stretch`); the first is used when `voice` is None. `stretch` (0.5 to 3) lengthens the speech, for the voices that say `stretch` true. Festival here speaks English only: accents are removed, with a warning, and other writing systems are refused; for another language use the `espeak` engine. The text holds at most 20000 characters and the speech at most 600 s. `say` returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) with `said` and `warnings`. It raises ValueError for a voice or a setting that does not exist, and RenderError, leaving the previous file in place, when Festival fails or says nothing. `measure(path)` reads any PCM WAV file. `get_state` gives `voices`, `render` (the measure of the last file produced, with `changed` true if something else replaced it) and `said`, what that file says. You cannot hear: say that the sound is measured, never that it is well pronounced. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/festival.md](modules/festival.md).
+
+## `piper`
+
+Python scripts that make Piper say a sentence with a natural neural voice into a measured WAV file, in the voices the operator installed; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/os-release`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `say(text, voice=None, speaker=0, length_scale=1.0, noise_scale=None, noise_w_scale=None, sentence_silence=0.2, volume=0.9, output="piper.wav", timeout=20)` says `text` into a WAV file with a Piper voice; a relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there. `voices()` lists the voices the operator installed (`voice`, such as `"fr_FR-siwis-medium"`, with `language`, `sample_rate`, `quality` and `speakers`); the first is used when `voice` is None. `get_state` says `voices` and, when there is none, how to download one. `length_scale` (0.25 to 4) is the length of the phonemes: above 1 is slower. `noise_scale` and `noise_w_scale` (0 to 2) are the noise of the voice and of its rhythm: left to None they take the values of the voice, and two renders of the same text then differ; with both at 0 two renders are identical sample by sample. `sentence_silence` (0 to 10) is the silence in seconds after each sentence, `volume` (0.01 to 1, 0.9 by default) the share of full scale the loudest sample reaches; at 1 it reaches full scale. `speaker` is the number of a speaker, for a voice that has several. The text is plain text, at most 20000 characters, and the speech at most 600 s. `say` returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) with `said` and `warnings`. It raises ValueError for a voice or a setting that does not exist, and RenderError, leaving the previous file in place, when nothing is said. `measure(path)` reads any PCM WAV file. `get_state` gives `voices`, `render` (the measure of the last file produced, with `changed` true if something else replaced it) and `said`, what that file says. A voice says the language it was trained on: text in another language is said with a foreign accent. You cannot hear: say that the sound is measured, never that it is well pronounced. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/piper.md](modules/piper.md).

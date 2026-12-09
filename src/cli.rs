@@ -29,7 +29,7 @@ use tokio::signal::windows::{ctrl_break, ctrl_c};
 
 use crate::audit::{AuditLog, AuditUnavailable};
 use crate::config::{self, APP_DEFAULTS, Background, ConfigError, Limits, Paths};
-use crate::engines::Catalog;
+use crate::engines::{Catalog, Connection, Engine};
 use crate::registry::{self, Registry};
 use crate::sandbox::{self, Sandbox};
 use crate::security::{
@@ -175,7 +175,7 @@ pub fn engines_report(config_file: Option<&Path>) -> String {
         let installed = match registry::installed(engine) {
             Some(true) => "yes",
             Some(false) => "no",
-            None => "not checked",
+            None => "yours",
         };
         lines.push(format!(
             "{:<20} {:<12} {:<11} {:<5} {:<12} {}",
@@ -191,6 +191,35 @@ pub fn engines_report(config_file: Option<&Path>) -> String {
         }
     }
     lines.push(String::new());
+    let yours: Vec<&Engine> = engines
+        .iter()
+        .filter(|engine| match &engine.connection {
+            Connection::Cli(cli) => !cli.operator_paths.is_empty(),
+            _ => false,
+        })
+        .collect();
+    if !yours.is_empty() {
+        lines.push(
+            "`yours`: the program of these engines is installed by you, not by a package: declare its \
+             paths in the configuration."
+                .to_owned(),
+        );
+        for engine in yours {
+            if let Connection::Cli(cli) = &engine.connection {
+                lines.push(String::new());
+                lines.push(format!("[apps.{}]", engine.name));
+                lines.push("enabled = true".to_owned());
+                lines.push(format!("[apps.{}.paths]", engine.name));
+                for name in &cli.operator_paths {
+                    lines.push(format!("{name} = \"<absolute path>\""));
+                }
+                if let Some(hint) = &cli.install_hint {
+                    lines.push(format!("# To install it: {hint}"));
+                }
+            }
+        }
+        lines.push(String::new());
+    }
     if present.is_empty() {
         lines.push("No program of these engines was found.".to_owned());
     } else {

@@ -50,7 +50,7 @@ fn absent_file_gives_strict_defaults_and_nothing_enabled() {
     assert_eq!(config.app("inkscape").map(|a| a.mode), Some(Mode::Cli));
     assert_eq!(config.app("python").map(|a| a.mode), Some(Mode::Cli));
     assert!(config.security().read_roots.is_empty());
-    assert_eq!(config.apps().len(), 30);
+    assert_eq!(config.apps().len(), 31);
     assert!(config.apps().iter().all(|a| !a.enabled));
 }
 
@@ -78,7 +78,7 @@ fn values_are_read_and_applications_activate_in_registry_order() {
     assert_eq!(config.security().extra_write_roots, ["/home/alice/exports"]);
 }
 
-const INVALID: [&str; 24] = [
+const INVALID: [&str; 28] = [
     "[hub]\nbogus = 1\n",
     "[bogus]\nx = 1\n",
     "[apps.nosuchapp]\nenabled = true\n",
@@ -101,6 +101,10 @@ const INVALID: [&str; 24] = [
     "[security]\nread_roots = ['']\n",
     "[security]\nextra_write_roots = ['']\n",
     "[security]\nextra_write_roots = 'x'\n",
+    "[apps.piper.paths]\nvoices = 'relative/dir'\n",
+    "[apps.piper.paths]\nelsewhere = '/usr/bin/piper'\n",
+    "[apps.gimp.paths]\napplication = '/usr/bin/gimp'\n",
+    "[apps.piper.paths]\nvoices = \"/a\\u0001b\"\n",
     "this is not toml",
     "[hub]\nmax_script_bytes = 2048\nmax_script_bytes = 4096\n",
 ];
@@ -110,6 +114,24 @@ fn invalid_configuration_fails_closed() {
     for text in INVALID {
         assert!(parse(text).is_err(), "{text:?} was accepted");
     }
+}
+
+#[test]
+fn an_engine_takes_the_paths_its_description_leaves_to_the_operator() {
+    let config = parse(
+        "[apps.piper]\nenabled = true\n[apps.piper.paths]\napplication = '/opt/piper/bin/piper'\nvoices = '/srv/voices'\n",
+    )
+    .expect("valid");
+    let piper = config.app("piper").expect("piper");
+    assert_eq!(
+        piper.paths.get("application").map(String::as_str),
+        Some("/opt/piper/bin/piper")
+    );
+    assert_eq!(
+        piper.paths.get("voices").map(String::as_str),
+        Some("/srv/voices")
+    );
+    assert!(config.app("espeak").expect("espeak").paths.is_empty());
 }
 
 #[test]
@@ -169,7 +191,7 @@ fn no_host_key_exists_anywhere() {
 fn the_example_configuration_is_valid_and_enables_nothing() {
     let config = parse(&example_config_text()).expect("example configuration");
     assert!(config.active_names().is_empty());
-    assert_eq!(config.apps().len(), 30);
+    assert_eq!(config.apps().len(), 31);
 }
 
 // --- le fichier de configuration est un fichier de contrôle -------------------------

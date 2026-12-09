@@ -246,6 +246,8 @@ pub struct AppSettings {
     pub port: Option<u16>,
     pub uno_port: Option<u16>,
     pub bridge_port: Option<u16>,
+    /// Les chemins que l'opérateur déclare pour un moteur dont la description les laisse à sa charge.
+    pub paths: BTreeMap<String, String>,
     /// La description de la cible.
     pub engine: &'static Engine,
 }
@@ -261,6 +263,7 @@ impl AppSettings {
             port: defaults.port,
             uno_port: defaults.uno_port,
             bridge_port: defaults.bridge_port,
+            paths: BTreeMap::new(),
             engine,
         }
     }
@@ -409,6 +412,39 @@ struct RawApp {
     port: Option<i64>,
     uno_port: Option<i64>,
     bridge_port: Option<i64>,
+    paths: Option<BTreeMap<String, String>>,
+}
+
+/// Les chemins déclarés pour un moteur : seuls les noms que sa description laisse à l'opérateur,
+/// absolus, sans caractère de contrôle.
+fn declared_paths(
+    engine: &Engine,
+    given: Option<BTreeMap<String, String>>,
+    name: &str,
+) -> Result<BTreeMap<String, String>, ConfigError> {
+    let given = given.unwrap_or_default();
+    let allowed: &[String] = match &engine.connection {
+        Connection::Cli(cli) => &cli.operator_paths,
+        _ => &[],
+    };
+    for (key, path) in &given {
+        if !allowed.contains(key) {
+            return Err(invalid(format!(
+                "an entry of apps.{name}.paths is not a path of this engine; it takes: {}",
+                if allowed.is_empty() {
+                    "none".to_owned()
+                } else {
+                    allowed.join(", ")
+                }
+            )));
+        }
+        if !Path::new(path).is_absolute() || path.chars().any(char::is_control) {
+            return Err(invalid(format!(
+                "apps.{name}.paths.{key} must be an absolute path without control characters"
+            )));
+        }
+    }
+    Ok(given)
 }
 
 fn position(text: &str, offset: usize) -> (usize, usize) {
@@ -607,15 +643,16 @@ fn validate_apps(
         let defaults = AppSettings::of(engine);
         let name = defaults.name;
         let given = raw.remove(name);
-        let (enabled, mode, port_value, uno_value, bridge_value) = match given {
+        let (enabled, mode, port_value, uno_value, bridge_value, paths_value) = match given {
             Some(table) => (
                 table.enabled,
                 table.mode,
                 table.port,
                 table.uno_port,
                 table.bridge_port,
+                table.paths,
             ),
-            None => (None, None, None, None, None),
+            None => (None, None, None, None, None, None),
         };
         let mode = match mode {
             None => defaults.mode,
@@ -637,6 +674,7 @@ fn validate_apps(
                 defaults.bridge_port,
                 &format!("apps.{name}.bridge_port"),
             )?,
+            paths: declared_paths(engine, paths_value, name)?,
             ..defaults
         });
     }

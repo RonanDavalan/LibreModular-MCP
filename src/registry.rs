@@ -67,6 +67,8 @@ pub static KNOWN_APPS: LazyLock<Vec<KnownApp>> = LazyLock::new(|| {
 #[must_use]
 pub fn installed(engine: &Engine) -> Option<bool> {
     match &engine.connection {
+        // Un programme que l'opérateur installe et déclare ne se cherche pas sans sa configuration.
+        Connection::Cli(cli) if !cli.operator_paths.is_empty() => None,
         Connection::Cli(cli) => {
             let paths = default_paths(cli);
             Some(!paths.is_empty() && paths.values().all(|path| path.exists()))
@@ -125,10 +127,17 @@ impl WorkFiles for HubWorkFiles {
 fn build_cli(
     engine: &'static Engine,
     cli: &'static CliSpec,
+    settings: &AppSettings,
     limits: &Limits,
     shared: &mut SharedLinks,
 ) -> Arc<dyn Module> {
-    let paths: ProgramPaths = default_paths(cli);
+    let mut paths: ProgramPaths = default_paths(cli);
+    paths.extend(
+        settings
+            .paths
+            .iter()
+            .map(|(name, path)| (name.clone(), PathBuf::from(path))),
+    );
     let module = InkscapeModule::from_engine(
         &engine.name,
         cli,
@@ -316,6 +325,6 @@ fn build(
         Connection::Uno {
             document_family, ..
         } => build_libreoffice(document_family, settings, token, limits, shared),
-        Connection::Cli(cli) => build_cli(engine, cli, limits, shared),
+        Connection::Cli(cli) => build_cli(engine, cli, settings, limits, shared),
     }
 }

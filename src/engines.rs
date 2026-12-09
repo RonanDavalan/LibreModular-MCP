@@ -223,6 +223,11 @@ pub struct CliSpec {
     /// suffit pas.
     pub memory_gib: Option<u32>,
     pub paths: BTreeMap<String, String>,
+    /// Les chemins que l'opérateur déclare dans `[apps.<nom>.paths]` : le dépôt ne porte ni le programme
+    /// ni les données d'un projet tiers que l'opérateur installe lui-même.
+    pub operator_paths: Vec<String>,
+    /// La commande d'installation que `get_state` dit quand un chemin déclaré manque.
+    pub install_hint: Option<String>,
     pub env: Vec<(String, Argument)>,
     pub document: Option<Document>,
     pub run: CommandSpec,
@@ -351,6 +356,9 @@ struct RawCli {
     private_script: bool,
     memory_gib: Option<u32>,
     paths: BTreeMap<String, String>,
+    #[serde(default)]
+    operator_paths: Vec<String>,
+    install_hint: Option<String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
     document: Option<RawDocument>,
@@ -593,6 +601,43 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         raw.paths.values().all(|path| path.starts_with('/')),
         "cli.paths must be absolute",
     )?;
+    require(
+        raw.operator_paths.iter().all(|name| {
+            !name.is_empty()
+                && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+                && !raw.paths.contains_key(name)
+        }),
+        "cli.operator_paths names a path that is not a plain name or is already in cli.paths",
+    )?;
+    require(
+        raw.operator_paths
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            == raw.operator_paths.len(),
+        "cli.operator_paths names a path twice",
+    )?;
+    require(
+        raw.operator_paths.is_empty() || raw.windows.is_none(),
+        "cli.operator_paths and cli.windows cannot be used together",
+    )?;
+    require(
+        raw.install_hint
+            .as_deref()
+            .is_none_or(|hint| !hint.is_empty()),
+        "cli.install_hint is empty",
+    )?;
+    // Les noms que les commandes peuvent employer : les chemins de la description et ceux de l'opérateur.
+    let named_paths: BTreeMap<String, String> = raw
+        .paths
+        .iter()
+        .map(|(name, path)| (name.clone(), path.clone()))
+        .chain(
+            raw.operator_paths
+                .iter()
+                .map(|name| (name.clone(), String::new())),
+        )
+        .collect();
     let document = raw
         .document
         .map(|document| {
@@ -619,7 +664,7 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
     let command = |command: RawCommand, allowed: &[Piece]| {
         Context {
             files,
-            paths: &raw.paths,
+            paths: &named_paths,
             allowed,
         }
         .command(command.program, &command.args)
@@ -649,7 +694,7 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
     };
     let env_context = Context {
         files,
-        paths: &raw.paths,
+        paths: &named_paths,
         allowed: &[],
     };
     let env = raw
@@ -693,6 +738,8 @@ fn cli_spec(raw: RawCli, family: Family, language: Language, files: &Files) -> C
         version,
         windows,
         paths: raw.paths,
+        operator_paths: raw.operator_paths,
+        install_hint: raw.install_hint,
     })
 }
 

@@ -345,7 +345,7 @@ fn the_description_of_povray_fits_a_machine_with_many_processors() {
     declaring.sort_unstable();
     assert_eq!(
         declaring,
-        ["ffmpeg", "imagemagick", "povray"],
+        ["ffmpeg", "imagemagick", "piper", "povray"],
         "only an engine measured to need it declares it"
     );
 }

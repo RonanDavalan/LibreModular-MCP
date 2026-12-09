@@ -1138,13 +1138,47 @@ impl InkscapeModule {
             .find(|path| !path.exists())
     }
 
+    /// Le premier chemin que l'opérateur devait déclarer et qui ne l'est pas.
+    fn undeclared_path(&self) -> Option<&str> {
+        self.cli
+            .operator_paths
+            .iter()
+            .map(String::as_str)
+            .find(|name| !self.paths.contains_key(*name))
+    }
+
+    /// Ce que l'opérateur lit quand le programme d'un moteur qu'il installe lui-même manque.
+    fn install_hint(&self) -> String {
+        self.cli
+            .install_hint
+            .as_ref()
+            .map_or_else(String::new, |hint| format!(" To install it: {hint}"))
+    }
+
     fn installed(&self) -> Result<(), ModuleError> {
-        self.missing_program().map_or(Ok(()), |missing| {
-            Err(ModuleError::Unavailable(format!(
-                "{} is not installed: {} is missing; `libremodular-mcp engines` names the package",
+        if let Some(name) = self.undeclared_path() {
+            return Err(ModuleError::Unavailable(format!(
+                "{0} needs `{1}` declared in the configuration of the Hub, in [apps.{0}.paths].{2}",
                 self.name,
-                missing.display()
-            )))
+                name,
+                self.install_hint()
+            )));
+        }
+        self.missing_program().map_or(Ok(()), |missing| {
+            Err(ModuleError::Unavailable(if self.cli.install_hint.is_some() {
+                format!(
+                    "{} is not installed: {} is missing.{}",
+                    self.name,
+                    missing.display(),
+                    self.install_hint()
+                )
+            } else {
+                format!(
+                    "{} is not installed: {} is missing; `libremodular-mcp engines` names the package",
+                    self.name,
+                    missing.display()
+                )
+            }))
         })
     }
 
@@ -1372,7 +1406,10 @@ impl Module for InkscapeModule {
     }
 
     fn health(&self) -> Health {
-        if self.paths.is_empty() || self.missing_program().is_some() {
+        if self.paths.is_empty()
+            || self.undeclared_path().is_some()
+            || self.missing_program().is_some()
+        {
             return Health::default();
         }
         match self.version() {
