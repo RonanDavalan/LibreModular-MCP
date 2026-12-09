@@ -70,7 +70,7 @@ libremodular-mcp init
 
 软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival` 和 `piper`（见*以进程方式运行的引擎的沙箱*）。
 
-软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语和西班牙语的手册页（`man libremodular-mcp`、`man libremodular-launch`）。
+软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）。
 
 如果想改为从源码构建 Hub，请安装 C 编译器和链接器以及 `bubblewrap`（在 Debian 上是 `sudo apt install build-essential bubblewrap`），还有 Rust 1.97 或更新版本（用 [rustup](https://rustup.rs)：`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`），然后：
 
