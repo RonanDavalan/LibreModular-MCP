@@ -65,7 +65,7 @@ MCP 客户端用参数 **serve** 启动 Hub。在您于配置文件中为某个�
 :   易失文件，权限 700：工作目录、交换目录和截图。单个 Hub 使用这个目录；同时运行的每个其他 Hub 使用 *workspaces/* 加上它的工作区名称。超过 20 MiB 的截图会被拒绝，最多保留 50 张，且不保留超过一小时的。
 
 */usr/share/libremodular-mcp/bridges/*
-:   软件包安装的桥接程序，属主为 root，所有人可读： *gimp_bridge.py* 、 *krita_bridge.py* 、 *blender_bridge.py* 、 *uno_bridge.py* 和 *jack_bridge.py* 。
+:   软件包安装的桥接程序，属主为 root，所有人可读：*gimp_bridge.py*、*krita_bridge.py*、*blender_bridge.py*、*uno_bridge.py* 和 *jack_bridge.py*。
     每个应用的指南说明了如何启动它的桥接程序，这些指南位于 */usr/share/doc/libremodular-mcp/docs/modules/* 。
     桥接程序会一直运行启动时所用的代码：更新之后请重新启动它。
 
