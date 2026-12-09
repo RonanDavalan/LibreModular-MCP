@@ -96,6 +96,11 @@ littéral hors de ce répertoire ; la lecture d'un tel chemin n'est que signal�
 échappent à son contrôle. Un document ouvert appartient à l'opérateur : ne l'enregistrez pas, ne le fermez pas et ne
 l'écrasez pas par un export, sauf demande de sa part.
 
+Dans une application jointe par un pont, ces noms sont des variables prédéfinies de votre script : ne les
+cherchez pas dans l'environnement. Dans une cible `cli`, ce sont des variables d'environnement
+(`os.environ["LMM_WORK_DIR"]` en Python, `$LMM_WORK_DIR` en Bash) ; gnuplot et OpenSCAD les définissent aussi
+comme variables de leur langage.
+
 ## Si votre client exécute votre code sur les outils
 
 Certains clients vous laissent écrire du code qui appelle les outils (Code Mode) : votre code lit chaque réponse et

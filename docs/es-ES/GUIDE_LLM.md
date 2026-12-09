@@ -85,6 +85,10 @@ compuerta de scripts rechaza lo que ve (una escritura en una ruta literal fuera 
 y las funciones de guardado y exportación de las aplicaciones no están cubiertas por ella. Un documento que está
 abierto pertenece al operador: no lo guarde, ni lo cierre, ni exporte sobre él, salvo que el operador se lo pida.
 
+En una aplicación conectada por un puente, estos nombres son variables predefinidas de su script: no los
+busque en el entorno. En un destino `cli` son variables de entorno (`os.environ["LMM_WORK_DIR"]` en Python,
+`$LMM_WORK_DIR` en Bash); gnuplot y OpenSCAD las definen además como variables de su lenguaje.
+
 ## Si su cliente ejecuta su código sobre las herramientas
 
 Algunos clientes le permiten escribir código que llama a las herramientas (Code Mode): su código lee cada respuesta y

@@ -99,6 +99,11 @@ sie sehen kann (ein Schreibzugriff auf einen im Skript ausgeschriebenen Pfad au�
 Speicher- und Exportfunktionen der Anwendungen deckt sie nicht ab. Ein geöffnetes Dokument gehört dem Bediener:
 Speichern Sie es nicht, schließen Sie es nicht und exportieren Sie nicht darüber, es sei denn, er verlangt es.
 
+In einer über eine Brücke angebundenen Anwendung sind diese Namen vordefinierte Variablen Ihres Skripts:
+Suchen Sie sie nicht in der Umgebung. In einem `cli`-Ziel sind es Umgebungsvariablen
+(`os.environ["LMM_WORK_DIR"]` in Python, `$LMM_WORK_DIR` in Bash); gnuplot und OpenSCAD definieren sie
+zusätzlich als Variablen ihrer Sprache.
+
 ## Wenn Ihr Client Ihren Code über die Werkzeuge ausführt
 
 Bei manchen Clients können Sie Code schreiben, der die Werkzeuge aufruft (Code Mode): Ihr Code liest jede Antwort und

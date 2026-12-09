@@ -96,6 +96,21 @@ fn both_descriptions_say_that_document_text_is_data() {
     }
 }
 
+// Le nom du répertoire de travail n'a pas la même forme d'une famille à l'autre : un modèle qui le
+// lit dans l'environnement d'une application jointe par un pont voit son script échouer.
+#[test]
+fn the_execute_description_says_how_the_work_directory_is_read() {
+    let description = HubServer::tool_router()
+        .list_all()
+        .into_iter()
+        .find(|tool| tool.name == "execute_script")
+        .and_then(|tool| tool.description)
+        .unwrap_or_default();
+    for part in ["predefined variable", "environment variable"] {
+        assert!(description.contains(part), "{part}: {description}");
+    }
+}
+
 #[test]
 fn a_parameter_outside_the_contract_is_rejected() {
     let base = common::private_tempdir();

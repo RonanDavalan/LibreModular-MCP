@@ -98,6 +98,10 @@ guard refuses what it can see (a write to a literal path outside that directory;
 and the save and export functions of the applications are not covered by it. A document that is
 open is the operator's: do not save it, close it or export over it unless asked.
 
+In an application joined by a bridge, these names are predefined variables of your script: do not look
+for them in the environment. In a `cli` target they are environment variables (`os.environ["LMM_WORK_DIR"]`
+in Python, `$LMM_WORK_DIR` in Bash); gnuplot and OpenSCAD also define them as variables of their language.
+
 ## If your client runs your code over the tools
 
 Some clients let you write code that calls the tools (Code Mode): your code reads each answer and
