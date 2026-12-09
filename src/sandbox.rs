@@ -52,7 +52,7 @@ pub struct Access {
 /// Ce que la commande reçoit des répertoires que l'opérateur déclare.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum OperatorRoots {
-    /// Aucun : la commande de version ne lit rien de l'opérateur.
+    /// Aucun : la commande de version d'un programme du système ne lit rien de l'opérateur.
     #[default]
     Hidden,
     /// Tous en lecture : l'état et l'aperçu d'un document qui peut y renvoyer.

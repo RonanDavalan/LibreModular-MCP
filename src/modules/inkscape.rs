@@ -1114,7 +1114,14 @@ impl InkscapeModule {
         let version = &self.cli.version;
         let env = environment_of(self.cli, &self.paths, &self.inherited, None, None);
         let spec = spec_of(&version.command, &self.paths, env, &Values::default());
-        let access = self.access(None, OperatorRoots::Hidden);
+        // Un programme que l'opérateur installe lui-même (`operator_paths`) peut avoir son interpréteur et
+        // ses bibliothèques dans un répertoire déclaré : sans le lire, sa version ne se lit pas.
+        let operator = if self.cli.operator_paths.is_empty() {
+            OperatorRoots::Hidden
+        } else {
+            OperatorRoots::Readable
+        };
+        let access = self.access(None, operator);
         let finished = self.launch(&spec, &access, VERSION_TIMEOUT).ok()?;
         if !finished.status.success() {
             return None;

@@ -412,6 +412,47 @@ fn an_undeclared_path_or_a_missing_program_makes_the_engine_unavailable_with_the
 }
 
 #[test]
+fn the_version_of_a_program_installed_in_a_declared_root_is_read() {
+    let fixture = Fixture::new(&[("fr_FR-fake-medium", 1)]);
+    let venv = fixture.base.path().join("venv");
+    // L'installation du guide : un environnement Python hors du système, dont l'exécutable nomme
+    // l'interpréteur sur sa première ligne.
+    let made = std::process::Command::new("/usr/bin/python3")
+        .args(["-m", "venv", "--without-pip"])
+        .arg(&venv)
+        .status()
+        .expect("venv");
+    assert!(made.success());
+    let library = fs::read_dir(venv.join("lib"))
+        .expect("lib")
+        .next()
+        .expect("one interpreter")
+        .expect("entry")
+        .path();
+    let package = library.join("site-packages/piper_tts-1.8.0.dist-info");
+    fs::create_dir_all(&package).expect("package");
+    fs::write(
+        package.join("METADATA"),
+        "Metadata-Version: 2.1\nName: piper-tts\nVersion: 1.8.0\n",
+    )
+    .expect("metadata");
+    let program = venv.join("bin/piper");
+    fs::write(&program, format!("#!{}/bin/python3\n", venv.display())).expect("program");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o700)).expect("mode");
+    let module = fixture
+        .module_with(&[
+            ("application", program),
+            ("voices", fixture.base.path().join("voices")),
+        ])
+        .with_sandbox(Arc::new(
+            Sandbox::new(BINARY.into()).with_roots(&[venv.display().to_string()], &[]),
+        ));
+    let health = module.health();
+    assert_eq!(health.app_version.as_deref(), Some("1.8.0"));
+    assert!(health.connected);
+}
+
+#[test]
 fn the_description_leaves_both_paths_to_the_operator_and_carries_none_of_the_machine() {
     let cli = cli();
     assert_eq!(cli.operator_paths, ["application", "voices"]);
