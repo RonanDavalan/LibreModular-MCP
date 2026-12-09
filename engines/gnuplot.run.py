@@ -1,3 +1,5 @@
+# gnuplot.run.py — l'amorce du moteur `gnuplot` : lance gnuplot avec une sortie PNG préréglée.
+# Pourquoi : un script de gnuplot n'écrit pas toujours sa sortie ; l'amorce lui en donne une dans le répertoire d'échange et ne garde que l'image réellement écrite.
 import os
 import subprocess
 import sys

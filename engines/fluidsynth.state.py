@@ -1,3 +1,5 @@
+# fluidsynth.state.py — l'état du moteur `fluidsynth` : la partition du fichier MIDI, les instruments de la banque et le dernier rendu.
+# Pourquoi : un modèle ne peut pas écouter : il lit ici les canaux, les notes et les instruments que la banque nomme, sous les limites d'un script, et reçoit du JSON.
 import json
 import os
 

@@ -1,3 +1,5 @@
+# python.run.py — l'amorce qui exécute le script d'un moteur Python sous les limites du bac.
+# Pourquoi : la trace d'une erreur ne doit montrer que les lignes du script du modèle, jamais celles de l'amorce, et chaque erreur s'écrit sur la sortie d'erreur en une ligne `LMM_ERROR` que le Hub lit.
 import json
 import traceback
 

@@ -1,3 +1,5 @@
+# pdf.state.py — l'état du moteur `pdf` : les champs, les signatures et les pages d'un PDF, une image par page.
+# Pourquoi : un modèle remplit un formulaire sans le voir : il lit ici ce que le document contient, sous les limites d'un script, et reçoit du JSON.
 import html
 import json
 import os

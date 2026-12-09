@@ -1,3 +1,5 @@
+# hydrogen.state.py — l'état du moteur `hydrogen` : le morceau du document, les kits installés et le dernier rendu.
+# Pourquoi : un modèle lit le tempo, les instruments et les motifs que son script a écrits avant de rendre ; l'amorce les lit sous les limites d'un script et ne rend que du JSON.
 import json
 import os
 

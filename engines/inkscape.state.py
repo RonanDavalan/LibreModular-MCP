@@ -1,3 +1,5 @@
+# inkscape.state.py — l'état du moteur `inkscape` : la taille, les calques et le nombre d'éléments du SVG du document.
+# Pourquoi : un document peut déclarer des entités XML, qui lisent des fichiers ou gonflent la mémoire : l'amorce les refuse avant de lire, sous les limites d'un script.
 import json
 from xml.etree import ElementTree
 from xml.parsers import expat

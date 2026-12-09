@@ -1,3 +1,5 @@
+# puredata.state.py — l'état du moteur `puredata` : la structure du patch du document et son dernier rendu.
+# Pourquoi : un modèle lit les objets et les connexions que son script a écrits avant de rendre ; l'amorce les lit sous les limites d'un script et ne rend que du JSON.
 import json
 import os
 

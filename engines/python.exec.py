@@ -1,3 +1,5 @@
+# python.exec.py — l'amorce qui lance un programme du bac après avoir posé les limites.
+# Pourquoi : un programme lancé par un script n'hérite d'aucun signal ignoré par Python et ne tourne jamais sans limites : sans elles l'amorce s'arrête.
 import os
 import signal
 

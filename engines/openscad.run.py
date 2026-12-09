@@ -1,3 +1,5 @@
+# openscad.run.py — l'amorce du moteur `openscad` : exporte la pièce, relit le maillage ou le dessin et en dessine une vue PNG.
+# Pourquoi : la vue que le modèle regarde est rendue par l'amorce elle-même, avec la bibliothèque standard seule, et la pièce est mesurée en même temps.
 import json
 import math
 import os

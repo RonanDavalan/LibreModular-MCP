@@ -1,3 +1,5 @@
+# csound.state.py — l'état du moteur `csound` : le document, relu sans le lancer, et son dernier rendu.
+# Pourquoi : un modèle lit ce que le Hub comprend de son document avant de le rendre ; l'amorce le lit sous les limites d'un script et ne rend que du JSON.
 import json
 import os
 
