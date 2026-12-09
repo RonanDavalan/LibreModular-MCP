@@ -7,3 +7,4 @@ captures/
 *.png
 !logo/*.png
 !docs/images/*.png
+!docs/media/*.png

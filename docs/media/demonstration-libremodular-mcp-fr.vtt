@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.950
+Piloter une application de bureau un geste par appel coûte un aller-retour par geste : vingt gestes dans Inkscape, vingt appels ou un script ?
+
+00:00:04.000 --> 00:00:09.950
+Vingt appels, un geste chacun : le dessin se construit, la durée cumulée est celle que le Hub relève.
+
+00:00:10.000 --> 00:00:12.950
+Vingt appels : 3 220 ms.
+
+00:00:13.000 --> 00:00:17.450
+Le même dessin en un seul script envoyé au Hub : 161 ms.
+
+00:00:17.500 --> 00:00:21.950
+Mêmes éléments, 20,0 fois plus long en vingt appels. Mesuré sur Debian 13, Inkscape 1.4, mode cli.
+
+00:00:22.000 --> 00:00:23.950
+LibreModular-MCP, libre, sous licence MIT.

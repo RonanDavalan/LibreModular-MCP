@@ -30,6 +30,28 @@ Le site [libremodular.davalan.fr](https://libremodular.davalan.fr/fr/) propose d
 
 Ce dépôt se suffit à lui-même : tout ce qu'il faut pour installer, lancer et vérifier le Hub s'y trouve.
 
+## La veilleuse
+
+<p align="center">
+  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-fr.mp4"><img src="../media/veilleuse-fin-signee-v4-fr-affiche.png" width="960" height="540" alt="La page de garde de LibreModular-MCP 0.2.0 : le nom et la version, la phrase « Serveur MCP universel écrit en Rust, avec un Hub qui n'expose que deux outils » et les noms des moteurs en nuage de mots."></a>
+</p>
+
+Un film de 51 secondes, réalisé sous Debian 13 avec LibreModular-MCP 0.2.0, présente la version : un air écrit en notation ABC par Claude Sonnet 5.5, joué sur une partition animée, et deux phrases dites en français par une voix de synthèse, les mêmes dans toutes les langues. Sélectionnez l'image pour le lire, avec son son, sur [le site](https://libremodular.davalan.fr/fr/) (11 Mo).
+
+Crédits : composition et animation, Claude Opus 5.5 (Anthropic) ; musique, Claude Sonnet 5.5 (Anthropic) ; direction, Ronan Davalan. Voix : `fr_FR-siwis-medium`, dite par Piper (licence MIT) d'après les [données SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), rééchantillonnée, réverbération ajoutée. Polices : Inter et Noto Sans CJK SC (SIL OFL 1.1).
+
+## Vingt gestes, un seul script
+
+Piloter Inkscape un geste par appel coûte un aller-retour par geste. Ce film (24 s, sans son, sous-titres en [SRT](../media/demonstration-libremodular-mcp-fr.srt) et en [WebVTT](../media/demonstration-libremodular-mcp-fr.vtt) ; une copie [WebM](../media/demonstration-libremodular-mcp-fr.webm) est à côté) montre vingt gestes dans Inkscape en vingt appels puis en un seul script, mesurés avec la version 0.1.0 du Hub : 3 220 ms contre 161 ms. Sélectionnez l'image pour le lire.
+
+[![Vingt gestes dans Inkscape, vingt appels ou un seul script : une carte de visite se construit pendant que deux barres comptent le temps, 3 220 ms pour vingt appels contre 161 ms pour un script.](../media/demonstration-libremodular-mcp-fr-apercu.png)](../media/demonstration-libremodular-mcp-fr.mp4)
+
+## Exemples faits par les moteurs
+
+Cinq moteurs de la version 0.2.0 ont fait une petite œuvre, « Evening lamp », chacun par son propre script : `abc` la partition et son fichier MIDI, `fluidsynth` le son, `espeak` une phrase dite, `imagemagick` la carte, `ffmpeg` la vidéo. Sélectionnez l'image pour lire la vidéo (17 s, 1,5 Mo). Les fichiers sont la [partition](../media/evening-lamp-score.png), le [fichier MIDI](../media/evening-lamp.mid), l'[air](../media/evening-lamp-tune.mp3) (MP3, 286 ko) et la [phrase dite](../media/evening-lamp-speech.mp3) (MP3, 44 ko, en anglais). Les scripts et les mesures sont sur la page [Examples](https://libremodular.davalan.fr/examples/) du site, en anglais.
+
+[![Evening lamp : la partition sur une carte sombre, et dessous un spectre ambre qui bouge avec le son de l'air.](../media/evening-lamp-card.png)](../media/evening-lamp.mp4)
+
 ## Démarrage rapide
 
 Installez le Hub, laissez-le créer sa configuration et son jeton, puis déclarez-le dans votre client MCP.
