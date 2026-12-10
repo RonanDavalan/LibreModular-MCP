@@ -27,7 +27,7 @@ Datei lesen können.
 
 Die Sprache ist die, die `get_state("hub")` für das Ziel nennt: Python für die Anwendungen und Python, Bash, Lua,
 JavaScript oder Ruby für die Engines, die ein Skript als Prozess ausführen; bei einem Ziel der Familie
-`renderer` ist das Skript ein Quelltext in seiner eigenen Sprache (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot),
+`renderer` ist das Skript ein Quelltext in seiner eigenen Sprache (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot, Asymptote),
 der nur gelingt, wenn er eine Datei hinterlässt: Sehen Sie sich das Bild an, bevor Sie es für richtig erklären. Schreiben Sie die ganze Aufgabe in ein Skript statt in viele kleine. Legen Sie
 in einer Anwendung, die über eine Brücke angeschlossen ist (`mode` `tcp` oder `uno`), in der Variablen `result` ab,
 was Sie zurückerhalten möchten, und zwar als Wert, den JSON darstellen kann: Zahlen, Text, Listen, Wörterbücher. In
@@ -101,7 +101,7 @@ Speichern Sie es nicht, schließen Sie es nicht und exportieren Sie nicht darüb
 
 In einer über eine Brücke angebundenen Anwendung sind diese Namen vordefinierte Variablen Ihres Skripts:
 Suchen Sie sie nicht in der Umgebung. In einem `cli`-Ziel sind es Umgebungsvariablen
-(`os.environ["LMM_WORK_DIR"]` in Python, `$LMM_WORK_DIR` in Bash); gnuplot und OpenSCAD definieren sie
+(`os.environ["LMM_WORK_DIR"]` in Python, `$LMM_WORK_DIR` in Bash); gnuplot, OpenSCAD und Asymptote definieren sie
 zusätzlich als Variablen ihrer Sprache.
 
 ## Wenn Ihr Client Ihren Code über die Werkzeuge ausführt

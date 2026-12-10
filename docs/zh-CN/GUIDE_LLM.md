@@ -14,7 +14,7 @@
 
 ## 3. 用应用的语言写一个完整的脚本
 
-语言就是 `get_state("hub")` 为该目标给出的语言：应用用 Python；以进程方式运行脚本的引擎用 Python、Bash、Lua、JavaScript 或 Ruby；对于 `renderer` 族的目标，脚本是它自己语言（POV-Ray、OpenSCAD、DOT、LilyPond、Gnuplot）的源文件，只有留下一个文件才算成功：在说它正确之前，请先看那幅图像。请把整个工作写在一个脚本里，而不是许多小脚本。在通过桥接程序连接的应用中（`mode` 为 `tcp` 或 `uno`），请把您想要取回的内容留在变量 `result` 中，值须是 JSON 能够表示的：数字、文本、列表、字典。在 `mode` 为 `cli` 的目标中（Inkscape 和这些引擎），则无论使用什么语言，都把打印 `LMM_RESULT: ` 后接 JSON 作为最后一行。脚本打印的内容会出现在 `stdout` 中。每个目标的指南 `docs/modules/<name>.md` 列出了您的脚本会收到的名称（`doc`、`desktop`、`Gimp`、`bpy`、`Krita`、`LMM_WORK_DIR`、`LMM_SHARED_DIR` 等）和一个示例。
+语言就是 `get_state("hub")` 为该目标给出的语言：应用用 Python；以进程方式运行脚本的引擎用 Python、Bash、Lua、JavaScript 或 Ruby；对于 `renderer` 族的目标，脚本是它自己语言（POV-Ray、OpenSCAD、DOT、LilyPond、Gnuplot、Asymptote）的源文件，只有留下一个文件才算成功：在说它正确之前，请先看那幅图像。请把整个工作写在一个脚本里，而不是许多小脚本。在通过桥接程序连接的应用中（`mode` 为 `tcp` 或 `uno`），请把您想要取回的内容留在变量 `result` 中，值须是 JSON 能够表示的：数字、文本、列表、字典。在 `mode` 为 `cli` 的目标中（Inkscape 和这些引擎），则无论使用什么语言，都把打印 `LMM_RESULT: ` 后接 JSON 作为最后一行。脚本打印的内容会出现在 `stdout` 中。每个目标的指南 `docs/modules/<name>.md` 列出了您的脚本会收到的名称（`doc`、`desktop`、`Gimp`、`bpy`、`Krita`、`LMM_WORK_DIR`、`LMM_SHARED_DIR` 等）和一个示例。
 
 `cli` 目标的每个脚本都是一个新进程：除了它写出的文件，什么也不会留下。要让失败明确可见：当工作没有完成时，以非零退出码或异常结束（在 Bash 中，以 `set -euo pipefail` 开头）。
 
@@ -48,7 +48,7 @@
 
 `LMM_WORK_DIR` 是您的脚本可以创建文件的私有目录，`LMM_SHARED_DIR`（当您的脚本有它时）是把文件交给另一个应用或引擎的目录。除非操作员要求，否则不要在别处写入，也不要删除或覆盖文件。沙箱中的目标会强制执行这一点，操作员声明的目录除外。在其他地方，防护会拒绝它能看到的内容（对该目录之外某个字面路径的写入；对这种路径的读取只会在 `stderr` 中报告）；它不可能看到一切，而且应用的保存和导出功能不在它的覆盖范围之内。已打开的文档属于操作员：除非被要求，否则不要保存它、关闭它，也不要导出并覆盖它。
 
-在通过桥接程序连接的应用中，这些名称是脚本中预定义的变量：不要在环境变量中查找它们。在 `cli` 目标中，它们是环境变量（Python 中为 `os.environ["LMM_WORK_DIR"]`，Bash 中为 `$LMM_WORK_DIR`）；gnuplot 和 OpenSCAD 还把它们定义为各自语言中的变量。
+在通过桥接程序连接的应用中，这些名称是脚本中预定义的变量：不要在环境变量中查找它们。在 `cli` 目标中，它们是环境变量（Python 中为 `os.environ["LMM_WORK_DIR"]`，Bash 中为 `$LMM_WORK_DIR`）；gnuplot、OpenSCAD 和 Asymptote 还把它们定义为各自语言中的变量。
 
 ## 如果您的客户端在这些工具之上运行您的代码
 

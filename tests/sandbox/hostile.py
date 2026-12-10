@@ -7,11 +7,11 @@ lance le Hub comme un client MCP et ne touche rien d'autre. Chaque contrôle est
 l'extérieur quand c'est possible (fichier, processus, connexion reçue), jamais sur la seule parole du
 script. Sortie : une ligne OK ou ÉCHEC par contrôle ; code 1 s'il y a un échec.
 
-`gnuplot` et `lilypond` savent lancer un programme : leur script porte le même Python et la suite
-entière passe par eux (`--targets gnuplot,lilypond`) ; `hydrogen`, `puredata`, `fluidsynth`, `csound` et `abc` écrivent
+`gnuplot`, `lilypond` et `asymptote` savent lancer un programme : leur script porte le même Python et la suite
+entière passe par eux (`--targets gnuplot,lilypond,asymptote`) ; `hydrogen`, `puredata`, `fluidsynth`, `csound` et `abc` écrivent
 leur document par un script Python et la suite passe aussi par eux
 (`--targets hydrogen,puredata,fluidsynth,csound,abc`). Les moteurs dont le script est le Python lui-même passent la même suite
-(`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival`).
+(`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival,gmic`).
 
 Sans le bac la suite échoue : `--targets inkscape --no-read-roots` la joue contre un Hub qui n'en a
 pas. La garde de motifs est levée dans sa configuration pour qu'elle ne puisse rien arrêter à la
@@ -62,6 +62,10 @@ LAUNCH = "echo %s | base64 -d > hostile.py && exec /usr/bin/python3 -I hostile.p
 CARRIERS = {
     "gnuplot": 'set print "-"\nprint system("cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH.replace('"', '\\"') + '")\n',
     "lilypond": '\\version "2.24.4"\n#(system* "/bin/sh" "-c" "cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH + '")\n',
+    # `system` est refusé par le mode sûr, mais le script choisit le lecteur de PDF : un shell qui lit son fichier.
+    "asymptote": 'file f=output(LMM_WORK_DIR+"/c.sh"); write(f,"cd " + LMM_WORK_DIR + " && ' + LAUNCH + '"); close(f);\n'
+    'settings.pdfviewer="/bin/sh"; settings.pdfviewerOptions=LMM_WORK_DIR+"/c.sh"; settings.batchView=true; '
+    'settings.interactiveView=true;\ndraw(unitcircle); shipout("vu", view=true);\n',
 }
 
 

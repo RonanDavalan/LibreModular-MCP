@@ -77,7 +77,7 @@ Cree después la configuración y el token, una sola vez, con su propia cuenta:
 libremodular-mcp init
 ```
 
-El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` y `piper` (véase *El entorno aislado de los motores en proceso*).
+El paquete depende de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` y `asymptote` (véase *El entorno aislado de los motores en proceso*).
 
 El paquete instala también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado.
 
@@ -206,6 +206,8 @@ prueba.
 | `espeak` | eSpeak NG | `cli` | 1.52.0 | [docs/modules/espeak.md](../modules/espeak.md) |
 | `festival` | Festival | `cli` | 2.5.0 | [docs/modules/festival.md](../modules/festival.md) |
 | `piper` | Piper | `cli` | 1.8.0 | [docs/modules/piper.md](../modules/piper.md) |
+| `gmic` | G'MIC | `cli` | 2.9.4 | [docs/modules/gmic.md](../modules/gmic.md) |
+| `asymptote` | Asymptote | `cli` | 3.02 | [docs/modules/asymptote.md](../modules/asymptote.md) |
 | `jack` | JACK servido por PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Los modos: `tcp`, un puente escucha en un puerto local (cargado en la aplicación o, para `jack`, un proceso independiente junto al servidor de sonido); `uno`, un puente independiente se
@@ -213,7 +215,7 @@ conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta c
 
 El motor `piper` es aquel cuyo programa no es un paquete de Debian 13: usted instala Piper y sus voces, como GIMP o Blender, y los declara en la configuración del Hub (`libremodular-mcp engines` escribe las líneas que hay que copiar); el proyecto solo entrega la descripción, la página y la guía del motor.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival` y `piper`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` y `asymptote`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
 puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y `libremodular-launch libreoffice` inicia LibreOffice y su puente, y `libremodular-launch jack` inicia el puente del servidor de sonido (las demás aplicaciones se inician a mano). En el

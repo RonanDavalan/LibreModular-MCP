@@ -41,8 +41,8 @@ Every target the Hub knows is described by one file, `engines/<name>.toml`, embe
 when it is built. The file gives the name of the target, its family, domain and language, and how it
 is reached; the files in `engines/` are the examples, and a key the format does not have is refused.
 The accepted
-languages are `python`, `bash`, `lua`, `javascript`, `ruby`, `povray`, `openscad`, `dot`, `lilypond` and
-`gnuplot`; a language other than `python` needs
+languages are `python`, `bash`, `lua`, `javascript`, `ruby`, `povray`, `openscad`, `dot`, `lilypond`,
+`gnuplot` and `asymptote`; a language other than `python` needs
 `mode = "cli"` without a `[cli.windows]` table, because the script guard reads Python only and nothing
 but the sandbox protects such an engine.
 

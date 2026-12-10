@@ -77,7 +77,7 @@ sudo apt install ./libremodular-mcp_*_amd64.deb
 libremodular-mcp init
 ```
 
-软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival` 和 `piper`（见*以进程方式运行的引擎的沙箱*）。
+软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic` 和 `asymptote`（见*以进程方式运行的引擎的沙箱*）。
 
 软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）。
 
@@ -168,13 +168,15 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 | `espeak` | eSpeak NG | `cli` | 1.52.0 | [docs/modules/espeak.md](../modules/espeak.md) |
 | `festival` | Festival | `cli` | 2.5.0 | [docs/modules/festival.md](../modules/festival.md) |
 | `piper` | Piper | `cli` | 1.8.0 | [docs/modules/piper.md](../modules/piper.md) |
+| `gmic` | G'MIC | `cli` | 2.9.4 | [docs/modules/gmic.md](../modules/gmic.md) |
+| `asymptote` | Asymptote | `cli` | 3.02 | [docs/modules/asymptote.md](../modules/asymptote.md) |
 | `jack` | 由 PipeWire 提供的 JACK | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 各种模式：`tcp`，桥接程序在本地端口上监听（加载到应用中，或者对 `jack` 而言，是声音服务器旁边的独立进程）；`uno`，独立的桥接程序连接到 LibreOffice 所监听的 UNO 端口；`cli`，由一个进程在沙箱中运行每个脚本。
 
 `piper` 引擎的程序不是 Debian 13 的软件包：您需要像对待 GIMP 或 Blender 那样，自己安装 Piper 及其声音，并在 Hub 的配置中声明它们（`libremodular-mcp engines` 会写出可供复制的行）；本项目只提供这个引擎的描述、页面和指南。
 
-引擎的文档只用英文写成：它们的读者主要是模型，而把它们维护成多种语言所需的人力，用在引擎上更为合适。这适用于引擎 `python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival` 和 `piper` 的指南。`libremodular-mcp engines` 列出二进制程序所带的引擎，说明哪些引擎在这台机器上找到了它们的程序，并给出启用它们的配置行；这个命令不改动任何东西。引擎的列表，包括试用的版本，以及对每个 `cli` 模式的引擎，模型所读的说明，都在 [docs/ENGINES.md](../ENGINES.md) 中，它由引擎的描述生成。
+引擎的文档只用英文写成：它们的读者主要是模型，而把它们维护成多种语言所需的人力，用在引擎上更为合适。这适用于引擎 `python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic` 和 `asymptote` 的指南。`libremodular-mcp engines` 列出二进制程序所带的引擎，说明哪些引擎在这台机器上找到了它们的程序，并给出启用它们的配置行；这个命令不改动任何东西。引擎的列表，包括试用的版本，以及对每个 `cli` 模式的引擎，模型所读的说明，都在 [docs/ENGINES.md](../ENGINES.md) 中，它由引擎的描述生成。
 
 在 `tcp` 和 `uno` 模式下，Hub 从不应模型的要求启动、关闭或停止应用：桥接程序和应用都在操作员明确的操作下启动，各指南对此有说明，`libremodular-launch libreoffice` 启动 LibreOffice 及其桥接程序，`libremodular-launch jack` 启动声音服务器的桥接程序（其他应用要手动启动）。在 `cli` 模式下，Hub 为每个脚本启动一个引擎进程，对 Inkscape 则运行一次 `inkscape` 来导出截图；它从不触碰操作员打开的 Inkscape 窗口。
 

@@ -617,6 +617,8 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("espeak", "cli"),
             ("festival", "cli"),
             ("piper", "cli"),
+            ("gmic", "cli"),
+            ("asymptote", "cli"),
         ]
     );
     let base = common::private_tempdir();

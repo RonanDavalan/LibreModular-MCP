@@ -1,0 +1,74 @@
+schema = 1
+name = "gmic"
+order = 320
+family = "interpreter"
+domain = "image"
+language = "python"
+description = "Python scripts that run G'MIC for image filters and procedural textures; one process per script."
+package = "gmic"
+tried = ["2.9.4"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+usage = """
+Write a Python script. `gmic(*arguments, output=name, width=None, height=None, timeout=None)` runs `gmic` with the \
+words of its command line, without the final output, and writes `output` (png, jpg, tif or bmp): a relative name is \
+taken in LMM_SHARED_DIR, and `shared(name)` gives the path of a file there for an input. No shell runs. A plasma \
+texture is `gmic("640,360,1,3", "plasma", "0.5", "normalize", "0,255", output="plasma.png")`; a filter on an image \
+is `gmic(shared("in.png"), "blur", "3", "sharpen", "100", output="out.png")`. One image must be left in the list at \
+the end. The function returns what G'MIC reads back from the file (`width`, `height`, `depth`, `channels`, `min`, \
+`max`, `mean`, `uniform`, `size_bytes`) with `warnings` and `printed` (what `echo_stdout` wrote); a uniform image \
+is warned about: G'MIC writes the values as they are, so a [0,1] range gives black without `normalize 0,255`, and \
+values above 255 give a 16-bit png. `identify(path)` reads any image the same way. `get_state` gives `render`: the \
+reading of the last image produced, as the file is now, with `changed` true if something else replaced it. The \
+function raises RenderError, with the reason, and leaves the previous file in place when G'MIC fails, leaves no \
+image or several, a volume, or an unlisted extension. `update` and web addresses fail: there is no network. Look \
+at the image before you say it is right. \
+It runs in a sandbox: no network, no display, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/gmic"
+
+[cli.env]
+# Sans ces bornes, les fils d'OpenMP et d'OpenBLAS réservent 7,6 Gio d'adresses sur 32 processeurs, et gmic
+# tourne à vide sous la limite de mémoire.
+MALLOC_ARENA_MAX = "2"
+OMP_NUM_THREADS = "8"
+OPENBLAS_NUM_THREADS = "1"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:gmic.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:gmic.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "GMIC", "{path:application}", "-version"]
+prefix = "GMIC"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+    # gmic passe à la bibliothèque d'ImageMagick les formats qu'il ne lit pas : sans elle, aucune politique.
+    "/etc/ImageMagick-7",
+]
+processes = 256

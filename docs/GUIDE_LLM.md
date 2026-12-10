@@ -27,7 +27,7 @@ read that file.
 
 The language is the one `get_state("hub")` gives for the target: Python for the applications, and
 Python, Bash, Lua, JavaScript or Ruby for the engines that run a script as a process; for a target of
-family `renderer` the script is a source in its own language (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot),
+family `renderer` the script is a source in its own language (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot, Asymptote),
 which succeeds only if it leaves a file: look at the image before you say it is right. Write the whole job in one script rather than
 many small ones. In an application joined by a bridge (`mode` `tcp` or `uno`), leave what you want
 back in the variable `result`, as a value JSON can represent: numbers, text, lists, dictionaries.
@@ -100,7 +100,7 @@ open is the operator's: do not save it, close it or export over it unless asked.
 
 In an application joined by a bridge, these names are predefined variables of your script: do not look
 for them in the environment. In a `cli` target they are environment variables (`os.environ["LMM_WORK_DIR"]`
-in Python, `$LMM_WORK_DIR` in Bash); gnuplot and OpenSCAD also define them as variables of their language.
+in Python, `$LMM_WORK_DIR` in Bash); gnuplot, OpenSCAD and Asymptote also define them as variables of their language.
 
 ## If your client runs your code over the tools
 

@@ -46,6 +46,8 @@ the Hub.
 | [`espeak`](modules/espeak.md) | interpreter | sound | python | `cli` | `espeak-ng` | 1.52.0 |
 | [`festival`](modules/festival.md) | interpreter | sound | python | `cli` | `festival` | 2.5.0 |
 | [`piper`](modules/piper.md) | interpreter | sound | python | `cli` | `none` | 1.8.0 |
+| [`gmic`](modules/gmic.md) | interpreter | image | python | `cli` | `gmic` | 2.9.4 |
+| [`asymptote`](modules/asymptote.md) | renderer | 2d | asymptote | `cli` | `asymptote texlive-latex-base ghostscript` | 3.02 |
 
 ## `gimp`
 
@@ -514,3 +516,38 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `say(text, voice=None, speaker=0, length_scale=1.0, noise_scale=None, noise_w_scale=None, sentence_silence=0.2, volume=0.9, output="piper.wav", timeout=20)` says `text` into a WAV file with a Piper voice; a relative `output` is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there. `voices()` lists the voices the operator installed (`voice`, such as `"fr_FR-siwis-medium"`, with `language`, `sample_rate`, `quality` and `speakers`); the first is used when `voice` is None. `get_state` says `voices` and, when there is none, how to download one. `length_scale` (0.25 to 4) is the length of the phonemes: above 1 is slower. `noise_scale` and `noise_w_scale` (0 to 2) are the noise of the voice and of its rhythm: left to None they take the values of the voice, and two renders of the same text then differ; with both at 0 two renders are identical sample by sample. `sentence_silence` (0 to 10) is the silence in seconds after each sentence, `volume` (0.01 to 1, 0.9 by default) the share of full scale the loudest sample reaches; at 1 it reaches full scale. `speaker` is the number of a speaker, for a voice that has several. The text is plain text, at most 20000 characters, and the speech at most 600 s. `say` returns the measure of the file (`duration_s`, `sample_rate`, `bits`, `channels`: `peak_dbfs`, `rms_dbfs`, `full_scale_samples`, and `size_bytes`) with `said` and `warnings`. It raises ValueError for a voice or a setting that does not exist, and RenderError, leaving the previous file in place, when nothing is said. `measure(path)` reads any PCM WAV file. `get_state` gives `voices`, `render` (the measure of the last file produced, with `changed` true if something else replaced it) and `said`, what that file says. A voice says the language it was trained on: text in another language is said with a foreign accent. You cannot hear: say that the sound is measured, never that it is well pronounced. It runs in a sandbox: no network, no sound server, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/piper.md](modules/piper.md).
+
+## `gmic`
+
+Python scripts that run G'MIC for image filters and procedural textures; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`, `/etc/ImageMagick-7`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `gmic(*arguments, output=name, width=None, height=None, timeout=None)` runs `gmic` with the words of its command line, without the final output, and writes `output` (png, jpg, tif or bmp): a relative name is taken in `LMM_SHARED_DIR`, and `shared(name)` gives the path of a file there for an input. No shell runs. A plasma texture is `gmic("640,360,1,3", "plasma", "0.5", "normalize", "0,255", output="plasma.png")`; a filter on an image is `gmic(shared("in.png"), "blur", "3", "sharpen", "100", output="out.png")`. One image must be left in the list at the end. The function returns what G'MIC reads back from the file (`width`, `height`, `depth`, `channels`, `min`, `max`, `mean`, `uniform`, `size_bytes`) with `warnings` and `printed` (what `echo_stdout` wrote); a uniform image is warned about: G'MIC writes the values as they are, so a [0,1] range gives black without `normalize 0,255`, and values above 255 give a 16-bit png. `identify(path)` reads any image the same way. `get_state` gives `render`: the reading of the last image produced, as the file is now, with `changed` true if something else replaced it. The function raises RenderError, with the reason, and leaves the previous file in place when G'MIC fails, leaves no image or several, a volume, or an unlisted extension. `update` and web addresses fail: there is no network. Look at the image before you say it is right. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/gmic.md](modules/gmic.md).
+
+## `asymptote`
+
+Asymptote drawings with LaTeX labels, in two or three dimensions, to PDF and PNG; one isolated process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `figure.asy`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`, `/etc/texmf`, `/var/lib/texmf`, `/etc/paperspecs`, `/etc/ghostscript`, `/var/lib/ghostscript`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write an Asymptote 3 script. The drawing of the script is written to `LMM_SHARED_DIR/asymptote.pdf` and drawn from it to `LMM_SHARED_DIR/asymptote.png` at 288 dots per inch (a `size(200)` picture is 800 pixels wide), replaced at each call; a drawing of several pages gives asymptote-1.png, asymptote-2.png... Labels are set by LaTeX (`label("$x^2$", (0,0));`). The strings `LMM_SHARED_DIR` and `LMM_WORK_DIR` are defined: `file f=input(LMM_SHARED_DIR+"/data.csv");`, `graphic(LMM_SHARED_DIR+"/photo.png")`, and `shipout(LMM_SHARED_DIR+"/other");` writes one more drawing. Three-dimensional figures (`import three;`, `import graph3;`) are drawn as vectors, without OpenGL: surfaces show their patches, lighting is simple, and a dense surface takes seconds. `get_state` gives `render`: width and height of the last image, with `changed` true if something else replaced it. A script cannot return a value: there is no `LMM_RESULT` line. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+
+Guide: [modules/asymptote.md](modules/asymptote.md).

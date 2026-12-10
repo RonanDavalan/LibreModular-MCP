@@ -108,6 +108,8 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("espeak", "interpreter", "sound", "python"),
             ("festival", "interpreter", "sound", "python"),
             ("piper", "interpreter", "sound", "python"),
+            ("gmic", "interpreter", "image", "python"),
+            ("asymptote", "renderer", "2d", "asymptote"),
         ]
     );
 }

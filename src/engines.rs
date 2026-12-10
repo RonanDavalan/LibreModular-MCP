@@ -111,6 +111,7 @@ pub enum Language {
     Dot,
     Lilypond,
     Gnuplot,
+    Asymptote,
 }
 
 impl Language {
@@ -127,6 +128,7 @@ impl Language {
             Language::Dot => "dot",
             Language::Lilypond => "lilypond",
             Language::Gnuplot => "gnuplot",
+            Language::Asymptote => "asymptote",
         }
     }
 }

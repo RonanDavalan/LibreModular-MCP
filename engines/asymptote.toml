@@ -1,0 +1,63 @@
+schema = 1
+name = "asymptote"
+order = 330
+family = "renderer"
+domain = "2d"
+language = "asymptote"
+description = "Asymptote drawings with LaTeX labels, in two or three dimensions, to PDF and PNG; one isolated process per script."
+package = "asymptote texlive-latex-base ghostscript"
+tried = ["3.02"]
+mode = "cli"
+
+[cli]
+script_name = "figure.asy"
+usage = """
+Write an Asymptote 3 script. The drawing of the script is written to LMM_SHARED_DIR/asymptote.pdf and drawn from it \
+to LMM_SHARED_DIR/asymptote.png at 288 dots per inch (a `size(200)` picture is 800 pixels wide), replaced at each \
+call; a drawing of several pages gives asymptote-1.png, asymptote-2.png... Labels are set by LaTeX \
+(`label(\"$x^2$\", (0,0));`). The strings LMM_SHARED_DIR and LMM_WORK_DIR are defined: \
+`file f=input(LMM_SHARED_DIR+\"/data.csv\");`, `graphic(LMM_SHARED_DIR+\"/photo.png\")`, and \
+`shipout(LMM_SHARED_DIR+\"/other\");` writes one more drawing. Three-dimensional figures (`import three;`, \
+`import graph3;`) are drawn as vectors, without OpenGL: surfaces show their patches, lighting is simple, and a \
+dense surface takes seconds. `get_state` gives `render`: width and height of the last image, with `changed` true if \
+something else replaced it. A script cannot return a value: there is no LMM_RESULT line. \
+It runs in a sandbox: no network, no display, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. The answer is `ok` only if the program ends \
+without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is \
+right."""
+
+[cli.paths]
+application = "/usr/bin/asy"
+interpreter = "/usr/bin/python3"
+ghostscript = "/usr/bin/gs"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:media.page.py}{file:asymptote.page.py}{file:asymptote.run.py}",
+    "{path:application}", "{path:ghostscript}", "{script}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:asymptote.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "Asymptote", "{path:application}", "--version"]
+prefix = "Asymptote"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+    # TeX Live : sa configuration, ses formats et ses index.
+    "/etc/texmf", "/var/lib/texmf",
+    "/etc/paperspecs", "/etc/ghostscript", "/var/lib/ghostscript",
+]
+processes = 256
