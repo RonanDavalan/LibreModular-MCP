@@ -69,7 +69,7 @@ Installieren Sie den Hub, lassen Sie ihn seine Konfiguration und sein Token anle
 
 **Mit Ihrem Assistenten.** [`../INSTALL_WITH_YOUR_ASSISTANT.md`](../INSTALL_WITH_YOUR_ASSISTANT.md) (auf Englisch) enthält einen Text zum Einfügen in Claude Code, opencode, Cursor oder Claude Desktop: Der Assistent lädt das `.mcpb`-Paket Ihres Systems herunter, prüft seine SHA-256-Summe, entpackt es in Ihrem eigenen Ordner und trägt den Server in seiner eigenen Konfiguration ein, ohne `sudo`. Ein kleines kostenloses Modell ist ihm in opencode gefolgt, unter Windows und unter Linux; die anderen Assistenten wurden nicht ausprobiert.
 
-**Über die Kommandozeile.** Unter Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux installieren Sie das native Paket Ihrer Familie; seine Installation und seine Entfernung wurden in einem Container auf jeder genannten Version validiert. Laden Sie es von der [Seite der Releases](https://github.com/RonanDavalan/LibreModular-MCP/releases) herunter und führen Sie dann den Befehl Ihrer Familie aus:
+**Über die Kommandozeile.** Unter Debian, Ubuntu, Fedora, openSUSE Leap oder Arch Linux installieren Sie das native Paket Ihrer Familie; seine Installation und seine Entfernung wurden in einem Container auf jeder genannten Version validiert; unter Debian 13 wurden sie außerdem auf zwei physischen Maschinen installiert, benutzt und entfernt. Laden Sie es von der [Seite der Releases](https://github.com/RonanDavalan/LibreModular-MCP/releases) herunter und führen Sie dann den Befehl Ihrer Familie aus:
 
 | Familie | Versionen | Paket | Befehl |
 |---|---|---|---|

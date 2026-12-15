@@ -106,7 +106,7 @@ libremodular-mcp init
 
 # 可用性
 
-0.2.1 版本为 Debian 和 Ubuntu、Fedora、openSUSE Leap 以及 Arch Linux 打了包；它的安装和卸载已在容器中对 README 列出的每个版本验证过。请安装您所属系列的软件包：
+0.2.1 版本为 Debian 和 Ubuntu、Fedora、openSUSE Leap 以及 Arch Linux 打了包；它的安装和卸载已在容器中对 README 列出的每个版本验证过；在 Debian 13 上，还在两台物理机器上安装、使用并卸载过。请安装您所属系列的软件包：
 
 ```sh
 sudo apt install ./libremodular-mcp_*_amd64.deb
