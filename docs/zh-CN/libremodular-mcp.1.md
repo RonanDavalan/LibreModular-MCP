@@ -106,10 +106,13 @@ libremodular-mcp init
 
 # 可用性
 
-此版本的软件包支持 Debian 13（amd64）；它的安装和诊断已在容器中验证。用以下命令安装：
+0.2.1 版本为 Debian 和 Ubuntu、Fedora、openSUSE Leap 以及 Arch Linux 打了包；它的安装和卸载已在容器中对 README 列出的每个版本验证过。请安装您所属系列的软件包：
 
 ```sh
 sudo apt install ./libremodular-mcp_*_amd64.deb
+sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm
+sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm
+sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst
 ```
 
 # 另请参阅
