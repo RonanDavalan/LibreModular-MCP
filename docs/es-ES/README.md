@@ -86,7 +86,7 @@ libremodular-mcp init
 
 Los paquetes nativos dependen de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` y `asymptote` (véase *El entorno aislado de los motores en proceso*).
 
-Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado.
+Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado; el paquete de Fedora omite las chinas, que el groff de Fedora no sabe cortar en líneas.
 
 En Windows 11 (x64), descargue `libremodular-mcp-0.2.1-windows.zip` de la misma página. Contiene un instalador, construido en Windows y probado con las ventanas de Inkscape, Blender y LibreOffice por un cliente MCP real. Su nivel es **construido en Windows, probado con la interfaz**; no se dice probado a fondo. El instalador no está firmado, así que Windows puede avisar antes de ejecutarlo. En PowerShell:
 

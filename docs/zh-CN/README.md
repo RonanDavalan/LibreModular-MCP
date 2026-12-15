@@ -86,7 +86,7 @@ libremodular-mcp init
 
 原生软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic` 和 `asymptote`（见*以进程方式运行的引擎的沙箱*）。
 
-原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）。
+原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）；Fedora 软件包不含中文手册页，因为 Fedora 的 groff 无法给它们断行。
 
 在 Windows 11（x64）上，请从同一页面下载 `libremodular-mcp-0.2.1-windows.zip`。它包含一个安装程序，在 Windows 上构建，并通过真实的 MCP 客户端用 Inkscape、Blender 和 LibreOffice 的窗口试用过。它的级别是**在 Windows 上构建，用界面试用过**；不称为已测试。安装程序没有签名，所以 Windows 可能在运行前发出警告。在 PowerShell 中：
 
