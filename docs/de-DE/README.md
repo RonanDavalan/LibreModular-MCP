@@ -74,7 +74,7 @@ Installieren Sie den Hub, lassen Sie ihn seine Konfiguration und sein Token anle
 | Familie | Versionen | Paket | Befehl |
 |---|---|---|---|
 | Debian, Ubuntu | Debian 12 und 13; Ubuntu 22.04, 24.04 und 26.04 (amd64) | `libremodular-mcp_*_amd64.deb` | `sudo apt install ./libremodular-mcp_*_amd64.deb` |
-| Fedora | 43, 44 und 45 (x86_64) | `libremodular-mcp-*.fc*.x86_64.rpm` | `sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm` |
+| Fedora | 44 und 45 (x86_64) | `libremodular-mcp-*.fc*.x86_64.rpm` | `sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm` |
 | openSUSE Leap | 16.0 und 16.1 (x86_64) | `libremodular-mcp-*.leap*.x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm` |
 | Arch Linux | Rolling (x86_64) | `libremodular-mcp-*-x86_64.pkg.tar.zst` | `sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst` |
 
