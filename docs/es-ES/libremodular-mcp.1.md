@@ -33,7 +33,7 @@ Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación est
 # COMANDOS
 
 **serve**
-:   Sirve MCP por la entrada y la salida estándar. Es el valor por defecto cuando no se da ningún comando. El Hub se niega a iniciarse cuando el token no existe, cuando sus permisos son demasiado amplios o
+:   Sirve MCP por la entrada y la salida estándar. Es el valor por defecto cuando no se da ningún comando. Si el token no existe, el primer inicio lo crea junto con la configuración de ejemplo, como **init**, sin mostrar el token. El Hub se niega a iniciarse cuando los permisos del token son demasiado amplios o
     cuando **XDG_RUNTIME_DIR** no está definida.
 
 **init**

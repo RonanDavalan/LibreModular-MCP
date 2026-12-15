@@ -224,19 +224,56 @@ fn the_help_of_every_command_is_in_english() {
 }
 
 #[test]
-fn main_without_command_serves_and_refuses_to_start_without_a_token() {
+fn main_without_command_serves_and_creates_the_token_on_first_start() {
     let base = common::private_tempdir();
     let paths = paths_in(base.path());
     let (code, out, err) = run_cli(&["libremodular-mcp"], &paths);
-    assert_eq!(code, 1);
+    assert_eq!(code, 1, "no runtime directory in this test: {err}");
     assert!(
         out.is_empty(),
         "nothing but the protocol on the standard output"
     );
-    assert!(err.contains("token"), "{err}");
     assert!(
-        !paths.config_dir.exists(),
-        "a refused start creates nothing"
+        !err.contains("token"),
+        "the start no longer stops on the token: {err}"
+    );
+    assert!(paths.token_file().exists(), "first start creates the token");
+    assert!(
+        paths.config_file().exists(),
+        "and the example configuration"
+    );
+    assert!(
+        load(&paths.config_file()).is_ok(),
+        "which is valid and enables nothing"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn first_start_keeps_the_token_it_finds_and_still_refuses_a_wide_one() {
+    let base = common::private_tempdir();
+    let paths = paths_in(base.path());
+    assert_eq!(init(&paths, false).0, 0);
+    let before = token_text(&paths);
+    let (_, _, err) = run_cli(&["libremodular-mcp"], &paths);
+    assert!(!err.contains("token"), "{err}");
+    assert_eq!(
+        token_text(&paths),
+        before,
+        "an existing token is never replaced"
+    );
+    fs::set_permissions(
+        paths.token_file(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o644),
+    )
+    .expect("chmod");
+    let (code, _, err) = run_cli(&["libremodular-mcp"], &paths);
+    assert_eq!(code, 1);
+    assert!(err.contains("token"), "{err}");
+    assert_eq!(
+        token_text(&paths),
+        before,
+        "a refused token is not repaired by serve"
     );
 }
 

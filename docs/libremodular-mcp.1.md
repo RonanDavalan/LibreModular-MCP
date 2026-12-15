@@ -33,7 +33,7 @@ An MCP client starts the Hub with the argument **serve**. No application is enab
 # COMMANDS
 
 **serve**
-:   Serve MCP on standard input and output. This is the default when no command is given. The Hub refuses to start when the token does not exist, when its permissions are too wide, or when
+:   Serve MCP on standard input and output. This is the default when no command is given. When the token does not exist, the first start creates it and the example configuration, as **init** does, without showing the token. The Hub refuses to start when the token's permissions are too wide, or when
     **XDG_RUNTIME_DIR** is not set.
 
 **init**

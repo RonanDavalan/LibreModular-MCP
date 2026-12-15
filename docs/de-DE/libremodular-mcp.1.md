@@ -33,7 +33,7 @@ Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist a
 # BEFEHLE
 
 **serve**
-:   Bedient MCP über die Standardeingabe und Standardausgabe. Das ist der Standard, wenn kein Befehl angegeben wird. Der Hub startet nicht, wenn das Token nicht existiert, wenn seine Berechtigungen zu weit
+:   Bedient MCP über die Standardeingabe und Standardausgabe. Das ist der Standard, wenn kein Befehl angegeben wird. Existiert das Token nicht, legt der erste Start es und die Beispielkonfiguration an wie **init**, ohne das Token anzuzeigen. Der Hub startet nicht, wenn die Berechtigungen des Tokens zu weit
     gefasst sind oder wenn **XDG_RUNTIME_DIR** nicht gesetzt ist.
 
 **init**

@@ -568,10 +568,28 @@ fn serve_stdio(server: HubServer) -> Result<(), ServeError> {
     }
 }
 
+/// Un paquet installé d'un clic (`.mcpb`) lance `serve` sans que personne ait joué `init` : sans
+/// jeton, le premier démarrage crée la configuration d'exemple et le jeton, avec les mêmes garde-fous
+/// que `init`. Un jeton présent n'est jamais touché, même refusé ; l'affichage de `init` est écarté,
+/// la sortie standard ne porte que le protocole.
+fn first_start(paths: &Paths) -> Result<(), ServeError> {
+    if exists(&paths.token_file()) {
+        return Ok(());
+    }
+    init_steps(paths, false, &mut std::io::sink()).map_err(|error| match error {
+        InitError::Config(error) => ServeError::Config(error),
+        InitError::Security(error) => ServeError::Security(error),
+        InitError::Output(error) => ServeError::Runtime(error),
+    })
+}
+
 /// Démarre le serveur et rend le code de sortie. Un refus de démarrer est signalé sur le
 /// flux d'erreur, jamais avec le jeton.
 pub fn run_serve(paths: &Paths, err: &mut dyn Write) -> u8 {
-    match prepare_server(paths).and_then(serve_stdio) {
+    match first_start(paths)
+        .and_then(|()| prepare_server(paths))
+        .and_then(serve_stdio)
+    {
         Ok(()) => 0,
         Err(error) => {
             let _ = writeln!(err, "error: {error}");

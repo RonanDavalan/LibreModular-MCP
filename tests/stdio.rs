@@ -163,10 +163,30 @@ fn check_refuses_to_start(layout: &Layout, with_runtime: bool) -> Verdict {
 }
 
 #[test]
-fn the_hub_refuses_to_start_without_a_token() {
+fn the_hub_creates_its_token_on_first_start_and_answers() {
     let base = common::private_tempdir();
     let layout = layout(base.path());
-    must_pass(check_refuses_to_start(&layout, true));
+    let mut child = command(&layout, true).spawn().expect("spawn");
+    let mut stdin = child.stdin.take().expect("stdin");
+    let hello = rpc(
+        1,
+        "initialize",
+        json!({"protocolVersion": "2025-06-18", "capabilities": {},
+               "clientInfo": {"name": "e2e", "version": "0"}}),
+    );
+    writeln!(stdin, "{hello}").expect("write");
+    let mut line = String::new();
+    std::io::BufReader::new(child.stdout.take().expect("stdout"))
+        .read_line(&mut line)
+        .expect("read");
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(
+        line.contains("serverInfo"),
+        "no answer to initialize: {line}"
+    );
+    let token = layout.config.join("libremodular-mcp").join("token");
+    assert!(token.exists(), "first start creates the token");
 }
 
 #[cfg(unix)]

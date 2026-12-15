@@ -33,7 +33,7 @@ Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'es
 # COMMANDES
 
 **serve**
-:   Sert MCP sur l'entrée et la sortie standard. C'est la valeur par défaut quand aucune commande n'est donnée. Le Hub refuse de démarrer quand le jeton n'existe pas, quand ses permissions sont trop larges,
+:   Sert MCP sur l'entrée et la sortie standard. C'est la valeur par défaut quand aucune commande n'est donnée. Quand le jeton n'existe pas, le premier démarrage le crée avec la configuration d'exemple, comme **init**, sans afficher le jeton. Le Hub refuse de démarrer quand les permissions du jeton sont trop larges,
     ou quand **XDG_RUNTIME_DIR** n'est pas définie.
 
 **init**
