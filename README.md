@@ -5,10 +5,10 @@
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
 <p align="center">
-  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-brightgreen.svg" alt="Version v0.2.0"></a>
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/version-v0.2.1-brightgreen.svg" alt="Version v0.2.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Continuous integration"></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/package-Debian_13-informational.svg" alt="Package for Debian 13"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/packages-Linux_%C2%B7_Windows-informational.svg" alt="Packages for Linux and Windows"></a>
 </p>
 
 ## Universal MCP server written in Rust, with a Hub that exposes only two tools
@@ -63,23 +63,39 @@ Five engines of version 0.2.0 made one small work, “Evening lamp”, each from
 
 ## Quick start
 
-Install the Hub, let it create its configuration and its token, then declare it in your MCP client.
+Install the Hub, let it create its configuration and its token, then declare it in your MCP client. Three ways, from the simplest to the most manual.
 
-On Debian 13 (amd64), install the package; its installation and its diagnostic were validated in a container. Download it from the [releases page](https://github.com/RonanDavalan/LibreModular-MCP/releases), then run, in the directory that holds it:
+**In one click, with a `.mcpb` package.** Download from the [releases page](https://github.com/RonanDavalan/LibreModular-MCP/releases) the file for your system, `libremodular-mcp-0.2.1-linux-x86_64.mcpb` or `libremodular-mcp-0.2.1-windows-x86_64.mcpb`, and install it in a client that reads this format. In Claude Desktop: Settings, Extensions, Advanced settings, Install extension, then choose the file. The Hub creates its configuration and its token the first time it starts: you type nothing. The Windows package was installed this way in Claude Desktop on Windows 11, where the server started and answered `initialize` and `tools/list`; the Linux package was tried through the entry point its manifest declares, not in a client.
 
-```sh
-sudo apt install ./libremodular-mcp_*_amd64.deb
-```
+**With your assistant.** [`docs/INSTALL_WITH_YOUR_ASSISTANT.md`](docs/INSTALL_WITH_YOUR_ASSISTANT.md) holds a text to paste into Claude Code, opencode, Cursor or Claude Desktop: the assistant downloads the `.mcpb` package of your system, checks its SHA-256, unpacks it in your own folder and declares the server in its own configuration, without `sudo`. One small free model followed it in opencode, on Windows and on Linux; the other assistants were not tried.
 
-Then create the configuration and the token, once, as your own user:
+**From the command line.** On Debian, Ubuntu, Fedora, openSUSE Leap or Arch Linux, install the native package of your family; its installation and its removal were validated in a container on every version listed. Download it from the [releases page](https://github.com/RonanDavalan/LibreModular-MCP/releases), then run the command of your family:
+
+| Family | Versions | Package | Command |
+|---|---|---|---|
+| Debian, Ubuntu | Debian 12 and 13; Ubuntu 22.04, 24.04 and 26.04 (amd64) | `libremodular-mcp_*_amd64.deb` | `sudo apt install ./libremodular-mcp_*_amd64.deb` |
+| Fedora | 43, 44 and 45 (x86_64) | `libremodular-mcp-*.fc*.x86_64.rpm` | `sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm` |
+| openSUSE Leap | 16.0 and 16.1 (x86_64) | `libremodular-mcp-*.leap*.x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm` |
+| Arch Linux | rolling (x86_64) | `libremodular-mcp-*-x86_64.pkg.tar.zst` | `sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst` |
+
+The RPM packages and the Arch package are not signed: `zypper` needs `--allow-unsigned-rpm`, and `dnf` installs the local file with a warning that it skipped the OpenPGP check. Then create the configuration and the token, once, as your own user:
 
 ```sh
 libremodular-mcp init
 ```
 
-The package depends on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` and `asymptote` (see *The sandbox of the process engines*).
+The native packages depend on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` and `asymptote` (see *The sandbox of the process engines*).
 
-The package also installs the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German, Spanish and Simplified Chinese.
+The native packages also install the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German, Spanish and Simplified Chinese.
+
+On Windows 11 (x64), download `libremodular-mcp-0.2.1-windows.zip` from the same page. It holds one installer, built on Windows and tried with the windows of Inkscape, Blender and LibreOffice through a real MCP client. Its level is **built on Windows, tried with the interface**; it is not called tested. The installer is not signed, so Windows may warn before running it. In PowerShell:
+
+```powershell
+tar -xf libremodular-mcp-0.2.1-windows.zip
+.\libremodular-mcp-0.2.1-setup.exe /S
+```
+
+It needs no administrator rights: it installs the Hub, `libremodular-launch` (which refuses to run on Windows), the bridges as text files, the licence and the guides in `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, and adds that folder to the `PATH` of your account (open a new terminal). Then run `libremodular-mcp init`; the configuration and the token go to `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, in the install folder, removes the program and leaves the configuration, the token and the audit journal.
 
 To build the Hub from the sources instead, install a C compiler and linker and `bubblewrap` (on Debian, `sudo apt install build-essential bubblewrap`) and Rust 1.97 or later (with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), then:
 
@@ -178,7 +194,7 @@ started with version 0.1.0 keeps running the old code until you restart it.
 
 ## Applications
 
-The target platform is Debian 13, and the only package of version 0.2.0 is for it. The Hub also builds from the sources (Quick start). Version 0.2.0 was built from the sources on Windows 11 and tried there without a window: its Rust tests passed, and a script ran through the Hub in Inkscape 1.4.4, Blender 5.3 and LibreOffice 26.8 (Writer, Calc and Impress) as installed there; GIMP and Krita were not tried on Windows. Version 0.1.0 was tried on Windows 11, where only the Inkscape module was tried in its application (Inkscape 1.4.2 and 1.4.4), the bridges of GIMP, Krita, Blender and LibreOffice were tried against a stand-in host, and `libremodular-launch` refuses to run; the process engines other than Inkscape are not available there. The versions are those the
+Version 0.2.1 is packaged for Debian, Ubuntu, Fedora, openSUSE Leap and Arch Linux, and as a `.mcpb` package for Linux; for Windows 11 it is an installer and a `.mcpb` package. Debian 13 is the platform where the engines, the bridges and the examples below were tried. The Hub also builds from the sources (Quick start). On Windows 11 the Hub was built and tried with the windows of Inkscape 1.4.4, Blender 5.3 and LibreOffice 26.8 (Writer, Calc and Impress) as installed there, driven by an MCP client (opencode), and its `.mcpb` package was installed and started in Claude Desktop; GIMP and Krita were not tried on Windows. Version 0.1.0 was tried on Windows 11, where only the Inkscape module was tried in its application (Inkscape 1.4.2 and 1.4.4), the bridges of GIMP, Krita, Blender and LibreOffice were tried against a stand-in host, and `libremodular-launch` refuses to run; the process engines other than Inkscape are not available there. The versions are those the
 guides report as tried; the guide of each application says under which conditions, and what was not
 part of the run.
 

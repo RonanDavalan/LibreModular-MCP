@@ -5,10 +5,10 @@
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
 <p align="center">
-  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-brightgreen.svg" alt="版本 v0.2.0"></a>
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/version-v0.2.1-brightgreen.svg" alt="版本 v0.2.0"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="许可：MIT"></a>
   <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="持续集成"></a>
-  <a href="#快速入门"><img src="https://img.shields.io/badge/package-Debian_13-informational.svg" alt="适用于 Debian 13 的软件包"></a>
+  <a href="#快速入门"><img src="https://img.shields.io/badge/packages-Linux_%C2%B7_Windows-informational.svg" alt="适用于 Linux 和 Windows 的软件包"></a>
 </p>
 
 ## 用 Rust 编写的通用 MCP 服务器，其 Hub 只提供两个工具
@@ -63,23 +63,39 @@
 
 ## 快速入门
 
-安装 Hub，让它创建自己的配置和令牌，然后在您的 MCP 客户端中声明它。
+安装 Hub，让它创建自己的配置和令牌，然后在您的 MCP 客户端中声明它。有三种方式，从最简单到最手动。
 
-在 Debian 13（amd64）上，请安装软件包；它的安装和诊断已在容器中验证。请从[版本页面](https://github.com/RonanDavalan/LibreModular-MCP/releases)下载它，然后在包含它的目录中运行：
+**一键安装，用 `.mcpb` 软件包。** 从[版本页面](https://github.com/RonanDavalan/LibreModular-MCP/releases)下载适合您系统的文件，`libremodular-mcp-0.2.1-linux-x86_64.mcpb` 或 `libremodular-mcp-0.2.1-windows-x86_64.mcpb`，并在能读取这种格式的客户端中安装。在 Claude Desktop 中：设置、扩展、高级设置、安装扩展，然后选择该文件。Hub 在第一次启动时自己创建配置和令牌：您不必输入任何内容。Windows 软件包就是这样在 Windows 11 的 Claude Desktop 中安装的，服务器启动并回答了 `initialize` 和 `tools/list`；Linux 软件包是通过其清单声明的入口点试用的，而不是在客户端中。
 
-```sh
-sudo apt install ./libremodular-mcp_*_amd64.deb
-```
+**用您的助手安装。** [`../INSTALL_WITH_YOUR_ASSISTANT.md`](../INSTALL_WITH_YOUR_ASSISTANT.md)（英文）里有一段文字，可以粘贴到 Claude Code、opencode、Cursor 或 Claude Desktop 中：助手下载适合您系统的 `.mcpb` 软件包，检查它的 SHA-256，把它解压到您自己的文件夹，并在助手自己的配置中声明服务器，全程不用 `sudo`。一个免费的小模型在 opencode 中、在 Windows 和 Linux 上都按它做完了；其他助手没有试用过。
 
-接着用您自己的账户创建配置和令牌，只需一次：
+**用命令行安装。** 在 Debian、Ubuntu、Fedora、openSUSE Leap 或 Arch Linux 上，请安装您所属系列的原生软件包；它的安装和卸载已在容器中对列出的每个版本验证过。请从[版本页面](https://github.com/RonanDavalan/LibreModular-MCP/releases)下载它，然后运行您所属系列的命令：
+
+| 系列 | 版本 | 软件包 | 命令 |
+|---|---|---|---|
+| Debian、Ubuntu | Debian 12 和 13；Ubuntu 22.04、24.04 和 26.04（amd64） | `libremodular-mcp_*_amd64.deb` | `sudo apt install ./libremodular-mcp_*_amd64.deb` |
+| Fedora | 43、44 和 45（x86_64） | `libremodular-mcp-*.fc*.x86_64.rpm` | `sudo dnf install ./libremodular-mcp-*.fc*.x86_64.rpm` |
+| openSUSE Leap | 16.0 和 16.1（x86_64） | `libremodular-mcp-*.leap*.x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./libremodular-mcp-*.leap*.x86_64.rpm` |
+| Arch Linux | 滚动更新（x86_64） | `libremodular-mcp-*-x86_64.pkg.tar.zst` | `sudo pacman -U ./libremodular-mcp-*-x86_64.pkg.tar.zst` |
+
+RPM 软件包和 Arch 软件包没有签名：`zypper` 需要 `--allow-unsigned-rpm`，`dnf` 安装本地文件时会警告它跳过了 OpenPGP 检查。接着用您自己的账户创建配置和令牌，只需一次：
 
 ```sh
 libremodular-mcp init
 ```
 
-软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic` 和 `asymptote`（见*以进程方式运行的引擎的沙箱*）。
+原生软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic` 和 `asymptote`（见*以进程方式运行的引擎的沙箱*）。
 
-软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）。
+原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）。
+
+在 Windows 11（x64）上，请从同一页面下载 `libremodular-mcp-0.2.1-windows.zip`。它包含一个安装程序，在 Windows 上构建，并通过真实的 MCP 客户端用 Inkscape、Blender 和 LibreOffice 的窗口试用过。它的级别是**在 Windows 上构建，用界面试用过**；不称为已测试。安装程序没有签名，所以 Windows 可能在运行前发出警告。在 PowerShell 中：
+
+```powershell
+tar -xf libremodular-mcp-0.2.1-windows.zip
+.\libremodular-mcp-0.2.1-setup.exe /S
+```
+
+它不需要管理员权限：它把 Hub、`libremodular-launch`（在 Windows 上拒绝运行）、以文本文件形式提供的桥接程序、许可证和各指南安装到 `%LOCALAPPDATA%\Programs\LibreModular-MCP\`，并把该文件夹加入您账户的 `PATH`（请打开新的终端）。然后运行 `libremodular-mcp init`；配置和令牌放在 `%LOCALAPPDATA%\libremodular-mcp\config\`。安装文件夹中的 `uninstall.exe` 会移除程序，并保留配置、令牌和审计日志。
 
 如果想改为从源码构建 Hub，请安装 C 编译器和链接器以及 `bubblewrap`（在 Debian 上是 `sudo apt install build-essential bubblewrap`），还有 Rust 1.97 或更新版本（用 [rustup](https://rustup.rs)：`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`），然后：
 
@@ -136,7 +152,7 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 
 ## 应用
 
-目标平台是 Debian 13，0.2.0 版本唯一的软件包就是为它准备的。Hub 也可以从源码构建（快速入门）。0.2.0 版本在 Windows 11 上从源码构建，并在那里不开窗口试用：它的 Rust 测试通过了，并且通过 Hub 在那里安装的 Inkscape 1.4.4、Blender 5.3 和 LibreOffice 26.8（Writer、Calc 和 Impress）中各运行了一个脚本；GIMP 和 Krita 没有在 Windows 上试用过。0.1.0 版本在 Windows 11 上试用过，其中只有 Inkscape 模块在它的应用中试用过（Inkscape 1.4.2 和 1.4.4），GIMP、Krita、Blender 和 LibreOffice 的桥接程序是对着一个假的宿主试用的，`libremodular-launch` 拒绝运行；除 Inkscape 之外，以进程方式运行的引擎在那里不可用。版本是各指南报告为已试用的版本；每个应用的指南说明了试用的条件，以及哪些内容不属于试用。
+0.2.1 版本为 Debian、Ubuntu、Fedora、openSUSE Leap 和 Arch Linux 打了包，并为 Linux 提供 `.mcpb` 软件包；在 Windows 11 上则是一个安装程序和一个 `.mcpb` 软件包。Debian 13 是下面的引擎、桥接程序和示例所试用的平台。Hub 也可以从源码构建（快速入门）。在 Windows 11 上，Hub 已构建，并用那里安装的 Inkscape 1.4.4、Blender 5.3 和 LibreOffice 26.8（Writer、Calc 和 Impress）的窗口试用过，由一个 MCP 客户端（opencode）驱动，它的 `.mcpb` 软件包也已在 Claude Desktop 中安装并启动；GIMP 和 Krita 没有在 Windows 上试用过。0.1.0 版本在 Windows 11 上试用过，其中只有 Inkscape 模块在它的应用中试用过（Inkscape 1.4.2 和 1.4.4），GIMP、Krita、Blender 和 LibreOffice 的桥接程序是对着一个假的宿主试用的，`libremodular-launch` 拒绝运行；除 Inkscape 之外，以进程方式运行的引擎在那里不可用。版本是各指南报告为已试用的版本；每个应用的指南说明了试用的条件，以及哪些内容不属于试用。
 
 | 目标 | 应用 | 模式 | 试用的版本 | 指南 |
 |---|---|---|---|---|
