@@ -17,7 +17,7 @@
 
 - **代码**：Python、Bash、Lua、JavaScript（Node.js）和 Ruby 的脚本。
 - **渲染**：POV-Ray、OpenSCAD、Graphviz、LilyPond 和 Gnuplot 从源文件生成图像、三维模型或乐谱；Godot 由您自行安装，可绘制二维和三维场景并进行物理模拟。由您安装的 SolidCraft 可构建参数化实体，并导出为 STEP 和 STL。
-- **文档**：Python 脚本用 pypdf 填写 PDF 表单的副本，既可以填它的字段，也可以把文字放到页面上。
+- **文档**：Python 脚本用 pypdf 填写 PDF 表单的副本，既可以填它的字段，也可以把文字放到页面上。Scribus 通过 Python 脚本排版页面（分栏的文字框、由其他引擎绘制的图片），并导出为 PDF 文件或 PNG 图像。
 - **音乐**：Python 脚本写出一段由 Hydrogen 渲染的鼓点、一个由 Pure Data 渲染的音频补丁，或者一段由 FluidSynth 渲染的旋律，输出为测量过电平的 WAV 文件；Csound 从文本生成声音，用 ABC 记谱法写的旋律变成 MIDI 文件和排版好的乐谱。由您安装的 REAPER 可用脚本剪辑、混音并渲染音频。
 - **视频、图像和声音**：FFmpeg、ImageMagick 和 SoX 从文件生成视频、图像或声音，并由 Hub 读回；LV2 效果器（Calf、LSP）处理声音并测量其电平。
 - **语音**：eSpeak NG、Festival 和 Piper 把一句话说成测量过的 WAV 文件。
@@ -84,7 +84,7 @@ RPM 软件包和 Arch 软件包没有签名：`zypper` 需要 `--allow-unsigned-
 libremodular-mcp init
 ```
 
-原生软件包依赖 `python3`（它在限制之下启动以进程方式运行的引擎的程序）和 `bubblewrap`（它为这些引擎构建沙箱）：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium`、`prusaslicer`、`reaper` 和 `solidcraft`（见*以进程方式运行的引擎的沙箱*）。
+原生软件包依赖 `python3`（它在限制之下启动以进程方式运行的引擎的程序）和 `bubblewrap`（它为这些引擎构建沙箱）：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium`、`prusaslicer`、`reaper`、`solidcraft` 和 `scribus`（见*以进程方式运行的引擎的沙箱*）。
 
 原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）；Fedora 软件包不含中文手册页，因为 Fedora 的 groff 无法给它们断行。
 
@@ -196,13 +196,14 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 | `prusaslicer` | PrusaSlicer | `cli` | 2.9.2 | [docs/modules/prusaslicer.md](../modules/prusaslicer.md) |
 | `reaper` | REAPER (非自由软件，由您安装) | `cli` | 7.86 | [docs/modules/reaper.md](../modules/reaper.md) |
 | `solidcraft` | SolidCraft (由您安装) | `cli` | 0.67.0 | [docs/modules/solidcraft.md](../modules/solidcraft.md) |
+| `scribus` | Scribus | `cli` | 1.6.3 | [docs/modules/scribus.md](../modules/scribus.md) |
 | `jack` | 由 PipeWire 提供的 JACK | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 各种模式：`tcp`，桥接程序在本地端口上监听（加载到应用中，或者对 `jack` 而言，是声音服务器旁边的独立进程）；`uno`，独立的桥接程序连接到 LibreOffice 所监听的 UNO 端口；`cli`，由一个进程在沙箱中运行每个脚本。
 
 `piper` 引擎的程序不是 Debian 13 的软件包：您需要像对待 GIMP 或 Blender 那样，自己安装 Piper 及其声音，并在 Hub 的配置中声明它们（`libremodular-mcp engines` 会写出可供复制的行）；本项目只提供这个引擎的描述、页面和指南。`reaper` 的程序同样不是：REAPER 不是自由软件，您需要按其许可从发行方处取得，并以同样方式声明。同样，`solidcraft` 运行由您下载的 SolidCraft 发行版的命令行程序。
 
-引擎的文档只用英文写成：它们的读者主要是模型，而把它们维护成多种语言所需的人力，用在引擎上更为合适。这适用于引擎 `python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium`、`prusaslicer`、`reaper` 和 `solidcraft` 的指南。`libremodular-mcp engines` 列出二进制程序所带的引擎，说明哪些引擎在这台机器上找到了它们的程序，并给出启用它们的配置行；这个命令不改动任何东西。引擎的列表，包括试用的版本，以及对每个 `cli` 模式的引擎，模型所读的说明，都在 [docs/ENGINES.md](../ENGINES.md) 中，它由引擎的描述生成。
+引擎的文档只用英文写成：它们的读者主要是模型，而把它们维护成多种语言所需的人力，用在引擎上更为合适。这适用于引擎 `python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium`、`prusaslicer`、`reaper`、`solidcraft` 和 `scribus` 的指南。`libremodular-mcp engines` 列出二进制程序所带的引擎，说明哪些引擎在这台机器上找到了它们的程序，并给出启用它们的配置行；这个命令不改动任何东西。引擎的列表，包括试用的版本，以及对每个 `cli` 模式的引擎，模型所读的说明，都在 [docs/ENGINES.md](../ENGINES.md) 中，它由引擎的描述生成。
 
 引擎可以串联使用。[一张图、一段文字、一个 PDF，再看一看它的页面](../guides/figure-text-pdf.md)（英文）：`asymptote` 绘图，`bash` 运行 Pandoc，`pdf` 显示每一页，模型因此能看到错误并加以改正。
 

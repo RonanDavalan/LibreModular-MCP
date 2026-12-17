@@ -1,0 +1,183 @@
+#!/usr/bin/python3
+"""Un faux Scribus qui joue la vraie enveloppe `scribus.inside.py` avec un faux module `scribus`.
+
+Il fait ce que le vrai a montré : `print` est jeté, `sys.exit` est avalé, une exception écrit sa trace sur
+l'erreur standard et le programme sort à 0, `loadImage` d'un fichier absent ne lève rien, `setFont` d'une police
+inconnue lève `ValueError`, et un PDF ou un PNG impossible à écrire lève `SystemError`. Il note dans
+`$LMM_WORK_DIR/fake.log` ce que l'essai veut savoir de son démarrage.
+"""
+import os
+import sys
+import types
+import zlib
+
+arguments = sys.argv[1:]
+if arguments == ["-platform", "offscreen", "-v"]:
+    print("Scribus Version 9.9.9")
+    sys.exit(0)
+for forbidden in ("DISPLAY", "WAYLAND_DISPLAY"):
+    if forbidden in os.environ:
+        sys.exit("the fake saw " + forbidden)
+if arguments[:6] != ["-platform", "offscreen", "-g", "-ns", "-l", "en"] or arguments[6] != "-py":
+    sys.exit("unexpected arguments: %r" % arguments)
+wrapper = arguments[7]
+# Le bac ne laisse passer que l'environnement de la description : le mode se lit dans un fichier voisin.
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode")) as handle:
+        mode = handle.read().strip()
+except FileNotFoundError:
+    mode = ""
+log = open(os.path.join(os.environ["LMM_WORK_DIR"], "fake.log"), "a")
+fonts_file = os.path.join(os.environ["HOME"], ".config", "scribus", "checkfonts150.xml")
+log.write("fonts-cache %s\n" % ("present" if os.path.exists(fonts_file) else "absent"))
+log.write("home %s\n" % os.environ["HOME"])
+log.flush()
+sys.stderr.write("This plugin does not support propagateSizeHints()\n")
+if not os.path.exists(fonts_file):
+    os.makedirs(os.path.dirname(fonts_file), exist_ok=True)
+    with open(fonts_file, "w") as handle:
+        handle.write("<fonts/>")
+if mode == "dead":
+    os.kill(os.getpid(), 11)
+if mode == "silent":
+    sys.exit(0)
+
+POINTS, MILLIMETERS, INCHES, PICAS, CENTIMETERS, CICERO = range(6)
+state = {"pages": 0, "page": 1, "unit": POINTS, "sizes": [], "items": {}, "order": []}
+
+
+def need_document():
+    if not state["pages"]:
+        raise scribus.NoDocOpenError("Command does not make sense without an open document")
+
+
+def chunk(name, data):
+    return len(data).to_bytes(4, "big") + name + data + zlib.crc32(name + data).to_bytes(4, "big")
+
+
+class PDFfile:
+    file = ""
+
+    def save(self):
+        if not os.path.isdir(os.path.dirname(self.file)) or self.file.startswith("/usr"):
+            raise SystemError("Cannot write the File: " + self.file)
+        if mode == "nowrite":
+            return
+        if mode == "truncated":
+            with open(self.file, "w") as handle:
+                handle.write("%PDF-1.4\n/Type /Catalog\n")
+            return
+        body = "".join("<< /Type /Page /Parent 3 0 R >>\n" for _ in range(state["pages"]))
+        with open(self.file, "w") as handle:
+            handle.write("%PDF-1.4\n/Type /Catalog\n<< /Type /Pages /Count " + str(state["pages"]) + " >>\n" + body + "%%EOF\n")
+
+
+class ImageExport:
+    type, name, dpi, scale, quality = "", "", 72, 100, 100
+
+    def save(self):
+        if not os.path.isdir(os.path.dirname(self.name)):
+            raise Exception("Failed to export image")
+        if mode == "nowrite":
+            return True
+        inches = state["sizes"][state["page"] - 1][0] * [1 / 72, 1 / 25.4, 1, 1 / 6, 1 / 2.54, 0.17766][state["unit"]]
+        width = round(inches * self.dpi * self.scale / 100)
+        # La hauteur dit la page courante au moment de l'export.
+        height = round(width * 1.414) + state["page"]
+        head = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes((8, 2, 0, 0, 0))
+        rows = b"".join(b"\x00" + bytes(255 for _ in range(width * 3)) for _ in range(height))
+        with open(self.name, "wb") as handle:
+            handle.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+        return True
+
+
+def new_item(kind, x, y, w, h, name):
+    need_document()
+    name = name or "%s%d" % (kind, len(state["order"]) + 1)
+    state["items"][name] = {"type": kind, "page": state["page"], "w": w, "h": h, "text": "", "file": "",
+                            "font": "Arial Regular"}
+    state["order"].append(name)
+    return name
+
+
+def new_document(size, margins, orientation, first, unit, pages_type, first_order, count):
+    state.update(pages=count, page=1, unit=unit, sizes=[tuple(size)] * count, items={}, order=[])
+    return True
+
+
+def load_image(path, name):
+    state["items"][name]["file"] = path
+
+
+def image_colour_space(name):
+    path = state["items"][name]["file"]
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(8)
+    except OSError:
+        return -1
+    return 0 if head.startswith((b"\x89PNG", b"%PDF")) else -1
+
+
+def set_font(font, name):
+    if font not in ("DejaVu Sans Book", "DejaVu Sans Bold", "DejaVu Serif Book"):
+        raise ValueError("Font not found.")
+    state["items"][name]["font"] = font
+
+
+def overflows(name, nolinks=False):
+    item = state["items"][name]
+    return int(len(item["text"]) > item["w"] * item["h"] / 10)
+
+
+def new_page(where):
+    need_document()
+    state["pages"] += 1
+    state["sizes"].append(state["sizes"][0])
+
+
+module = types.ModuleType("scribus")
+module.NoDocOpenError = type("NoDocOpenError", (Exception,), {})
+scribus = module
+module.__dict__.update(
+    UNIT_POINTS=POINTS, UNIT_MILLIMETERS=MILLIMETERS, UNIT_INCHES=INCHES, UNIT_PICAS=PICAS, UNIT_CENTIMETRES=CENTIMETERS,
+    UNIT_CICERO=CICERO, PORTRAIT=0, NOFACINGPAGES=0, FIRSTPAGERIGHT=1, ITEMTYPE_IMAGEFRAME=2, ITEMTYPE_TEXTFRAME=4,
+    PAPER_A4=(595.0, 842.0), PAPER_A4_MM=(210.0, 297.0), PAPER_A7=tuple([210.0, 297.0]),
+    newDocument=new_document, haveDoc=lambda: int(bool(state["pages"])), pageCount=lambda: state["pages"],
+    gotoPage=lambda number: state.update(page=number), currentPage=lambda: state["page"],
+    getUnit=lambda: state["unit"], getPageNSize=lambda number: state["sizes"][number - 1],
+    createText=lambda x, y, w, h, name=None: new_item("text", x, y, w, h, name),
+    createImage=lambda x, y, w, h, name=None: new_item("image", x, y, w, h, name),
+    setText=lambda text, name: state["items"][name].update(text=text),
+    getTextLength=lambda name: len(state["items"][name]["text"]),
+    textOverflows=overflows, setFont=set_font, getFont=lambda name: state["items"][name]["font"],
+    getFontNames=lambda: ["DejaVu Sans Book", "DejaVu Sans Bold", "DejaVu Serif Book"],
+    loadImage=load_image, getImageFile=lambda name: state["items"][name]["file"], getImageColorSpace=image_colour_space,
+    getPageItems=lambda: [(name, 4 if item["type"] == "text" else 2, 0) for name, item in state["items"].items()
+                          if item["page"] == state["page"]],
+    newPage=new_page, PDFfile=PDFfile, ImageExport=ImageExport, crash=lambda: os.kill(os.getpid(), 11),
+)
+sys.modules["scribus"] = module
+
+
+class Sink:
+    """Le `print` d'un script de Scribus sans fenêtre va dans une console qui n'existe pas."""
+
+    def write(self, text):
+        return len(text)
+
+    def flush(self):
+        pass
+
+
+sys.stdout = Sink()
+try:
+    with open(wrapper, encoding="utf-8") as handle:
+        exec(compile(handle.read(), wrapper, "exec"), {"__name__": "__main__"})
+except SystemExit:
+    pass
+except BaseException:
+    import traceback
+
+    sys.__stderr__.write(traceback.format_exc())
+sys.exit(0)

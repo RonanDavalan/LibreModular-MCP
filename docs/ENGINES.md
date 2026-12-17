@@ -58,6 +58,7 @@ the Hub.
 | [`prusaslicer`](modules/prusaslicer.md) | interpreter | 3d | python | `cli` | `prusa-slicer` | 2.9.2 |
 | [`reaper`](modules/reaper.md) | interpreter | sound | lua | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64 libasound2t64` | 7.86 |
 | [`solidcraft`](modules/solidcraft.md) | interpreter | 3d | python | `cli` | `python3` | 0.67.0 |
+| [`scribus`](modules/scribus.md) | renderer | document | python | `cli` | `scribus` | 1.6.3 |
 
 ## `gimp`
 
@@ -739,3 +740,20 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `build`, `snapshot`, `commands`, `describe`, `skill`, `solidcraft`, `shared` and `RenderError` are already defined. `r = build(steps, save="part.sc", out=["part.step", "part.stl"])` runs SolidCraft commands, each `("solid.box", {"length": 10, "width": 5, "height": 2})`, and writes the files (a relative name is taken in the exchange directory). `r` gives `bodies` (bbox in mm, `volume_mm3`, faces, closed), `total`, `results` (one per step), `files` and `warnings`: compare the measures with the values you computed, and read `warnings` (a cut or a hole that changed no body has missed). `build([], design="part.sc", params={"L": "120 mm"}, out="long.step")` rebuilds a saved design at another value; `build(steps, design="part.sc", save="part2.sc")` goes on with it. An unknown key, a failing step or a failing feature raises RenderError and writes nothing. Before your first part, read `print(skill(file="reference.md"))`: sketch planes, the usual commands and a worked example. `commands("fillet")` finds commands, `describe("solid.fillet")` gives a schema. `snapshot("part.sc", "part.png", view="iso", section=None)` draws the design: look at the image before you say it is right (`section="x=20"` with `view="right"` shows the cut face). A path inside a command is taken in the work directory: write `shared(name)`. `get_state` gives `render`, the last file, and `design`, the last bodies built. It runs in a sandbox: no network, no display, no graphics card, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/solidcraft.md](modules/solidcraft.md).
+
+## `scribus`
+
+Python scripts that lay out pages in Scribus, without a window, and export them to PDF or PNG; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`, `/etc/paperspecs`, `/var/lib/ghostscript`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script for Scribus 1.6: `import scribus` is the whole scripting API (the "Scripter" pages of docs.scribus.net), and `shared`, `export_pdf`, `export_png` and `RenderError` are already defined. Create the document with `scribus.newDocument(scribus.PAPER_A4, (20, 20, 20, 20), scribus.PORTRAIT, 1, scribus.UNIT_MILLIMETERS, scribus.NOFACINGPAGES, scribus.FIRSTPAGERIGHT, 1)` (margins left, right, top, bottom), then add frames, in the units of the document: `createText(x, y, width, height, name)` with `setText`, `setFont`, `setFontSize` and `setColumns(2, name)`; `linkTextFrames(first, second)` makes the text flow on; `createImage(x, y, width, height, name)` then `loadImage(path, name)` and `setScaleImageToFrame(True, True, name)`; `createRect`, `createLine`, `newPage(-1)`. The default font may not be installed: set one by name, `scribus.getFontNames()` lists the installed ones, and an unknown name raises. A picture is a PNG, JPEG, TIFF or PDF file of `shared("name.png")` (the exchange directory, where the other engines write) or of a directory the operator declared; an SVG file is not loaded. `export_pdf("name.pdf")` writes the PDF to the exchange directory and returns its `path`, `pages`, `size_bytes`, `objects` and `fonts`; `export_png("name.png", width=1240, page=1)` writes one page as an image. Both refuse a document without any object, a picture that did not load (Scribus itself raises nothing for a missing file) and a text that does not fit its frame (the rest would not be shown; `allow_overflow=True` keeps it). What the script prints and its traceback come back; a script that raises, calls `sys.exit` with a code other than 0 or has a syntax error is an error. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output. Nothing is kept between two scripts: build the whole page again, or write it with `scribus.saveDocAs(path)` and read it with `scribus.openDoc(path)`. `get_state` gives `render` (the last file: its size and, for a PDF, its pages, with `changed` true if something else replaced it) and `document` (pages, objects and fonts of the last export). A run takes 3 to 15 s. The script runs in Python inside Scribus, in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. Open the PDF with the `pdf` engine, or the image, and look at it before you say the page is right.
+
+Guide: [modules/scribus.md](modules/scribus.md).

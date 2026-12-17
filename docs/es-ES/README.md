@@ -17,7 +17,7 @@ Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar apli
 
 - **Código**: scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby.
 - **Renderizado**: POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten un texto fuente en una imagen, un modelo 3D o una partitura; Godot, que usted instala, dibuja escenas 2D y 3D y calcula su física. SolidCraft, que usted instala, construye sólidos paramétricos y los exporta a STEP y STL.
-- **Documentos**: scripts de Python rellenan con pypdf una copia de un formulario PDF, por sus campos o con texto colocado encima de sus páginas.
+- **Documentos**: scripts de Python rellenan con pypdf una copia de un formulario PDF, por sus campos o con texto colocado encima de sus páginas. Scribus maqueta páginas con un script de Python (marcos de texto en columnas, imágenes dibujadas por otros motores) y las exporta a un PDF o a una imagen PNG.
 - **Música**: scripts de Python escriben una pieza de batería que Hydrogen renderiza, un patch que Pure Data renderiza o una melodía que FluidSynth renderiza, a un archivo WAV con su nivel medido; Csound genera un sonido a partir de un texto, y una melodía en notación ABC se convierte en un archivo MIDI y una partitura grabada. REAPER, que instala usted, monta, mezcla y exporta audio por script.
 - **Vídeo, imágenes y sonido**: FFmpeg, ImageMagick y SoX convierten archivos en un vídeo, una imagen o un sonido que el Hub vuelve a leer; efectos LV2 (Calf, LSP) procesan un sonido cuyo nivel se mide.
 - **Voz**: eSpeak NG, Festival y Piper dicen una frase en un archivo WAV medido.
@@ -84,7 +84,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` pide `--allow
 libremodular-mcp init
 ```
 
-Los paquetes nativos dependen de `python3`, que arranca los programas de los motores en proceso bajo sus límites, y de `bubblewrap`, que construye su entorno aislado: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper` y `solidcraft` (véase *El entorno aislado de los motores en proceso*).
+Los paquetes nativos dependen de `python3`, que arranca los programas de los motores en proceso bajo sus límites, y de `bubblewrap`, que construye su entorno aislado: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft` y `scribus` (véase *El entorno aislado de los motores en proceso*).
 
 Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado; el paquete de Fedora omite las chinas, que el groff de Fedora no sabe cortar en líneas.
 
@@ -234,6 +234,7 @@ prueba.
 | `prusaslicer` | PrusaSlicer | `cli` | 2.9.2 | [docs/modules/prusaslicer.md](../modules/prusaslicer.md) |
 | `reaper` | REAPER (no es software libre, lo instala usted) | `cli` | 7.86 | [docs/modules/reaper.md](../modules/reaper.md) |
 | `solidcraft` | SolidCraft (instalado por usted) | `cli` | 0.67.0 | [docs/modules/solidcraft.md](../modules/solidcraft.md) |
+| `scribus` | Scribus | `cli` | 1.6.3 | [docs/modules/scribus.md](../modules/scribus.md) |
 | `jack` | JACK servido por PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Los modos: `tcp`, un puente escucha en un puerto local (cargado en la aplicación o, para `jack`, un proceso independiente junto al servidor de sonido); `uno`, un puente independiente se
@@ -241,7 +242,7 @@ conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta c
 
 El motor `piper` es aquel cuyo programa no es un paquete de Debian 13: usted instala Piper y sus voces, como GIMP o Blender, y los declara en la configuración del Hub (`libremodular-mcp engines` escribe las líneas que hay que copiar); el proyecto solo entrega la descripción, la página y la guía del motor. Tampoco lo es el programa de `reaper`: REAPER no es software libre; usted lo obtiene de su editor, con su licencia, y lo declara del mismo modo. Del mismo modo, `solidcraft` ejecuta la línea de órdenes de una versión publicada de SolidCraft que usted descarga.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper` y `solidcraft`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft` y `scribus`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
 Los motores se pueden encadenar. [Una figura, un texto, un PDF y una mirada a sus páginas](../guides/figure-text-pdf.md) (en inglés): `asymptote` dibuja, `bash` ejecuta Pandoc y `pdf` muestra cada página, de modo que el modelo ve un defecto y lo corrige.
 

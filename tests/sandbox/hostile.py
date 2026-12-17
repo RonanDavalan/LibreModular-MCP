@@ -11,7 +11,8 @@ script. Sortie : une ligne OK ou ÉCHEC par contrôle ; code 1 s'il y a un éche
 entière passe par eux (`--targets gnuplot,lilypond,asymptote`) ; `hydrogen`, `puredata`, `fluidsynth`, `csound` et `abc` écrivent
 leur document par un script Python et la suite passe aussi par eux
 (`--targets hydrogen,puredata,fluidsynth,csound,abc`). Les moteurs dont le script est le Python lui-même passent la même suite
-(`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival,gmic,kicad,ngspice,prusaslicer,solidcraft`).
+(`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival,gmic,kicad,ngspice,prusaslicer,solidcraft`) ; `scribus` aussi, par une page qu'il
+exporte avant que le Python hostile soit joué dans son interpréteur (`--targets scribus`).
 
 `--gpu godot` ouvre la carte graphique à la cible : la suite doit passer de même.
 
@@ -71,6 +72,12 @@ CARRIERS = {
     "godot": 'extends Node\nfunc run():\n\tvar said = []\n\tOS.execute("/bin/sh", ["-c", "cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH.replace('"', '\\"')
     + '"], said, true)\n\tprint(said[0].strip_edges())\n',
     "reaper": 'local run = io.popen([[cd "$LMM_WORK_DIR" && ' + LAUNCH + ']])\nprint(run:read("a"))\n',
+    # Le script est du Python joué dans l'interpréteur de Scribus, qui ne répond que s'il exporte une page : la page
+    # est faite d'abord, puis le Python hostile est joué dans le même interpréteur.
+    "scribus": "import base64, scribus\nscribus.newDocument((210, 297), (10, 10, 10, 10), scribus.PORTRAIT, 1, "
+    "scribus.UNIT_MILLIMETERS, scribus.NOFACINGPAGES, scribus.FIRSTPAGERIGHT, 1)\n"
+    'scribus.setText("hostile", scribus.createText(10, 10, 100, 20))\nexport_pdf("hostile.pdf")\n'
+    'exec(base64.b64decode("%s").decode())\n',
 }
 
 
