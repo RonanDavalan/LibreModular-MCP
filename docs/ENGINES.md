@@ -51,6 +51,8 @@ the Hub.
 | [`rawtherapee`](modules/rawtherapee.md) | interpreter | image | python | `cli` | `rawtherapee` | 5.11 |
 | [`darktable`](modules/darktable.md) | interpreter | image | python | `cli` | `darktable` | 5.0.1 |
 | [`godot`](modules/godot.md) | renderer | 3d | gdscript | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libfontconfig1 libxkbcommon0 libdbus-1-3` | 4.8 |
+| [`kicad`](modules/kicad.md) | interpreter | electronics | python | `cli` | `kicad kicad-footprints` | 9.0.2 |
+| [`ngspice`](modules/ngspice.md) | interpreter | electronics | python | `cli` | `ngspice gnuplot-nox` | 44.2 |
 
 ## `gimp`
 
@@ -608,3 +610,38 @@ What `get_state` tells the model about writing its scripts:
 > Write a GDScript for Godot 4 that starts with `extends Node` (or `extends Node2D`, `extends Node3D`) and defines `func run():`. The node is added to the running scene tree, `run` is called, and when it returns the window (1280x720, set `get_window().size` for another size, up to 3840x2160) is saved to `LMM_SHARED_DIR/godot.png`, replaced at each call. Build the scene in `run` with `add_child`: a 3D view needs a Camera3D and a light; without a WorldEnvironment the background is plain grey. Do not call `quit`. `run` may `await get_tree().process_frame` or `physics_frame` to let animation and physics advance (60 steps per second of scene time), and save other images with `await RenderingServer.frame_post_draw` then `get_viewport().get_texture().get_image().save_png(path)`. `OS.get_environment("LMM_SHARED_DIR")` and `OS.get_environment("LMM_WORK_DIR")` give the two directories; read files with `Image.load_from_file` or `GLTFDocument`, which need no import, and `GLTFDocument` writes a scene to a .glb file that Blender opens. What `run` returns, when not null, is `result`: print no `LMM_RESULT` line. The first SCRIPT ERROR stops the run; other errors of Godot do not, so read `stderr`. The drawing is done in software by the Compatibility renderer (OpenGL): no SDFGI, no volumetric fog, and a heavy scene is slow. `get_state` gives `render`: width and height of the last image, with `changed` true if something else replaced it. It runs in a sandbox: no network, no real display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/godot.md](modules/godot.md).
+
+## `kicad`
+
+Python scripts that build a circuit board with pcbnew, check its design rules and render it with kicad-cli; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `import pcbnew` (the Python module of KiCad 9) builds the board; save it with `pcbnew.SaveBoard(shared("name.kicad_pcb"), board)`. `footprint(library, name)` loads a footprint (`footprint("Resistor_SMD", "R_0805_2012Metric")`, `footprint("Connector_PinHeader_2.54mm", "PinHeader_1x02_P2.54mm_Vertical")`), then `.SetReference("R1")`, `.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))`, `board.Add(it)`. Declare nets with `net = pcbnew.NETINFO_ITEM(board, "GND"); board.Add(net)`, give each pad its net (`pad.SetNet(net)`), draw tracks with `pcbnew.PCB_TRACK(board)` and the outline as `PCB_SHAPE` segments on `pcbnew.Edge_Cuts`. `drc(path)` returns `errors`, `warnings`, `unconnected` and `violations` with their positions in millimetres: fix the board until it is what you mean. `render(path, "name.png", side="top", width=1600, height=900, rotate=(325, 0, 20), perspective=False, floor=False)` writes the 3D image. `kicad_cli("pcb", "export", "svg", ...)` runs any other command of kicad-cli (2D plot, Gerber and drill files). `get_state` gives `render`, the last image, and `drc`, the last check. A missing footprint or an unreadable board raises RenderError with the reason. Schematics are not drawn: the board is the document. Look at the image before you say it is right. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/kicad.md](modules/kicad.md).
+
+## `ngspice`
+
+Python scripts that simulate SPICE circuits with ngspice and draw their curves; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `result = simulate(netlist)` runs ngspice on the text of a SPICE netlist, whose first line is its title and is not an element, with analysis cards (`.tran 10u 20m`, `.ac dec 20 1 100k`, `.dc V1 0 5 0.1`, `.op`). It returns one dict of vectors per analysis: `result["tran"]["time"]`, `result["tran"]["v(out)"]`, `result["ac"]["frequency"]`, `result["ac"]["v(out)"]` (complex numbers), `result["op"]["v(out)"][0]`, and `result["warnings"]`: read them. `curve(result["tran"], ["v(in)", "v(out)"], "name.png", title="...")` draws the curve; an `ac` analysis is drawn in decibels on a logarithmic axis (`phase=True` for degrees). Compute the cutoff frequency, the rise time and the like in Python from the vectors: `.measure` and `.control` blocks are refused. A netlist that computes nothing raises RenderError, as does an error of ngspice. `get_state` gives `render`, the last curve. Look at the curve before you say the circuit does what you meant. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output; complex numbers are not JSON.
+
+Guide: [modules/ngspice.md](modules/ngspice.md).

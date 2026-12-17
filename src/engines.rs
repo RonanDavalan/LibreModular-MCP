@@ -78,6 +78,7 @@ pub enum Domain {
     Document,
     Data,
     Video,
+    Electronics,
 }
 
 impl Domain {
@@ -92,6 +93,7 @@ impl Domain {
             Domain::Document => "document",
             Domain::Data => "data",
             Domain::Video => "video",
+            Domain::Electronics => "electronics",
         }
     }
 }

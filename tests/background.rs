@@ -351,6 +351,7 @@ fn the_description_of_povray_fits_a_machine_with_many_processors() {
             "gmic",
             "godot",
             "imagemagick",
+            "kicad",
             "piper",
             "povray",
             "rawtherapee"

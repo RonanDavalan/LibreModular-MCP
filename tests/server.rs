@@ -622,6 +622,8 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("rawtherapee", "cli"),
             ("darktable", "cli"),
             ("godot", "cli"),
+            ("kicad", "cli"),
+            ("ngspice", "cli"),
         ]
     );
     let base = common::private_tempdir();

@@ -1,0 +1,74 @@
+schema = 1
+name = "kicad"
+order = 370
+family = "interpreter"
+domain = "electronics"
+language = "python"
+description = "Python scripts that build a circuit board with pcbnew, check its design rules and render it with kicad-cli; one process per script."
+package = "kicad kicad-footprints"
+tried = ["9.0.2"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+usage = """
+Write a Python script. `import pcbnew` (the Python module of KiCad 9) builds the board; save it with \
+`pcbnew.SaveBoard(shared("name.kicad_pcb"), board)`. `footprint(library, name)` loads a footprint \
+(`footprint("Resistor_SMD", "R_0805_2012Metric")`, `footprint("Connector_PinHeader_2.54mm", \
+"PinHeader_1x02_P2.54mm_Vertical")`), then `.SetReference("R1")`, `.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x), \
+pcbnew.FromMM(y)))`, `board.Add(it)`. Declare nets with `net = pcbnew.NETINFO_ITEM(board, "GND"); board.Add(net)`, \
+give each pad its net (`pad.SetNet(net)`), draw tracks with `pcbnew.PCB_TRACK(board)` and the outline as \
+`PCB_SHAPE` segments on `pcbnew.Edge_Cuts`. `drc(path)` returns `errors`, `warnings`, `unconnected` and \
+`violations` with their positions in millimetres: fix the board until it is what you mean. \
+`render(path, "name.png", side="top", width=1600, height=900, rotate=(325, 0, 20), perspective=False, \
+floor=False)` writes the 3D image. `kicad_cli("pcb", "export", "svg", ...)` runs any other command of kicad-cli \
+(2D plot, Gerber and drill files). `get_state` gives `render`, the last image, and `drc`, the last check. A \
+missing footprint or an unreadable board raises RenderError with the reason. Schematics are not drawn: the board \
+is the document. Look at the image before you say it is right. \
+It runs in a sandbox: no network, no display, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/kicad-cli"
+footprints = "/usr/share/kicad/footprints"
+models = "/usr/share/kicad/3dmodels"
+
+[cli.env]
+# Les réserves de mémoire par fil passent l'espace d'adressage sur un poste à 32 processeurs, et le rendu plante.
+MALLOC_ARENA_MAX = "2"
+# Les messages de kicad-cli suivent la langue du poste : le modèle les lit en anglais.
+LC_ALL = "C.UTF-8"
+LANGUAGE = "en"
+KICAD_PACKAGES3D = "{path:models}"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:kicad.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:footprints}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:kicad.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "KiCad", "{path:application}", "version"]
+prefix = "KiCad"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256
