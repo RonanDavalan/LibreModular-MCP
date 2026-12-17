@@ -89,6 +89,31 @@ En una aplicación conectada por un puente, estos nombres son variables predefin
 busque en el entorno. En un destino `cli` son variables de entorno (`os.environ["LMM_WORK_DIR"]` en Python,
 `$LMM_WORK_DIR` en Bash); gnuplot, OpenSCAD y Asymptote las definen además como variables de su lenguaje.
 
+## Compruebe su trabajo: script, captura, diferencia, nuevo script
+
+`ok` dice que el script se ejecutó, no que el resultado sea el que usted quería: una forma puede quedar oculta tras
+otra, dos colores pueden estar intercambiados, un objeto puede quedar fuera de encuadre, y `state` no muestra nada de
+eso. Cuando el resultado es algo que se ve, trabaje en bucle:
+
+1. Antes del script, anote lo que espera ver: qué hay, dónde, de qué color y de qué tamaño.
+2. Ejecute el script.
+3. Vuelva a llamar a `get_state` y abra la imagen.
+4. Nombre la diferencia en una frase, a partir de lo que ve: «falta el disco, el fondo lo tapa», no «se ve mal».
+5. Escriba un nuevo script que corrija solo esa diferencia, y vuelva al paso 3.
+
+Deténgase cuando lo que ve sea lo que esperaba. Si tras unas vueltas persiste la misma diferencia, diga al operador lo
+que ve en lugar de anunciar un éxito. Si no puede leer archivos de imagen, dígalo, compruebe lo que pueda a partir de
+`state` y de los valores que devuelve su script, y no afirme que ha mirado.
+
+De dónde viene la imagen:
+
+- GIMP, Krita y LibreOffice: `screenshot` es el documento actual (en GIMP, la imagen de `active_image`).
+- Inkscape: `screenshot` es el documento de trabajo.
+- Blender: `screenshot` es un renderizado de la cámara activa en el fotograma actual, hecho sobre una copia de la
+  escena; tarda unos segundos y deja la escena del operador como estaba. `warnings` dice por qué cuando no la hay.
+- Motores: abra las imágenes que figuran en `artifacts`; `pdf` da en `state` una imagen de cada página. Para un sonido,
+  lea `state.render`, que mide el archivo.
+
 ## Si su cliente ejecuta su código sobre las herramientas
 
 Algunos clientes le permiten escribir código que llama a las herramientas (Code Mode): su código lee cada respuesta y

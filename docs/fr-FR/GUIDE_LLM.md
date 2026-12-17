@@ -101,6 +101,34 @@ cherchez pas dans l'environnement. Dans une cible `cli`, ce sont des variables d
 (`os.environ["LMM_WORK_DIR"]` en Python, `$LMM_WORK_DIR` en Bash) ; gnuplot, OpenSCAD et Asymptote les définissent aussi
 comme variables de leur langage.
 
+
+
+## Vérifiez votre travail : script, capture, écart, nouveau script
+
+`ok` dit que le script s'est exécuté, pas que le résultat est celui que vous vouliez : une forme peut être cachée
+derrière une autre, deux couleurs peuvent être échangées, un objet peut être hors cadre, et `state` n'en montre rien.
+Quand le résultat est une chose à voir, travaillez en boucle :
+
+1. Avant le script, écrivez ce que vous vous attendez à voir : quoi, à quel endroit, de quelle couleur, de quelle taille.
+2. Exécutez le script.
+3. Appelez `get_state` de nouveau et ouvrez l'image.
+4. Nommez l'écart en une phrase, d'après ce que vous voyez : « le disque manque, le fond le couvre », pas « c'est
+   raté ».
+5. Écrivez un nouveau script qui corrige cet écart seul, et revenez à l'étape 3.
+
+Arrêtez quand ce que vous voyez est ce que vous attendiez. Si le même écart demeure après quelques tours, dites à
+l'opérateur ce que vous voyez au lieu d'annoncer un succès. Si vous ne savez pas lire un fichier image, dites-le,
+vérifiez ce que vous pouvez d'après `state` et les valeurs que rend votre script, et ne prétendez pas avoir regardé.
+
+D'où vient l'image :
+
+- GIMP, Krita et LibreOffice : `screenshot` est le document courant (dans GIMP, l'image de `active_image`).
+- Inkscape : `screenshot` est le document de travail.
+- Blender : `screenshot` est un rendu de la caméra active à l'image courante, fait sur une copie de la scène ; il prend
+  quelques secondes et laisse la scène de l'opérateur telle qu'elle était. `warnings` dit pourquoi quand il manque.
+- Moteurs : ouvrez les images listées dans `artifacts` ; `pdf` donne une image de chaque page dans `state`. Pour un son,
+  lisez `state.render`, qui mesure le fichier.
+
 ## Si votre client exécute votre code sur les outils
 
 Certains clients vous laissent écrire du code qui appelle les outils (Code Mode) : votre code lit chaque réponse et

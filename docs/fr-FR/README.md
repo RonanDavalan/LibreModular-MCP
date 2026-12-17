@@ -174,7 +174,7 @@ Une cible dont le mode est `cli` reçoit aussi `usage`, une note sur la façon d
 
 Les réponses sont bornées. `stdout`, `stderr`, `result` et `state` sont coupés à `max_output_bytes` (1 Mio par défaut, dans `[hub]`), et `truncated` vaut alors `true` ; le guide du modèle dit ce qui se perd dans chaque mode. Une capture de plus de 20 Mio est refusée, et le Hub garde au plus 50 captures, aucune de plus d'une heure. Un appel est refusé quand le journal d'audit n'a plus de place pour sa ligne, sur un disque plein par exemple : rien ne s'exécute sans trace.
 
-Un modèle qui pilote les outils lit d'abord [docs/fr-FR/GUIDE_LLM.md](GUIDE_LLM.md) : six étapes, de `get_state("hub")` au traitement de chaque `status`.
+Un modèle qui pilote les outils lit d'abord [docs/fr-FR/GUIDE_LLM.md](GUIDE_LLM.md) : six étapes, de `get_state("hub")` au traitement de chaque `status`, puis la boucle qui contrôle un résultat visible par sa capture.
 
 ## Plusieurs clients à la fois
 

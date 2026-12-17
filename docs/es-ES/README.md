@@ -171,7 +171,7 @@ y de intercambio.
 
 Las respuestas están acotadas. `stdout`, `stderr`, `result` y `state` se cortan en `max_output_bytes` (1 MiB por defecto, en `[hub]`), y `truncated` vale entonces `true`; la guía para el modelo dice qué se pierde en cada modo. Una captura de más de 20 MiB se rechaza, y el Hub conserva como máximo 50 capturas, ninguna de más de una hora. Una llamada se rechaza cuando el diario de auditoría ya no tiene sitio para su línea, por ejemplo con el disco lleno: nada se ejecuta sin dejar rastro.
 
-Un modelo que maneja las herramientas lee primero [docs/es-ES/GUIDE_LLM.md](GUIDE_LLM.md): seis pasos, de `get_state("hub")` al tratamiento de cada `status`.
+Un modelo que maneja las herramientas lee primero [docs/es-ES/GUIDE_LLM.md](GUIDE_LLM.md): seis pasos, de `get_state("hub")` al tratamiento de cada `status`, y después el bucle que comprueba con su captura un resultado visible.
 
 ## Varios clientes a la vez
 

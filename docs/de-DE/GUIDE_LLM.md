@@ -104,6 +104,33 @@ Suchen Sie sie nicht in der Umgebung. In einem `cli`-Ziel sind es Umgebungsvaria
 (`os.environ["LMM_WORK_DIR"]` in Python, `$LMM_WORK_DIR` in Bash); gnuplot, OpenSCAD und Asymptote definieren sie
 zusätzlich als Variablen ihrer Sprache.
 
+## Prüfen Sie Ihre Arbeit: Skript, Aufnahme, Abweichung, neues Skript
+
+`ok` besagt, dass das Skript gelaufen ist, nicht, dass das Ergebnis das gewünschte ist: Eine Form kann hinter einer
+anderen verborgen sein, zwei Farben können vertauscht sein, ein Objekt kann außerhalb des Bildes liegen, und `state`
+zeigt nichts davon. Wenn das Ergebnis etwas zum Ansehen ist, arbeiten Sie in einer Schleife:
+
+1. Schreiben Sie vor dem Skript auf, was Sie zu sehen erwarten: was wo ist, in welcher Farbe, in welcher Größe.
+2. Führen Sie das Skript aus.
+3. Rufen Sie `get_state` erneut auf und öffnen Sie das Bild.
+4. Benennen Sie die Abweichung in einem Satz nach dem, was Sie sehen: „die Scheibe fehlt, der Hintergrund verdeckt
+   sie“, nicht „es sieht falsch aus“.
+5. Schreiben Sie ein neues Skript, das nur diese Abweichung behebt, und gehen Sie zu Schritt 3 zurück.
+
+Hören Sie auf, wenn das, was Sie sehen, dem Erwarteten entspricht. Bleibt nach einigen Durchgängen dieselbe Abweichung,
+sagen Sie dem Bediener, was Sie sehen, statt einen Erfolg zu melden. Wenn Sie keine Bilddateien lesen können, sagen Sie
+es, prüfen Sie, was sich aus `state` und den Werten Ihres Skripts prüfen lässt, und behaupten Sie nicht, hingesehen zu
+haben.
+
+Woher das Bild kommt:
+
+- GIMP, Krita und LibreOffice: `screenshot` ist das aktuelle Dokument (in GIMP das Bild von `active_image`).
+- Inkscape: `screenshot` ist das Arbeitsdokument.
+- Blender: `screenshot` ist ein Rendern der aktiven Kamera beim aktuellen Einzelbild, erzeugt aus einer Kopie der
+  Szene; es dauert einige Sekunden und lässt die Szene des Bedieners, wie sie war. `warnings` sagt, warum es fehlt.
+- Engines: Öffnen Sie die in `artifacts` aufgeführten Bilder; `pdf` liefert in `state` ein Bild jeder Seite. Für einen
+  Ton lesen Sie `state.render`, das die Datei misst.
+
 ## Wenn Ihr Client Ihren Code über die Werkzeuge ausführt
 
 Bei manchen Clients können Sie Code schreiben, der die Werkzeuge aufruft (Code Mode): Ihr Code liest jede Antwort und

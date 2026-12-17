@@ -102,6 +102,32 @@ In an application joined by a bridge, these names are predefined variables of yo
 for them in the environment. In a `cli` target they are environment variables (`os.environ["LMM_WORK_DIR"]`
 in Python, `$LMM_WORK_DIR` in Bash); gnuplot, OpenSCAD and Asymptote also define them as variables of their language.
 
+## Check your work: script, capture, discrepancy, new script
+
+`ok` says that the script ran, not that the result is what you meant: a shape can be hidden behind another, two
+colours can be swapped, an object can be out of frame, and `state` shows none of it. When the result is something to
+be seen, work in a loop:
+
+1. Before the script, write down what you expect to see: what is where, in which colour, at which size.
+2. Run the script.
+3. Call `get_state` again and open the image.
+4. Name the discrepancy in one sentence, from what you see: "the disc is missing, the background covers it", not
+   "it looks wrong".
+5. Write a new script that corrects that discrepancy only, and go back to step 3.
+
+Stop when what you see is what you expected. If the same discrepancy remains after a few turns, tell the operator what
+you see instead of reporting success. If you cannot read image files, say so, check what you can from `state` and from
+the values your script returns, and do not claim to have looked.
+
+Where the image comes from:
+
+- GIMP, Krita and LibreOffice: `screenshot` is the current document (in GIMP, the image of `active_image`).
+- Inkscape: `screenshot` is the working document.
+- Blender: `screenshot` is a render of the active camera at the current frame, made on a copy of the scene; it takes a
+  few seconds and leaves the operator's scene as it was. `warnings` says why when there is none.
+- Engines: open the images listed in `artifacts`; `pdf` gives an image of each page in `state`. For a sound, read
+  `state.render`, which measures the file.
+
 ## If your client runs your code over the tools
 
 Some clients let you write code that calls the tools (Code Mode): your code reads each answer and
