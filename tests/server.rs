@@ -621,6 +621,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("asymptote", "cli"),
             ("rawtherapee", "cli"),
             ("darktable", "cli"),
+            ("godot", "cli"),
         ]
     );
     let base = common::private_tempdir();

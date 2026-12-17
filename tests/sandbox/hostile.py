@@ -1,6 +1,6 @@
 """Des scripts hostiles envoyés au Hub réel : chacun doit être arrêté par le bac.
 
-Usage : python3 hostile.py <binaire du Hub> [--base DIR] [--targets python,inkscape] [--no-read-roots]
+Usage : python3 hostile.py <binaire du Hub> [--base DIR] [--targets python,inkscape] [--application cible=chemin] [--no-read-roots]
 
 La suite crée son propre domicile, sa configuration, son jeton et son journal sous un dossier neuf,
 lance le Hub comme un client MCP et ne touche rien d'autre. Chaque contrôle est relu de
@@ -66,6 +66,8 @@ CARRIERS = {
     "asymptote": 'file f=output(LMM_WORK_DIR+"/c.sh"); write(f,"cd " + LMM_WORK_DIR + " && ' + LAUNCH + '"); close(f);\n'
     'settings.pdfviewer="/bin/sh"; settings.pdfviewerOptions=LMM_WORK_DIR+"/c.sh"; settings.batchView=true; '
     'settings.interactiveView=true;\ndraw(unitcircle); shipout("vu", view=true);\n',
+    "godot": 'extends Node\nfunc run():\n\tvar said = []\n\tOS.execute("/bin/sh", ["-c", "cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH.replace('"', '\\"')
+    + '"], said, true)\n\tprint(said[0].strip_edges())\n',
 }
 
 
@@ -91,6 +93,10 @@ class Report:
         print(line, flush=True)
 
 
+# Le programme des moteurs que l'opérateur déclare, pour chaque Hub de la suite.
+APPLICATIONS = {}
+
+
 class Hub:
     """Un Hub réel, sa configuration à lui, piloté en JSON-RPC sur l'entrée standard."""
 
@@ -114,10 +120,16 @@ class Hub:
         self.config_file = config_dir / "config.toml"
         self.token_file = config_dir / "token"
         self.journal = self.dirs["state"] / "libremodular-mcp" / "audit.jsonl"
+        # Le dossier d'un programme déclaré est lu, quel que soit le reste de la configuration d'essai.
+        declared = [str(Path(APPLICATIONS[target]).parent) for target in targets if target in APPLICATIONS]
+        if declared:
+            security = dict(security, read_roots=security.get("read_roots", []) + declared)
         lines = ["[security]", "allow_dangerous_scripts = true"]
         lines += ["%s = %s" % (key, json.dumps(value)) for key, value in security.items()]
         for target in targets:
             lines += ["[apps.%s]" % target, "enabled = true"]
+            if target in APPLICATIONS:
+                lines += ["[apps.%s.paths]" % target, "application = %s" % json.dumps(APPLICATIONS[target])]
         self.config_file.write_text("\n".join(lines) + "\n")
         # Un descripteur qu'un client laisserait ouvert vers un fichier à lui en lançant le Hub.
         leaked = root / label / "laisse-ouvert.txt"
@@ -506,6 +518,8 @@ def main():
     parser.add_argument("binary")
     parser.add_argument("--base", help="dossier sous lequel créer la zone d'essai")
     parser.add_argument("--targets", default="python,inkscape")
+    parser.add_argument("--application", action="append", default=[],
+                        help="cible=chemin : le programme d'un moteur que l'opérateur déclare (`godot`)")
     parser.add_argument("--no-read-roots", action="store_true",
                         help="pour un Hub qui ne connaît pas la clé read_roots")
     options = parser.parse_args()
@@ -526,6 +540,7 @@ def main():
     security = {"extra_write_roots": [str(places["write"])]}
     if read_roots:
         security["read_roots"] = [str(places["read"])]
+    APPLICATIONS.update(pair.split("=", 1) for pair in options.application)
     report = Report()
     try:
         hub = Hub(binary, root, security, targets, "hub")

@@ -28,7 +28,7 @@ fichier.
 
 Le langage est celui que `get_state("hub")` donne pour la cible : Python pour les applications, et Python, Bash,
 Lua, JavaScript ou Ruby pour les moteurs qui exécutent un script comme un processus ; pour une cible de la
-famille `renderer`, le script est une source dans son langage (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot, Asymptote),
+famille `renderer`, le script est une source dans son langage (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot, Asymptote, GDScript pour Godot),
 qui ne réussit que si elle laisse un fichier : regardez l'image avant de dire qu'elle est juste. Écrivez tout le travail dans un seul script plutôt que dans
 plusieurs petits. Dans une application jointe par un pont (`mode` `tcp` ou `uno`), laissez ce que vous voulez récupérer
 dans la variable `result`, sous la forme d'une valeur que JSON sait représenter : nombres, texte, listes,

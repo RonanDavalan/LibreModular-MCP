@@ -16,7 +16,7 @@
 Un único servidor MCP, el Hub, que permite a un modelo de lenguaje manejar aplicaciones de escritorio ejecutando scripts en ellas. Una aplicación se conecta al Hub mediante un módulo y un puente; GIMP, Krita, Blender, Inkscape y LibreOffice funcionan hoy. Los motores en proceso se ejecutan también solos, en un entorno aislado:
 
 - **Código**: scripts de Python, Bash, Lua, JavaScript (Node.js) y Ruby.
-- **Renderizado**: POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten un texto fuente en una imagen, un modelo 3D o una partitura.
+- **Renderizado**: POV-Ray, OpenSCAD, Graphviz, LilyPond y Gnuplot convierten un texto fuente en una imagen, un modelo 3D o una partitura; Godot, que usted instala, dibuja escenas 2D y 3D y calcula su física.
 - **Documentos**: scripts de Python rellenan con pypdf una copia de un formulario PDF, por sus campos o con texto colocado encima de sus páginas.
 - **Música**: scripts de Python escriben una pieza de batería que Hydrogen renderiza, un patch que Pure Data renderiza o una melodía que FluidSynth renderiza, a un archivo WAV con su nivel medido; Csound genera un sonido a partir de un texto, y una melodía en notación ABC se convierte en un archivo MIDI y una partitura grabada.
 - **Vídeo, imágenes y sonido**: FFmpeg, ImageMagick y SoX convierten archivos en un vídeo, una imagen o un sonido que el Hub vuelve a leer; efectos LV2 (Calf, LSP) procesan un sonido cuyo nivel se mide.
@@ -84,7 +84,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` pide `--allow
 libremodular-mcp init
 ```
 
-Los paquetes nativos dependen de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee` y `darktable` (véase *El entorno aislado de los motores en proceso*).
+Los paquetes nativos dependen de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable` y `godot` (véase *El entorno aislado de los motores en proceso*).
 
 Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado; el paquete de Fedora omite las chinas, que el groff de Fedora no sabe cortar en líneas.
 
@@ -226,6 +226,7 @@ prueba.
 | `asymptote` | Asymptote | `cli` | 3.02 | [docs/modules/asymptote.md](../modules/asymptote.md) |
 | `rawtherapee` | RawTherapee | `cli` | 5.11 | [docs/modules/rawtherapee.md](../modules/rawtherapee.md) |
 | `darktable` | darktable | `cli` | 5.0.1 | [docs/modules/darktable.md](../modules/darktable.md) |
+| `godot` | Godot | `cli` | 4.8 | [docs/modules/godot.md](../modules/godot.md) |
 | `jack` | JACK servido por PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Los modos: `tcp`, un puente escucha en un puerto local (cargado en la aplicación o, para `jack`, un proceso independiente junto al servidor de sonido); `uno`, un puente independiente se
@@ -233,7 +234,7 @@ conecta al puerto UNO en el que escucha LibreOffice; `cli`, un proceso ejecuta c
 
 El motor `piper` es aquel cuyo programa no es un paquete de Debian 13: usted instala Piper y sus voces, como GIMP o Blender, y los declara en la configuración del Hub (`libremodular-mcp engines` escribe las líneas que hay que copiar); el proyecto solo entrega la descripción, la página y la guía del motor.
 
-La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee` y `darktable`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
+La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable` y `godot`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
 Los motores se pueden encadenar. [Una figura, un texto, un PDF y una mirada a sus páginas](../guides/figure-text-pdf.md) (en inglés): `asymptote` dibuja, `bash` ejecuta Pandoc y `pdf` muestra cada página, de modo que el modelo ve un defecto y lo corrige.
 

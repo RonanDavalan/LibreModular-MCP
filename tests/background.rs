@@ -349,6 +349,7 @@ fn the_description_of_povray_fits_a_machine_with_many_processors() {
             "darktable",
             "ffmpeg",
             "gmic",
+            "godot",
             "imagemagick",
             "piper",
             "povray",

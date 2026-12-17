@@ -112,6 +112,7 @@ pub enum Language {
     Lilypond,
     Gnuplot,
     Asymptote,
+    Gdscript,
 }
 
 impl Language {
@@ -129,6 +130,7 @@ impl Language {
             Language::Lilypond => "lilypond",
             Language::Gnuplot => "gnuplot",
             Language::Asymptote => "asymptote",
+            Language::Gdscript => "gdscript",
         }
     }
 }

@@ -1,4 +1,4 @@
-# asymptote.run.py — l'amorce du moteur `asymptote`, à la suite de `media.page.py` et `asymptote.page.py`.
+# asymptote.run.py — l'amorce du moteur `asymptote`, à la suite de `media.page.py` et `png.page.py`.
 # Pourquoi : la sortie PNG d'Asymptote est à 72 points par pouce, sa 3D réclame un écran, et il écrit ses fichiers
 # de travail et ceux de LaTeX à côté de la sortie. L'amorce lui fait écrire un PDF dans l'atelier, la 3D en tracé
 # vectoriel, en tire les PNG par Ghostscript dans le répertoire d'échange et retire les fichiers de travail.

@@ -35,14 +35,14 @@ ghostscript = "/usr/bin/gs"
 program = "interpreter"
 args = [
     "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
-    "-I", "-c", "{file:media.page.py}{file:asymptote.page.py}{file:asymptote.run.py}",
+    "-I", "-c", "{file:media.page.py}{file:png.page.py}{file:asymptote.run.py}",
     "{path:application}", "{path:ghostscript}", "{script}",
 ]
 
 [cli.state]
 program = "interpreter"
 args = [
-    "-c", "{file:media.page.py}{file:asymptote.page.py}{file:media.state.py}",
+    "-c", "{file:media.page.py}{file:png.page.py}{file:media.state.py}",
     "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
 ]
 

@@ -50,6 +50,7 @@ the Hub.
 | [`asymptote`](modules/asymptote.md) | renderer | 2d | asymptote | `cli` | `asymptote texlive-latex-base ghostscript` | 3.02 |
 | [`rawtherapee`](modules/rawtherapee.md) | interpreter | image | python | `cli` | `rawtherapee` | 5.11 |
 | [`darktable`](modules/darktable.md) | interpreter | image | python | `cli` | `darktable` | 5.0.1 |
+| [`godot`](modules/godot.md) | renderer | 3d | gdscript | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libfontconfig1 libxkbcommon0 libdbus-1-3` | 4.8 |
 
 ## `gimp`
 
@@ -589,3 +590,21 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `develop(input, output, settings=None, style=None, xmp=None, long_edge=None, quality=90, bits=8, metadata=True, timeout=None)` develops a photograph with `darktable-cli` and writes `output` (.jpg, .png or .tif; a relative name is taken in `LMM_SHARED_DIR`). `input` is only read: its directory is `LMM_SHARED_DIR` or one the operator declared in `security.read_roots`. The image gets darktable's default processing, then the entries of `style` (a shipped camera style, see `styles("EOS R5")`, or the path of a .dtstyle file), then `settings`, such as {"exposure": {"exposure": 1.2}, "colorbalancergb": `{"saturation_global"`: 0.15}, "vignette": {"brightness": -0.4}}. `modules()` gives every writable module with its fields, defaults and ranges; `exposure` starts at 0.7 EV; `sigmoid` replaces the filmic tone mapper. `xmp` takes instead a whole darktable sidecar. The history darktable applied is read back from the image: an entry it dropped raises RenderError and writes nothing. `long_edge` shrinks the image (use 1600 to look at it). With `metadata=False` (.jpg or .png) the image carries no author, copyright, camera or history data; otherwise it keeps them. `develop` returns `path`, `format`, `width`, `height`, `depth_bits`, `size_bytes` and `history`, the modules applied. `get_state` gives `modules`, `shipped_styles` and `render`, the last image as it is now. Look at the image before you say it is right. It runs in a sandbox: no network, an empty home, no graphics card, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a series with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/darktable.md](modules/darktable.md).
+
+## `godot`
+
+GDScript scenes, 2D and 3D, built and drawn by Godot 4 on a virtual display to a PNG image; one isolated process per script. The operator installs the official Godot build.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.gd`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a GDScript for Godot 4 that starts with `extends Node` (or `extends Node2D`, `extends Node3D`) and defines `func run():`. The node is added to the running scene tree, `run` is called, and when it returns the window (1280x720, set `get_window().size` for another size, up to 3840x2160) is saved to `LMM_SHARED_DIR/godot.png`, replaced at each call. Build the scene in `run` with `add_child`: a 3D view needs a Camera3D and a light; without a WorldEnvironment the background is plain grey. Do not call `quit`. `run` may `await get_tree().process_frame` or `physics_frame` to let animation and physics advance (60 steps per second of scene time), and save other images with `await RenderingServer.frame_post_draw` then `get_viewport().get_texture().get_image().save_png(path)`. `OS.get_environment("LMM_SHARED_DIR")` and `OS.get_environment("LMM_WORK_DIR")` give the two directories; read files with `Image.load_from_file` or `GLTFDocument`, which need no import, and `GLTFDocument` writes a scene to a .glb file that Blender opens. What `run` returns, when not null, is `result`: print no `LMM_RESULT` line. The first SCRIPT ERROR stops the run; other errors of Godot do not, so read `stderr`. The drawing is done in software by the Compatibility renderer (OpenGL): no SDFGI, no volumetric fog, and a heavy scene is slow. `get_state` gives `render`: width and height of the last image, with `changed` true if something else replaced it. It runs in a sandbox: no network, no real display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
+
+Guide: [modules/godot.md](modules/godot.md).

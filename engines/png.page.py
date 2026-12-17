@@ -1,4 +1,4 @@
-# La relecture d'une image du moteur `asymptote`, à la suite de `media.page.py` : il ne fait que définir.
+# La relecture d'une image des moteurs `asymptote` et `godot`, à la suite de `media.page.py` : il ne fait que définir.
 #
 # Les dimensions se lisent dans l'en-tête du PNG, sans lancer de programme.
 
