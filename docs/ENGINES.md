@@ -53,6 +53,8 @@ the Hub.
 | [`godot`](modules/godot.md) | renderer | 3d | gdscript | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libfontconfig1 libxkbcommon0 libdbus-1-3` | 4.8 |
 | [`kicad`](modules/kicad.md) | interpreter | electronics | python | `cli` | `kicad kicad-footprints` | 9.0.2 |
 | [`ngspice`](modules/ngspice.md) | interpreter | electronics | python | `cli` | `ngspice gnuplot-nox` | 44.2 |
+| [`pymol`](modules/pymol.md) | interpreter | 3d | python | `cli` | `pymol` | 3.1.0 |
+| [`stellarium`](modules/stellarium.md) | renderer | 2d | javascript | `cli` | `stellarium xvfb gcc libc6-dev libgl1-mesa-dri` | 24.3 |
 
 ## `gimp`
 
@@ -645,3 +647,39 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `result = simulate(netlist)` runs ngspice on the text of a SPICE netlist, whose first line is its title and is not an element, with analysis cards (`.tran 10u 20m`, `.ac dec 20 1 100k`, `.dc V1 0 5 0.1`, `.op`). It returns one dict of vectors per analysis: `result["tran"]["time"]`, `result["tran"]["v(out)"]`, `result["ac"]["frequency"]`, `result["ac"]["v(out)"]` (complex numbers), `result["op"]["v(out)"][0]`, and `result["warnings"]`: read them. `curve(result["tran"], ["v(in)", "v(out)"], "name.png", title="...")` draws the curve; an `ac` analysis is drawn in decibels on a logarithmic axis (`phase=True` for degrees). Compute the cutoff frequency, the rise time and the like in Python from the vectors: `.measure` and `.control` blocks are refused. A netlist that computes nothing raises RenderError, as does an error of ngspice. `get_state` gives `render`, the last curve. Look at the curve before you say the circuit does what you meant. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output; complex numbers are not JSON.
 
 Guide: [modules/ngspice.md](modules/ngspice.md).
+
+## `pymol`
+
+Python scripts that load molecular structures from local files into PyMOL and ray trace them to PNG images; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `cmd` (the command module of PyMOL), `render`, `shared` and `RenderError` are already defined: import nothing from pymol. Load a local structure with `cmd.load(shared("name.pdb"))` (PDB, mmCIF, SDF, MOL2...; `shared` is the exchange directory) or a path under the directories the operator declared; `cmd.fetch` cannot work, there is no network; `cmd.fab("ACDEF", "peptide")` builds a peptide from its sequence. Then choose what is shown (`cmd.show_as("cartoon")`, "sticks", "surface", "spheres"), colour it (`cmd.spectrum("count")`, `cmd.color("red", "chain A")`), set the background (`cmd.bg_color("white")`) and frame it (`cmd.orient()`, `cmd.zoom("organic", 5)`; `cmd.zoom("all", complete=1)` when something is cut at an edge). The picture is 1600x1200: for another shape call `cmd.viewport(width, height)` before `orient` or `zoom`. `render("name.png")` ray traces it to the exchange directory and returns its size and the objects with their atom counts. `get_state` gives `render`, the last image, and `objects`. A file that loads no atom or a picture of a single colour raises RenderError. A selection that matches nothing is silently ignored by PyMOL: check with `cmd.count_atoms(selection)`, and look at the image before you say it is right. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. Nothing is kept between two scripts: load again. A script is stopped after the delay of the Hub (30 s by default): launch a long job (large surface at high resolution) with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/pymol.md](modules/pymol.md).
+
+## `stellarium`
+
+Stellarium scripts that draw the sky of a place and a time to a PNG image, on a virtual display inside the sandbox; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `sky.ssc`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 512.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Stellarium 24.3 script (ECMAScript). Set the place with numbers, longitude first (east positive), then latitude, altitude in metres: `core.setObserverLocation(2.35, 48.85, 35, 0, "Paris", "Earth");` (a place given by an unknown name is silently ignored), and the time in UTC: `core.setDate("2026-12-21T22:00:00", "utc");` (without it the sky is that of now). Look somewhere with `core.moveToAltAzi(altitude, azimuth, 0)` (azimuth 180 is south) or at an object with `core.selectObjectByName("Saturn", true); StelMovementMgr.setFlagTracking(true)`, and set the field of view in degrees with `StelMovementMgr.zoomTo(100, 0)`. Useful switches: `ConstellationMgr.setFlagLines(true)`, `ConstellationMgr.setFlagLabels(true)`, `LandscapeMgr.setFlagAtmosphere(false)`, `LandscapeMgr.setFlagLandscape(false)`. `core.getObjectInfo("Sirius")` gives altitude, azimuth, magnitude and `found`; `core.output(text)` returns a line. The picture is taken when the script ends, saved to `LMM_SHARED_DIR/stellarium.png` and replaced at each call: do not call `core.screenshot` for it and never `core.quitStellarium`. It is 1920x1080; a comment line `// size: 3840x2160` changes it. The answer gives the date, place name and coordinates that were really used: check them; print no `LMM_RESULT` line. `get_state` gives `render` and `sky`, those of the last picture. A script error or a date that is not understood stops the run. A run takes 10 to 20 s. It runs in a sandbox: no network (no online search, no update of the catalogues), no real display, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Look at the image before you say it is right.
+
+Guide: [modules/stellarium.md](modules/stellarium.md).

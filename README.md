@@ -84,7 +84,7 @@ The RPM packages and the Arch package are not signed: `zypper` needs `--allow-un
 libremodular-mcp init
 ```
 
-The native packages depend on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad` and `ngspice` (see *The sandbox of the process engines*).
+The native packages depend on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol` and `stellarium` (see *The sandbox of the process engines*).
 
 The native packages also install the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German, Spanish and Simplified Chinese; the Fedora package leaves out the Chinese ones, which the groff of Fedora cannot break into lines.
 
@@ -235,6 +235,8 @@ part of the run.
 | `godot` | Godot | `cli` | 4.8 | [docs/modules/godot.md](docs/modules/godot.md) |
 | `kicad` | KiCad | `cli` | 9.0.2 | [docs/modules/kicad.md](docs/modules/kicad.md) |
 | `ngspice` | ngspice | `cli` | 44.2 | [docs/modules/ngspice.md](docs/modules/ngspice.md) |
+| `pymol` | PyMOL | `cli` | 3.1.0 | [docs/modules/pymol.md](docs/modules/pymol.md) |
+| `stellarium` | Stellarium | `cli` | 24.3 | [docs/modules/stellarium.md](docs/modules/stellarium.md) |
 | `jack` | JACK served by PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](docs/modules/jack.md) |
 
 The modes: `tcp`, a bridge listens on a local port (loaded in the application, or, for `jack`, a stand-alone process beside the sound server); `uno`, a stand-alone
@@ -242,7 +244,7 @@ bridge connects to the UNO port LibreOffice listens on; `cli`, one process runs 
 
 The `piper` engine is the one whose program is not a package of Debian 13: you install Piper and its voices yourself, as you would GIMP or Blender, and declare them in the configuration of the Hub (`libremodular-mcp engines` prints the lines to write); the project ships only the description, the page and the guide of the engine.
 
-Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad` and `ngspice` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
+Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol` and `stellarium` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
 
 Engines can be chained. [A figure, a text, a PDF, and a look at its pages](docs/guides/figure-text-pdf.md) has `asymptote` draw, `bash` run Pandoc and `pdf` show each page, so that the model sees a fault and corrects it.
 

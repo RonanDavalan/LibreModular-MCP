@@ -17,7 +17,7 @@ inside a sandbox: the scene does not stay open between two calls.
 
 **The picture is drawn in software, on a virtual display.** `godot --headless` draws nothing, and the sandbox has no local
 socket on which a display server could listen. For each call the engine starts `Xvfb` inside the sandbox and compiles a
-small C library (`engines/godot.shim.c`) that connects Godot to it through socket pairs. No real display, graphics card or
+small C library (`engines/display.shim.c`) that connects Godot to it through socket pairs. No real display, graphics card or
 socket of the machine is used. The renderer is Godot's Compatibility renderer (OpenGL) on Mesa's `llvmpipe`: there is no
 SDFGI or volumetric fog, and a heavy scene takes time.
 

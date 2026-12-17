@@ -1,0 +1,78 @@
+schema = 1
+name = "stellarium"
+order = 400
+family = "renderer"
+domain = "2d"
+language = "javascript"
+description = "Stellarium scripts that draw the sky of a place and a time to a PNG image, on a virtual display inside the sandbox; one process per script."
+package = "stellarium xvfb gcc libc6-dev libgl1-mesa-dri"
+tried = ["24.3"]
+mode = "cli"
+
+[cli]
+script_name = "sky.ssc"
+every_processor = true
+memory_gib = 8
+usage = """
+Write a Stellarium 24.3 script (ECMAScript). Set the place with numbers, longitude first (east positive), then \
+latitude, altitude in metres: `core.setObserverLocation(2.35, 48.85, 35, 0, "Paris", "Earth");` (a place given by \
+an unknown name is silently ignored), and the time in UTC: `core.setDate("2026-12-21T22:00:00", "utc");` (without \
+it the sky is that of now). Look somewhere with `core.moveToAltAzi(altitude, azimuth, 0)` (azimuth 180 is south) \
+or at an object with `core.selectObjectByName("Saturn", true); StelMovementMgr.setFlagTracking(true)`, and set the \
+field of view in degrees with `StelMovementMgr.zoomTo(100, 0)`. Useful switches: \
+`ConstellationMgr.setFlagLines(true)`, `ConstellationMgr.setFlagLabels(true)`, `LandscapeMgr.setFlagAtmosphere(false)`, \
+`LandscapeMgr.setFlagLandscape(false)`. `core.getObjectInfo("Sirius")` gives altitude, azimuth, magnitude and \
+`found`; `core.output(text)` returns a line. The picture is taken when the script ends, saved to \
+LMM_SHARED_DIR/stellarium.png and replaced at each call: do not call `core.screenshot` for it and never \
+`core.quitStellarium`. It is 1920x1080; a comment line `// size: 3840x2160` changes it. The answer gives the date, \
+place name and coordinates that were really used: check them; print no LMM_RESULT line. `get_state` gives `render` and `sky`, those of the \
+last picture. A script error or a date that is not understood stops the run. A run takes 10 to 20 s. \
+It runs in a sandbox: no network (no online search, no update of the catalogues), no real display, an empty home, \
+write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the directories the operator declared. Look at the image \
+before you say it is right."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+compiler = "/usr/bin/gcc"
+display = "/usr/bin/Xvfb"
+application = "/usr/bin/stellarium"
+defaults = "/usr/share/stellarium/data/default_cfg.ini"
+
+[cli.env]
+# La commande de version demande une application Qt : sans écran elle ne démarre qu'avec ce greffon.
+QT_QPA_PLATFORM = "offscreen"
+MALLOC_ARENA_MAX = "2"
+# Un fil de dessin par processeur réserve plus d'adresses que le processus n'en a.
+LP_NUM_THREADS = "4"
+__GLX_VENDOR_LIBRARY_NAME = "mesa"
+__EGL_VENDOR_LIBRARY_FILENAMES = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+LC_ALL = "C.UTF-8"
+LANGUAGE = "en"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:media.page.py}{file:display.page.py}{file:stellarium.run.py}",
+    "{path:compiler}", "{path:application}", "{path:display}", "{file:display.shim.c}", "{path:defaults}", "{script}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:stellarium.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "Stellarium", "{path:application}", "--version"]
+prefix = "Stellarium"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 512

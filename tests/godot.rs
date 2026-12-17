@@ -1,7 +1,7 @@
 //! Le moteur `godot` contre un faux Godot et un faux Xvfb.
 //!
 //! Pourquoi ce module existe
-//! Le bac refuse les prises locales d'un serveur d'affichage, et la bibliothèque `godot.shim.c` relie les
+//! Le bac refuse les prises locales d'un serveur d'affichage, et la bibliothèque `display.shim.c` relie les
 //! deux programmes par des paires de prises : la description, l'amorce, la bibliothèque compilée et le bac
 //! sont les vrais, seuls Godot et Xvfb sont remplacés par des programmes qui ouvrent de vraies prises.
 

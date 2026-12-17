@@ -115,6 +115,8 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("godot", "renderer", "3d", "gdscript"),
             ("kicad", "interpreter", "electronics", "python"),
             ("ngspice", "interpreter", "electronics", "python"),
+            ("pymol", "interpreter", "3d", "python"),
+            ("stellarium", "renderer", "2d", "javascript"),
         ]
     );
 }

@@ -1,0 +1,64 @@
+schema = 1
+name = "pymol"
+order = 390
+family = "interpreter"
+domain = "3d"
+language = "python"
+description = "Python scripts that load molecular structures from local files into PyMOL and ray trace them to PNG images; one process per script."
+package = "pymol"
+tried = ["3.1.0"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+usage = """
+Write a Python script. `cmd` (the command module of PyMOL), `render`, `shared` and `RenderError` are already defined: import \
+nothing from pymol. Load a local structure with `cmd.load(shared("name.pdb"))` (PDB, mmCIF, SDF, MOL2...; `shared` \
+is the exchange directory) or a path under the directories the operator declared; `cmd.fetch` cannot work, there is \
+no network; `cmd.fab("ACDEF", "peptide")` builds a peptide from its sequence. Then choose what is shown \
+(`cmd.show_as("cartoon")`, "sticks", "surface", "spheres"), colour it (`cmd.spectrum("count")`, \
+`cmd.color("red", "chain A")`), set the background (`cmd.bg_color("white")`) and frame it (`cmd.orient()`, \
+`cmd.zoom("organic", 5)`; `cmd.zoom("all", complete=1)` when something is cut at an edge). The picture is 1600x1200: for another shape call `cmd.viewport(width, height)` before \
+`orient` or `zoom`. `render("name.png")` ray traces it to the exchange directory and returns its size and the \
+objects with their atom counts. `get_state` gives `render`, the last image, and `objects`. A file that loads no \
+atom or a picture of a single colour raises RenderError. A selection that matches nothing is silently ignored by \
+PyMOL: check with `cmd.count_atoms(selection)`, and look at the image before you say it is right. \
+It runs in a sandbox: no network, no display, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. Nothing is kept between two scripts: load \
+again. A script is stopped after the delay of the Hub (30 s by default): launch a long job (large surface at high \
+resolution) with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line \
+of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/pymol"
+
+[cli.env]
+MALLOC_ARENA_MAX = "2"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:pymol.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:pymol.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "from pymol import cmd; print('PyMOL', cmd.get_version()[0])"]
+prefix = "PyMOL"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

@@ -46,8 +46,8 @@ __EGL_VENDOR_LIBRARY_FILENAMES = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
 program = "interpreter"
 args = [
     "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
-    "-I", "-c", "{file:media.page.py}{file:godot.run.py}",
-    "{path:compiler}", "{path:application}", "{path:display}", "{file:godot.shim.c}", "{file:godot.main.gd}", "{script}",
+    "-I", "-c", "{file:media.page.py}{file:display.page.py}{file:godot.run.py}",
+    "{path:compiler}", "{path:application}", "{path:display}", "{file:display.shim.c}", "{file:godot.main.gd}", "{script}",
 ]
 
 [cli.state]

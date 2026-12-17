@@ -354,7 +354,9 @@ fn the_description_of_povray_fits_a_machine_with_many_processors() {
             "kicad",
             "piper",
             "povray",
-            "rawtherapee"
+            "pymol",
+            "rawtherapee",
+            "stellarium"
         ],
         "only an engine measured to need it declares it"
     );
