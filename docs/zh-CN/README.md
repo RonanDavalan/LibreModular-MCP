@@ -142,7 +142,7 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 
 回答是有限度的。`stdout`、`stderr`、`result` 和 `state` 在 `max_output_bytes`（默认 1 MiB，在 `[hub]` 中）处被截断，此时 `truncated` 为 `true`；模型指南说明了每种模式下会丢失什么。超过 20 MiB 的截图会被拒绝，Hub 最多保留 50 张截图，且不保留超过一小时的。当审计日志已没有空间写入某一次调用的那一行时，例如磁盘已满，这次调用会被拒绝：不留痕迹就什么也不会执行。
 
-驱动这些工具的模型，请先阅读 [docs/zh-CN/GUIDE_LLM.md](GUIDE_LLM.md)：六个步骤，从 `get_state("hub")` 到处理每个 `status`，然后是用截图检查可见结果的循环。
+驱动这些工具的模型，请先阅读 [docs/zh-CN/GUIDE_LLM.md](GUIDE_LLM.md)：六个步骤，从 `get_state("hub")` 到处理每个 `status`，然后是用截图检查可见结果的循环。启动 Blender 时如果加上相应设置，它的桥接程序还会保留建模的各个步骤，用来制作[延时视频](modules/blender.md#延时视频)。
 
 ## 多个客户端同时使用
 

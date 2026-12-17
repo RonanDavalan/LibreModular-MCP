@@ -338,6 +338,122 @@ def capturing_bpy():
     return bpy
 
 
+class TimelapseTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = directory.name
+        self.sessions = os.path.join(self.directory, "sessions")
+        self.shared = os.path.join(self.directory, "shared")
+        os.mkdir(self.shared)
+
+    def adapter(self, value):
+        environment = {} if value is None else {"LIBREMODULAR_BLENDER_TIMELAPSE": value}
+        with mock.patch.dict(os.environ, environment):
+            if value is None:
+                os.environ.pop("LIBREMODULAR_BLENDER_TIMELAPSE", None)
+            return BLENDER.BlenderAdapter()
+
+    def run_script(self, adapter, script):
+        return CORE._run_script(adapter, script, self.directory, (), self.shared)
+
+    def steps(self):
+        return sorted(
+            os.path.join(self.sessions, session, step)
+            for session in os.listdir(self.sessions)
+            for step in os.listdir(os.path.join(self.sessions, session))
+        )
+
+    def test_without_the_setting_nothing_changes_and_a_script_cannot_add_it(self):
+        with bpy_module(capturing_bpy()):
+            adapter = self.adapter(None)
+            answer = self.run_script(
+                adapter,
+                "import os\nos.environ['LIBREMODULAR_BLENDER_TIMELAPSE'] = %r" % self.sessions,
+            )
+            self.addCleanup(os.environ.pop, "LIBREMODULAR_BLENDER_TIMELAPSE", None)
+            self.assertNotIn("lmm_timelapse", adapter.namespace())
+            self.assertNotIn("timelapse", adapter.state())
+        self.assertTrue(answer["ok"])
+        self.assertFalse(os.path.exists(self.sessions))
+
+    def test_each_successful_script_keeps_a_copy_in_a_new_session(self):
+        with bpy_module(capturing_bpy()):
+            first, second = self.adapter(self.sessions), self.adapter(self.sessions)
+            self.run_script(first, "pass")
+            self.run_script(first, "raise ValueError('no')")
+            self.run_script(first, "pass")
+            self.run_script(second, "pass")
+            self.assertEqual(first.state()["timelapse"]["steps"], 2)
+        self.assertEqual(len(os.listdir(self.sessions)), 2)
+        self.assertEqual(
+            [os.path.basename(step) for step in self.steps()].count("step-0001"), 2
+        )
+        self.assertEqual(len(self.steps()), 3)
+
+    def test_a_copy_that_fails_leaves_the_script_successful_and_no_half_step(self):
+        bpy = capturing_bpy()
+
+        def refuse(*arguments, **options):
+            raise OSError("disk full")
+
+        bpy.data.libraries.write = refuse
+        with bpy_module(bpy):
+            answer = self.run_script(self.adapter(self.sessions), "result = 1")
+        self.assertEqual((answer["ok"], answer["result"]), (True, 1))
+        self.assertIn("timelapse step not kept: OSError: disk full", answer["stderr"])
+        self.assertEqual(self.steps(), [])
+
+    def test_a_relative_directory_is_refused_and_said(self):
+        with bpy_module(capturing_bpy()):
+            adapter = self.adapter("videos")
+            answer = self.run_script(adapter, "pass")
+            self.assertIn("absolute directory", adapter.state()["timelapse"]["error"])
+        self.assertTrue(answer["ok"])
+        self.assertIn("absolute directory", answer["stderr"])
+
+    def test_the_render_takes_every_step_and_reports_its_end(self):
+        calls, processes = [], []
+
+        class Process:
+            def __init__(self, command, **options):
+                calls.append(command)
+                self.code = None
+                processes.append(self)
+
+            def poll(self):
+                return self.code
+
+        with bpy_module(capturing_bpy()), mock.patch.object(BLENDER.subprocess, "Popen", Process):
+            adapter = self.adapter(self.sessions)
+            self.run_script(adapter, "pass")
+            answer = self.run_script(adapter, "result = lmm_timelapse(LMM_SHARED_DIR, 'Cube')")
+            frames = answer["result"]["frames"]
+            self.assertEqual(os.path.dirname(frames), self.shared)
+            self.assertEqual(answer["result"]["steps"], 2)
+            command = calls[0]
+            for flag in ("--background", "--factory-startup", "--disable-autoexec"):
+                self.assertIn(flag, command)
+            data = command[command.index("--") + 1 :]
+            self.assertEqual(data[0], frames)
+            self.assertEqual(json.loads(data[3]), ["Cube"])
+            self.assertEqual(data[4:], self.steps()[:2])
+            self.assertEqual(adapter.state()["timelapse"]["render"]["status"], "running")
+            busy = self.run_script(adapter, "lmm_timelapse(LMM_SHARED_DIR)")
+            self.assertIn("already running", busy["error"]["message"])
+            # Fini sans avoir dit `done` : le rendu a échoué, et le journal dit pourquoi.
+            with open(os.path.join(frames, "render.log"), "w", encoding="utf-8") as log:
+                log.write("RuntimeError: nothing to frame\n")
+            processes[0].code = 1
+            render = adapter.state()["timelapse"]["render"]
+            self.assertEqual(render["status"], "failed")
+            self.assertEqual(render["error"], "RuntimeError: nothing to frame")
+            with open(os.path.join(frames, "status.json"), "w", encoding="utf-8") as status:
+                json.dump({"status": "done", "steps": 2, "rendered": 2, "kept": 1}, status)
+            render = adapter.state()["timelapse"]["render"]
+            self.assertEqual((render["status"], render["kept"]), ("done", 1))
+
+
 class CaptureTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -403,6 +519,16 @@ class CaptureTests(unittest.TestCase):
         for renderer, reason in (
             ({"returncode": 1, "output": b"Error: out of memory\n", "writes": False}, "out of memory"),
             ({"writes": False}, "exit code 0"),
+            # Blender recopie le script fautif après sa trace : la raison n'est pas dans cette copie.
+            (
+                {
+                    "returncode": 1,
+                    "output": b"RuntimeError: no light\nError: script failed, expr: '\n"
+                    b"    raise RuntimeError(text)\n', exiting.\n",
+                    "writes": False,
+                },
+                "RuntimeError: no light",
+            ),
             ({"expires": True}, "more than 20 s"),
         ):
             with self.subTest(reason):

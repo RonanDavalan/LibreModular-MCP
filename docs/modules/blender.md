@@ -53,7 +53,7 @@ The bridge never starts on its own: the operator starts it by hand, each time.
    port = 9303
    ```
 
-3. Start Blender with the bridge. The bridge reads two environment variables:
+3. Start Blender with the bridge. To connect, the bridge reads two environment variables:
 
    | Variable | Default |
    |---|---|
@@ -234,6 +234,51 @@ desktop). To read the state without any capture, start Blender with
 `LIBREMODULAR_BLENDER_CAPTURE=0`. A Blender that is already running keeps the bridge it
 loaded: restart it after an update to get the capture. Rendering from a script is described
 below.
+
+## Timelapse
+
+The bridge can keep the steps of a construction and turn them into a video. Only the operator switches it on, by
+starting Blender with `LIBREMODULAR_BLENDER_TIMELAPSE` set to an absolute directory, with or without its interface:
+
+```sh
+LIBREMODULAR_BLENDER_TIMELAPSE=/home/alice/Videos/timelapse \
+blender --python /home/alice/LibreModular-MCP/bridges/generated/blender_bridge.py
+```
+
+The variable is read once, when the bridge starts: a script cannot switch it on or move it. After each successful
+script, the bridge writes a copy of the active scene into a new `session-<date>-<time>-<suffix>` folder of that
+directory, one folder per start of the bridge. It never replaces or removes a copy: they take disk space until you
+delete them.
+
+The video is made on request. A script of its own asks for the images:
+
+```python
+result = lmm_timelapse(LMM_SHARED_DIR)
+```
+
+It answers at once with `frames`, a new folder, and `steps`. A second Blender then renders every step, with Cycles on
+the CPU (32 samples) or Workbench, at 1280 pixels on the long side, all with **one camera**: the direction and lens of
+the camera of the last step (a three-quarter view without one), framed on everything visible in that last step. Call
+`get_state("blender")` until `state.timelapse.render.status` is `done` (or `failed`, with `error`). An image identical
+to the one before it is not kept: a script that only read the scene adds nothing. Then the `ffmpeg` engine assembles,
+with the folder that `frames` gave:
+
+```python
+import json
+video = ffmpeg("-framerate", 2, "-i", "/run/user/1000/libremodular-mcp/shared/timelapse-a1b2c3d4/frame_%04d.png",
+               "-c:v", "libx264", "-pix_fmt", "yuv420p", output="timelapse.mp4")
+print("LMM_RESULT: " + json.dumps(video))
+```
+
+- To frame some objects only, name them: `lmm_timelapse(LMM_SHARED_DIR, objects=["Vase"])`. Use it when a floor or a
+  backdrop would make the object small.
+- A step where something is larger than the finished object can leave the frame.
+- The second Blender has the two flags of the capture: scripts stored in the file and add-ons do not run in it.
+- Files the scene refers to (textures, linked libraries) are read when the images are rendered, not when the step was
+  kept.
+- The images and the video are in `LMM_SHARED_DIR`, which Linux empties when you log out: copy what you want to keep.
+- `state.timelapse` holds `folder` (the session folder), `steps` and `render`. It is absent without the variable.
+- Tried in Blender 4.3.2 on Debian 13, with and without the interface; not tried on Windows.
 
 ## Rendering
 

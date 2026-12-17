@@ -175,7 +175,7 @@ latest files of its work and exchange directories.
 
 Answers are bounded. `stdout`, `stderr`, `result` and `state` are cut at `max_output_bytes` (1 MiB by default, in `[hub]`), and `truncated` is then `true`; the guide for the model says what is lost in each mode. A capture over 20 MiB is refused, and the Hub keeps at most 50 captures, none older than an hour. A call is refused when the audit journal has no room left for its line, on a full disk for example: nothing runs without a trace.
 
-A model that drives the tools reads [docs/GUIDE_LLM.md](docs/GUIDE_LLM.md) first: six steps, from `get_state("hub")` to the handling of each `status`, then the loop that checks a visible result against its capture.
+A model that drives the tools reads [docs/GUIDE_LLM.md](docs/GUIDE_LLM.md) first: six steps, from `get_state("hub")` to the handling of each `status`, then the loop that checks a visible result against its capture. When you start Blender with the setting for it, its bridge also keeps the steps of a construction, to make a [timelapse](docs/modules/blender.md#timelapse) of them.
 
 ## Several clients at once
 

@@ -32,7 +32,7 @@ Hub 以 `tcp` 模式连接 Blender。桥接程序在 Blender 的 Python 内部�
    port = 9303
    ```
 
-3. 带着桥接程序启动 Blender。桥接程序读取两个环境变量：
+3. 带着桥接程序启动 Blender。为了建立连接，桥接程序读取两个环境变量：
 
    | 变量 | 默认值 |
    |---|---|
@@ -158,6 +158,40 @@ Blender 运行的是启动时加载的桥接程序：更新克隆或软件包并
 - 场景没有活动相机，或渲染超过 20 秒，会得到 `screenshot: null`，原因写在 `warnings` 中。
 
 用默认场景和新的配置文件，`get_state("blender")` 连同截图在无界面时用时 1.6 秒，在虚拟屏幕上带界面时用时 1.8 秒（Blender 4.3.2，一台 32 线程的电脑）。如果只想读取状态而不要截图，请用 `LIBREMODULAR_BLENDER_CAPTURE=0` 启动 Blender。已经在运行的 Blender 保留它加载过的桥接程序：更新后请重新启动它才能得到截图。从脚本渲染的做法见下文。
+
+## 延时视频
+
+桥接程序可以保留一次建模的各个步骤，并把它们做成视频。只有操作者能开启它：启动 Blender 时把 `LIBREMODULAR_BLENDER_TIMELAPSE` 设为一个绝对路径的目录，有无界面都可以：
+
+```sh
+LIBREMODULAR_BLENDER_TIMELAPSE=/home/alice/Videos/timelapse \
+blender --python /home/alice/LibreModular-MCP/bridges/generated/blender_bridge.py
+```
+
+这个变量只在桥接程序启动时读取一次：脚本既不能开启它，也不能改变它的位置。每个脚本成功后，桥接程序把活动场景的一份副本写入该目录下一个新的 `session-<date>-<time>-<suffix>` 文件夹，每次启动桥接程序对应一个文件夹。它从不替换或删除任何副本：它们会一直占用磁盘，直到您自己删除。
+
+视频按需制作。用一个单独的脚本请求图像：
+
+```python
+result = lmm_timelapse(LMM_SHARED_DIR)
+```
+
+它立即返回 `frames`（一个新文件夹）和 `steps`。然后第二个 Blender 渲染每个步骤，使用处理器上的 Cycles（32 个采样）或 Workbench，长边 1280 像素，全部使用**同一台相机**：取最后一步相机的方向和焦距（没有相机时为四分之三视角），对准最后这一步中所有可见的物体取景。调用 `get_state("blender")`，直到 `state.timelapse.render.status` 为 `done`（或 `failed`，并带有 `error`）。与前一张完全相同的图像不会保留：只读取场景的脚本不会增加任何画面。随后用 `ffmpeg` 引擎合成，使用 `frames` 给出的文件夹：
+
+```python
+import json
+video = ffmpeg("-framerate", 2, "-i", "/run/user/1000/libremodular-mcp/shared/timelapse-a1b2c3d4/frame_%04d.png",
+               "-c:v", "libx264", "-pix_fmt", "yuv420p", output="timelapse.mp4")
+print("LMM_RESULT: " + json.dumps(video))
+```
+
+- 如果只想对某些物体取景，请写出它们的名称：`lmm_timelapse(LMM_SHARED_DIR, objects=["Vase"])`。当地面或背景会让主体显得很小时很有用。
+- 如果某一步中有东西比成品还大，它可能超出画面。
+- 第二个 Blender 带有与截图相同的两个参数：文件中保存的脚本和插件在其中不会运行。
+- 场景引用的文件（纹理、链接库）是在渲染图像时读取的，而不是在保留步骤时。
+- 图像和视频位于 `LMM_SHARED_DIR` 中，注销时 Linux 会清空它：请把要保留的内容复制出来。
+- `state.timelapse` 包含 `folder`（会话文件夹）、`steps` 和 `render`。未设置该变量时没有这个键。
+- 已在 Debian 13 的 Blender 4.3.2 上试用过（有界面和无界面）；尚未在 Windows 上试用。
 
 ## 渲染
 

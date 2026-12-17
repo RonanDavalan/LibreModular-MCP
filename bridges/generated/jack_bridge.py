@@ -453,7 +453,8 @@ def _run_script(adapter, script, work_dir, extra=(), shared_dir=None):
     """Compile et exécute un script dans un espace de noms neuf ; ne lève jamais pour ce que fait
     le script, SystemExit compris. `extra` contient les arguments qu'un adaptateur qui sert
     plusieurs familles prend après les arguments habituels. Un adaptateur qui a une méthode
-    `script_scope()` (un gestionnaire de contexte) l'a ouverte pendant l'exécution du script seulement."""
+    `script_scope()` (un gestionnaire de contexte) l'a ouverte pendant l'exécution du script seulement.
+    Une méthode `after_script()` est appelée après un script réussi et peut rendre un avertissement."""
     namespace = {"__name__": "__main__"}
     namespace.update(adapter.namespace(*extra))
     namespace["LMM_WORK_DIR"] = work_dir
@@ -480,6 +481,14 @@ def _run_script(adapter, script, work_dir, extra=(), shared_dir=None):
     result, warning = (None, "") if error else _script_result(namespace)
     if warning:
         stderr.write(warning)
+    after = getattr(adapter, "after_script", None)
+    if error is None and after is not None:
+        try:
+            trouble = _with_private_umask(after)
+        except Exception as failure:
+            trouble = "after_script failed: %s" % type(failure).__name__
+        if trouble:
+            stderr.write("%s%s\n" % (_WARNING, trouble))
     return {
         "ok": error is None,
         "stdout": stdout.text(),

@@ -176,7 +176,7 @@ seines Arbeits- und seines Austauschverzeichnisses.
 
 Antworten sind begrenzt. `stdout`, `stderr`, `result` und `state` werden bei `max_output_bytes` abgeschnitten (standardmäßig 1 MiB, in `[hub]`), und `truncated` ist dann `true`; der Leitfaden für das Modell sagt, was in jedem Modus verloren geht. Eine Aufnahme über 20 MiB wird abgelehnt, und der Hub behält höchstens 50 Aufnahmen, keine älter als eine Stunde. Ein Aufruf wird abgelehnt, wenn das Audit-Journal keinen Platz mehr für seine Zeile hat, zum Beispiel bei vollem Datenträger: Nichts läuft ohne Spur.
 
-Ein Modell, das die Werkzeuge steuert, liest zuerst [docs/de-DE/GUIDE_LLM.md](GUIDE_LLM.md): sechs Schritte, von `get_state("hub")` bis zur Behandlung jedes `status`, dann die Schleife, die ein sichtbares Ergebnis anhand seiner Aufnahme prüft.
+Ein Modell, das die Werkzeuge steuert, liest zuerst [docs/de-DE/GUIDE_LLM.md](GUIDE_LLM.md): sechs Schritte, von `get_state("hub")` bis zur Behandlung jedes `status`, dann die Schleife, die ein sichtbares Ergebnis anhand seiner Aufnahme prüft. Wenn Sie Blender mit der dafür vorgesehenen Einstellung starten, behält seine Brücke auch die Schritte eines Aufbaus, um daraus einen [Zeitraffer](modules/blender.md#zeitraffer) zu machen.
 
 ## Mehrere Clients gleichzeitig
 

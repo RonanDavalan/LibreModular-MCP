@@ -52,7 +52,7 @@ Die Brücke startet nie von selbst: Der Bediener startet sie jedes Mal von Hand.
    port = 9303
    ```
 
-3. Starten Sie Blender mit der Brücke. Die Brücke liest zwei Umgebungsvariablen:
+3. Starten Sie Blender mit der Brücke. Für die Verbindung liest die Brücke zwei Umgebungsvariablen:
 
    | Variable | Standardwert |
    |---|---|
@@ -227,6 +227,53 @@ Mit der Startszene und einem neuen Profil dauerte `get_state("blender")` mit sei
 Aufnahme zu lesen, starten Sie Blender mit `LIBREMODULAR_BLENDER_CAPTURE=0`. Ein bereits laufendes Blender behält die
 Brücke, die es geladen hat: Starten Sie es nach einer Aktualisierung neu, um die Aufnahme zu erhalten. Das Rendern aus
 einem Skript beschreibt der nächste Abschnitt.
+
+## Zeitraffer
+
+Die Brücke kann die Schritte eines Aufbaus behalten und daraus ein Video machen. Nur der Bediener schaltet das ein,
+indem er Blender mit `LIBREMODULAR_BLENDER_TIMELAPSE` auf ein absolutes Verzeichnis startet, mit oder ohne Oberfläche:
+
+```sh
+LIBREMODULAR_BLENDER_TIMELAPSE=/home/alice/Videos/timelapse \
+blender --python /home/alice/LibreModular-MCP/bridges/generated/blender_bridge.py
+```
+
+Die Variable wird einmal gelesen, beim Start der Brücke: Ein Skript kann sie weder einschalten noch verlegen. Nach jedem
+erfolgreichen Skript schreibt die Brücke eine Kopie der aktiven Szene in einen neuen Ordner
+`session-<date>-<time>-<suffix>` dieses Verzeichnisses, ein Ordner je Start der Brücke. Sie ersetzt und löscht nie
+eine Kopie: Sie belegen Speicherplatz, bis Sie sie löschen.
+
+Das Video entsteht auf Anforderung. Ein eigenes Skript fordert die Bilder an:
+
+```python
+result = lmm_timelapse(LMM_SHARED_DIR)
+```
+
+Es antwortet sofort mit `frames`, einem neuen Ordner, und `steps`. Dann rendert ein zweites Blender jeden Schritt, mit
+Cycles auf dem Prozessor (32 Samples) oder Workbench, mit 1280 Pixeln an der langen Seite, alle mit **einer einzigen
+Kamera**: Richtung und Brennweite der Kamera des letzten Schritts (ohne Kamera eine Dreiviertelansicht), eingerahmt auf
+alles, was in diesem letzten Schritt sichtbar ist. Rufen Sie `get_state("blender")` auf, bis
+`state.timelapse.render.status` gleich `done` ist (oder `failed`, mit `error`). Ein Bild, das dem vorherigen gleicht,
+wird nicht behalten: Ein Skript, das die Szene nur gelesen hat, fügt nichts hinzu. Danach setzt die Engine `ffmpeg` das
+Video zusammen, mit dem Ordner, den `frames` geliefert hat:
+
+```python
+import json
+video = ffmpeg("-framerate", 2, "-i", "/run/user/1000/libremodular-mcp/shared/timelapse-a1b2c3d4/frame_%04d.png",
+               "-c:v", "libx264", "-pix_fmt", "yuv420p", output="timelapse.mp4")
+print("LMM_RESULT: " + json.dumps(video))
+```
+
+- Um nur bestimmte Objekte einzurahmen, nennen Sie sie: `lmm_timelapse(LMM_SHARED_DIR, objects=["Vase"])`. Nützlich,
+  wenn ein Boden oder ein Hintergrund das Objekt klein machen würde.
+- Ein Schritt, in dem etwas größer ist als das fertige Objekt, kann aus dem Bild ragen.
+- Das zweite Blender hat die beiden Optionen der Aufnahme: In der Datei gespeicherte Skripte und Add-ons laufen darin
+  nicht.
+- Dateien, auf die die Szene verweist (Texturen, verknüpfte Bibliotheken), werden beim Rendern der Bilder gelesen, nicht
+  beim Behalten des Schritts.
+- Bilder und Video liegen in `LMM_SHARED_DIR`, das Linux beim Abmelden leert: Kopieren Sie, was Sie behalten wollen.
+- `state.timelapse` enthält `folder` (den Sitzungsordner), `steps` und `render`. Ohne die Variable fehlt der Schlüssel.
+- Erprobt in Blender 4.3.2 unter Debian 13, mit und ohne Oberfläche; unter Windows nicht erprobt.
 
 ## Rendern
 
