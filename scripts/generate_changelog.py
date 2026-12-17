@@ -30,7 +30,7 @@ SECTIONS = (
     ("Tests", ("Test", "Check", "Prove", "Cover")),
 )
 OTHER = "Changed"
-SKIPPED_PREFIXES = ("Merge ", "Changelog regenerated")
+SKIPPED_PREFIXES = ("Merge ", "Changelog regenerated", "Regenerate the changelog")
 
 
 def section_of(title):

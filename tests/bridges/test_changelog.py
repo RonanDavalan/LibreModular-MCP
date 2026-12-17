@@ -32,6 +32,7 @@ FIXED_LOG = [
     "Fix a defect of the second thing",
     "Merge pull request #7 from alice/feature",
     "Changelog regenerated from the commit titles",
+    "Regenerate the changelog",
     "Document how the second thing starts",
     "",
     "Test the second thing against a fake",
