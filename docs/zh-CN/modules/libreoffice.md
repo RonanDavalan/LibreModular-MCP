@@ -142,6 +142,8 @@ LIBREMODULAR_TOKEN_PATH=/home/alice/.config/libremodular-mcp/token \
 
 **即使没有打开任何文档，脚本也会运行。** 此时 `doc` 为 `None`，而 `uno`、`ctx` 和 `desktop` 照常提供，所以脚本可以自己创建文档：
 
+LibreOffice 的启动界面不是文档：当窗口只显示该界面时运行的脚本，同样得到值为 `None` 的 `doc`（已在虚拟 X 显示上带窗口试过，LibreOffice 26.8.3.1）。
+
 ```python
 if doc is None:
     doc = desktop.loadComponentFromURL('private:factory/scalc', '_blank', 0, ())

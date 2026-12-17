@@ -219,6 +219,10 @@ pertenece a otro usuario, es accesible al grupo o a otros, o no es un token crea
 **Un script se ejecuta incluso cuando no hay ningún documento abierto.** Entonces `doc` es `None`, y `uno`, `ctx` y
 `desktop` se proporcionan como de costumbre, para que el script pueda crear él mismo el documento:
 
+La pantalla de inicio de LibreOffice no es un documento: un script ejecutado mientras la ventana solo muestra esa
+pantalla recibe también `doc` igual a `None` (probado con una ventana en una pantalla X virtual,
+LibreOffice 26.8.3.1).
+
 ```python
 if doc is None:
     doc = desktop.loadComponentFromURL('private:factory/scalc', '_blank', 0, ())

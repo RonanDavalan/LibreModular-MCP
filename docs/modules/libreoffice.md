@@ -219,6 +219,9 @@ belongs to another user, is open to the group or others, or is not a token made 
 **A script runs even when no document is open.** Then `doc` is `None`, and `uno`, `ctx` and
 `desktop` are provided as usual, so the script can create the document itself:
 
+LibreOffice's start screen is not a document: a script run while the window shows only that screen gets `doc` as
+`None` too (tried with a window on a virtual X display, LibreOffice 26.8.3.1).
+
 ```python
 if doc is None:
     doc = desktop.loadComponentFromURL('private:factory/scalc', '_blank', 0, ())

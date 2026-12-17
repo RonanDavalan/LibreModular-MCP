@@ -29,7 +29,7 @@ from bridge_support import (
     returns_in_time,
     running,
 )
-from fake_uno import Desktop, Document, Office, Other, installed
+from fake_uno import Desktop, Document, Office, Other, StartCenter, installed
 
 ADAPTER = load_adapter("uno")
 CORE = load_core()
@@ -561,6 +561,29 @@ def check_a_script_creates_the_first_document_and_the_next_request_sees_it(modul
     return problems
 
 
+def check_the_start_center_is_no_document(module):
+    """L'écran de démarrage seul : le script reçoit doc à None, peut créer un document, et l'état n'en
+    décrit aucun."""
+    problems = []
+    for family, factory in (("writer", "swriter"), ("calc", "scalc"), ("impress", "simpress")):
+        start = StartCenter()
+        office = office_with(current=start)
+        state = state_of(module, office, family)
+        if state.get("state") != {"documents": [], "active": None}:
+            problems.append("%s: state %r" % (family, state.get("state")))
+        script = (
+            "before = doc is None\n"
+            "doc = desktop.loadComponentFromURL('private:factory/%s', '_blank', 0, ())\n"
+            "result = before" % factory
+        )
+        answer = run_script(module, office, family, script)
+        if answer.get("ok") is not True:
+            problems.append("%s: the script was refused: %r" % (family, answer.get("error")))
+        elif answer["result"] is not True or len(office.desktop.documents) != 1:
+            problems.append("%s: result %r" % (family, answer["result"]))
+    return problems
+
+
 def _adapter_refusing_when_there_is_no_document():
     """Un adaptateur qui arrête la requête quand LibreOffice n'a aucun document courant : le défaut qui
     empêchait le Hub de créer le premier document."""
@@ -613,6 +636,22 @@ class ScriptTests(CheckCase):
         self.must_fail(
             check_a_script_without_a_document_runs_with_doc_none(_adapter_refusing_when_there_is_no_document())
         )
+
+    def test_the_start_center_is_no_document(self):
+        self.must_pass(check_the_start_center_is_no_document(ADAPTER))
+
+    def test_counter_proof_a_start_center_taken_for_a_document_is_detected(self):
+        defective = defective_adapter("uno", "    if _is_start_center(component):\n", "    if False:\n")
+        self.must_fail(check_the_start_center_is_no_document(defective))
+
+    def test_the_refusal_names_the_documents_with_their_article(self):
+        writer, _, impress = three_families()
+        for current, family, message in (
+            (writer, "impress", "the active document is a writer document, not an impress document"),
+            (impress, "calc", "the active document is an impress document, not a calc document"),
+        ):
+            answer = run_script(ADAPTER, office_with(current, current=current), family, "result = 1")
+            self.assertEqual(answer["error"]["message"], message)
 
     def test_a_script_creates_the_first_document_and_the_next_request_sees_it(self):
         self.must_pass(check_a_script_creates_the_first_document_and_the_next_request_sees_it(ADAPTER))

@@ -208,6 +208,10 @@ die Gruppe oder andere zugänglich ist oder kein Token ist, das `libremodular-mc
 **Ein Skript läuft auch dann, wenn kein Dokument geöffnet ist.** Dann ist `doc` gleich `None`, und `uno`, `ctx` und
 `desktop` stehen wie gewohnt zur Verfügung, sodass das Skript das Dokument selbst erstellen kann:
 
+Der Startbildschirm von LibreOffice ist kein Dokument: Auch ein Skript, das läuft, während das Fenster nur diesen
+Bildschirm zeigt, erhält `doc` gleich `None` (erprobt mit einem Fenster auf einem virtuellen X-Display,
+LibreOffice 26.8.3.1).
+
 ```python
 if doc is None:
     doc = desktop.loadComponentFromURL('private:factory/scalc', '_blank', 0, ())

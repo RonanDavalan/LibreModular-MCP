@@ -173,6 +173,17 @@ class Other:
         return False
 
 
+class StartCenter:
+    """L'écran de démarrage : LibreOffice le donne comme composant courant quand aucun document n'est ouvert."""
+
+    def __init__(self):
+        self.exports = []
+        self.forbidden_calls = []
+
+    def supportsService(self, name):
+        return name == "com.sun.star.frame.StartModule"
+
+
 class Office:
     """Le processus LibreOffice : il écoute ou non, et a un bureau et une version."""
 

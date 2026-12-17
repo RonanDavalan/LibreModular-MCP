@@ -203,6 +203,9 @@ processus. Il refuse de démarrer si le fichier de jeton est un lien, appartient
 **Un script s'exécute même quand aucun document n'est ouvert.** `doc` vaut alors `None`, et `uno`, `ctx` et `desktop` sont
 fournis comme d'habitude : le script peut donc créer lui-même le document :
 
+L'écran de démarrage de LibreOffice n'est pas un document : un script exécuté pendant que la fenêtre ne montre que cet
+écran reçoit lui aussi `doc` à `None` (essayé avec une fenêtre sur un écran X virtuel, LibreOffice 26.8.3.1).
+
 ```python
 if doc is None:
     doc = desktop.loadComponentFromURL('private:factory/scalc', '_blank', 0, ())

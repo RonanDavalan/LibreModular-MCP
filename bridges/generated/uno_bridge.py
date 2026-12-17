@@ -993,6 +993,8 @@ UNKNOWN = "unknown"
 VERSION_NODE = "/org.openoffice.Setup/Product"
 VERSION_KEY = "ooSetupVersionAboutBox"
 PARAGRAPH_SERVICE = "com.sun.star.text.Paragraph"
+# L'écran de démarrage est le composant courant quand aucun document n'est ouvert, sans être un document.
+START_CENTER_SERVICE = "com.sun.star.frame.StartModule"
 
 # Le service qui identifie chaque famille de document : un document n'en a qu'un.
 FAMILY_SERVICES = {
@@ -1108,6 +1110,17 @@ def _family_of(component):
     return None
 
 
+def _is_start_center(component):
+    try:
+        return bool(component.supportsService(START_CENTER_SERVICE))
+    except Exception:
+        return False
+
+
+def _with_article(family):
+    return "%s %s document" % ("an" if family[0] in "aeiou" else "a", family)
+
+
 def _title(component):
     try:
         title = component.Title
@@ -1130,15 +1143,17 @@ def _documents(desktop):
 
 def _current_document(desktop, family):
     """Le document courant, qui doit être de `family` ; None quand LibreOffice n'a aucun document
-    courant, pour qu'un script puisse créer le premier."""
+    courant ou ne montre que son écran de démarrage, pour qu'un script puisse créer le premier."""
     component = desktop.getCurrentComponent()
     if component is None:
+        return None
+    if _is_start_center(component):
         return None
     actual = _family_of(component)
     if actual != family:
         raise WrongDocumentType(
-            "the active document is %s, not a %s document"
-            % ("a %s document" % actual if actual else "of another kind", family)
+            "the active document is %s, not %s"
+            % (_with_article(actual) if actual else "of another kind", _with_article(family))
         )
     return component
 
