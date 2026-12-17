@@ -108,6 +108,7 @@ Nothing outlives the call: every process started by a script ends with it, and w
 ## What does not work inside the sandbox
 
 - Any network access, `/dev/tcp` included.
+- LaTeX, unless the operator declares the configuration of TeX: see [the guide that chains a figure, a text and a PDF](../guides/figure-text-pdf.md).
 - `whoami`, `id -un` and everything that reads the account database: there is no `/etc/passwd`.
 - The kernel keyring, `io_uring` and new user namespaces.
 - The programs a script can call are those of the system directories mounted read-only.

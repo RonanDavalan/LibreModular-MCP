@@ -236,6 +236,8 @@ Le moteur `piper` est celui dont le programme n'est pas un paquet de Debian 13 :
 
 La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` et `asymptote`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien. La liste des moteurs, avec les versions essayées et, pour chaque moteur du mode `cli`, la note que le modèle lit, est dans [docs/ENGINES.md](../ENGINES.md), produit à partir de leurs descriptions.
 
+Les moteurs s'enchaînent. [Une figure, un texte, un PDF et un regard sur ses pages](../guides/figure-text-pdf.md) (en anglais) : `asymptote` dessine, `bash` lance Pandoc et `pdf` montre chaque page, si bien que le modèle voit un défaut et le corrige.
+
 Dans les modes `tcp` et `uno`, le Hub ne démarre, ne ferme ni n'arrête jamais une application à la demande du
 modèle : les ponts et les applications démarrent sur un geste explicite de l'opérateur, décrit dans chaque
 guide, `libremodular-launch libreoffice` démarre LibreOffice et son pont, et `libremodular-launch jack` démarre le pont du serveur de son (les autres applications se

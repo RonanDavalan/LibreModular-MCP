@@ -239,6 +239,8 @@ The `piper` engine is the one whose program is not a package of Debian 13: you i
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` and `asymptote` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
 
+Engines can be chained. [A figure, a text, a PDF, and a look at its pages](docs/guides/figure-text-pdf.md) has `asymptote` draw, `bash` run Pandoc and `pdf` show each page, so that the model sees a fault and corrects it.
+
 In the `tcp` and `uno` modes the Hub never starts, closes or stops an application on the model's
 request: bridges and applications start on an explicit gesture of the operator, described in each
 guide, and `libremodular-launch libreoffice` starts LibreOffice and its bridge, and `libremodular-launch jack` starts the bridge of the sound server (the other

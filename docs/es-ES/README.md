@@ -233,6 +233,8 @@ El motor `piper` es aquel cuyo programa no es un paquete de Debian 13: usted ins
 
 La documentación de los motores se escribe solo en inglés: sus lectores son sobre todo modelos, y mantenerla en varios idiomas consume recursos que rinden más en los motores. Esto vale para las guías de los motores `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` y `asymptote`. `libremodular-mcp engines` enumera los motores del binario, dice cuáles encuentran su programa en la máquina y da las líneas de configuración que los activan; la orden no cambia nada. La lista de los motores, con las versiones probadas y, para cada motor del modo `cli`, la nota que lee el modelo, está en [docs/ENGINES.md](../ENGINES.md), generada a partir de sus descripciones.
 
+Los motores se pueden encadenar. [Una figura, un texto, un PDF y una mirada a sus páginas](../guides/figure-text-pdf.md) (en inglés): `asymptote` dibuja, `bash` ejecuta Pandoc y `pdf` muestra cada página, de modo que el modelo ve un defecto y lo corrige.
+
 En los modos `tcp` y `uno`, el Hub nunca inicia, cierra ni detiene una aplicación a petición del modelo: los
 puentes y las aplicaciones se inician con un gesto explícito del operador, descrito en cada guía, y `libremodular-launch libreoffice` inicia LibreOffice y su puente, y `libremodular-launch jack` inicia el puente del servidor de sonido (las demás aplicaciones se inician a mano). En el
 modo `cli`, el Hub inicia un proceso del motor por script y, para Inkscape, ejecuta `inkscape` una vez para exportar

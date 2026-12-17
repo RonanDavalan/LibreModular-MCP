@@ -238,6 +238,8 @@ Die Engine `piper` ist die, deren Programm kein Paket von Debian 13 ist: Sie ins
 
 Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic` und `asymptote`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
 
+Engines lassen sich verketten. [Eine Abbildung, ein Text, ein PDF und ein Blick auf seine Seiten](../guides/figure-text-pdf.md) (auf Englisch): `asymptote` zeichnet, `bash` startet Pandoc und `pdf` zeigt jede Seite, sodass das Modell einen Fehler sieht und behebt.
+
 In den Modi `tcp` und `uno` startet, schließt oder beendet der Hub nie eine Anwendung auf Wunsch des Modells:
 Brücken und Anwendungen starten auf eine ausdrückliche Geste des Bedieners, die in jedem Leitfaden beschrieben
 ist, `libremodular-launch libreoffice` startet LibreOffice und seine Brücke, und `libremodular-launch jack` startet die Brücke des Soundservers (die anderen Anwendungen werden von
