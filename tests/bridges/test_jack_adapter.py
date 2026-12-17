@@ -94,9 +94,11 @@ class CheckCase(unittest.TestCase):
 def state_of(module, capture_path=None):
     with running(CORE, adapter=module.ADAPTER()) as bridge:
         client = Client(bridge.port)
-        client.hello()
-        answer = client.request({"id": "r1", "type": "state", "capture_path": capture_path})
-        client.close()
+        try:
+            client.hello()
+            answer = client.request({"id": "r1", "type": "state", "capture_path": capture_path})
+        finally:
+            client.close()
     return answer
 
 
@@ -104,9 +106,11 @@ def run_scripts(module, scripts):
     """Les réponses de plusieurs scripts envoyés l'un après l'autre à un même pont."""
     with running(CORE, adapter=module.ADAPTER()) as bridge:
         client = Client(bridge.port)
-        client.hello()
-        answers = [client.request(execute(script)) for script in scripts]
-        client.close()
+        try:
+            client.hello()
+            answers = [client.request(execute(script)) for script in scripts]
+        finally:
+            client.close()
     return answers
 
 
