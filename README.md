@@ -269,6 +269,8 @@ kernel has it, and a system call filter) inside it. A script there sees:
 - the directories you declare, and nothing else of yours;
 - an empty home directory and `/tmp`, in memory, gone when the script ends;
 - no network at all, no local socket of the machine, not even a server on `127.0.0.1`;
+- no graphics card, unless you set `gpu = true` for an engine that takes it (`godot`): its scripts then reach the card and its
+  kernel driver (see [the guide](docs/modules/godot.md));
 - never the token, the configuration or the audit journal, even under a directory you declare.
 
 Two lists in the configuration open your files to these engines, both empty by default:

@@ -146,7 +146,8 @@ fn build_cli(
         config::environment_values(&INHERITED_VARIABLES),
         Arc::new(HubWorkFiles),
     )
-    .with_exchange_dir(shared.exchange_dir.clone());
+    .with_exchange_dir(shared.exchange_dir.clone())
+    .with_gpu(settings.gpu);
     Arc::new(match &shared.sandbox {
         Some(sandbox) => module.with_sandbox(Arc::clone(sandbox)),
         None => module,

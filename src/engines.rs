@@ -252,6 +252,9 @@ pub struct SandboxSpec {
     pub read: Vec<String>,
     /// Le nombre de processus et de fils que le bac peut tenir à la fois.
     pub processes: u32,
+    /// L'opérateur peut ouvrir la carte graphique à ce moteur ; fermée tant qu'il ne le demande pas.
+    #[serde(default)]
+    pub gpu: bool,
 }
 
 /// Comment le Hub joint un moteur, avec ses réglages par défaut.

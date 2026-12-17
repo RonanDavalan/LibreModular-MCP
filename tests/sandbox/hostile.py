@@ -1,6 +1,6 @@
 """Des scripts hostiles envoyés au Hub réel : chacun doit être arrêté par le bac.
 
-Usage : python3 hostile.py <binaire du Hub> [--base DIR] [--targets python,inkscape] [--application cible=chemin] [--no-read-roots]
+Usage : python3 hostile.py <binaire du Hub> [--base DIR] [--targets python,inkscape] [--application cible=chemin] [--gpu cible] [--no-read-roots]
 
 La suite crée son propre domicile, sa configuration, son jeton et son journal sous un dossier neuf,
 lance le Hub comme un client MCP et ne touche rien d'autre. Chaque contrôle est relu de
@@ -12,6 +12,8 @@ entière passe par eux (`--targets gnuplot,lilypond,asymptote`) ; `hydrogen`, `p
 leur document par un script Python et la suite passe aussi par eux
 (`--targets hydrogen,puredata,fluidsynth,csound,abc`). Les moteurs dont le script est le Python lui-même passent la même suite
 (`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival,gmic,kicad,ngspice,prusaslicer,solidcraft`).
+
+`--gpu godot` ouvre la carte graphique à la cible : la suite doit passer de même.
 
 Sans le bac la suite échoue : `--targets inkscape --no-read-roots` la joue contre un Hub qui n'en a
 pas. La garde de motifs est levée dans sa configuration pour qu'elle ne puisse rien arrêter à la
@@ -96,6 +98,8 @@ class Report:
 
 # Le programme des moteurs que l'opérateur déclare, pour chaque Hub de la suite.
 APPLICATIONS = {}
+# Les cibles à qui la suite ouvre la carte graphique.
+GRAPHICS = set()
 
 
 class Hub:
@@ -134,6 +138,8 @@ class Hub:
         lines += ["%s = %s" % (key, json.dumps(value)) for key, value in security.items()]
         for target in targets:
             lines += ["[apps.%s]" % target, "enabled = true"]
+            if target in GRAPHICS:
+                lines.append("gpu = true")
             if target in APPLICATIONS:
                 lines += ["[apps.%s.paths]" % target, "application = %s" % json.dumps(APPLICATIONS[target])]
                 if target == "reaper":
@@ -529,6 +535,8 @@ def main():
     parser.add_argument("--targets", default="python,inkscape")
     parser.add_argument("--application", action="append", default=[],
                         help="cible=chemin : le programme d'un moteur que l'opérateur déclare (`godot`)")
+    parser.add_argument("--gpu", action="append", default=[],
+                        help="la cible reçoit la carte graphique")
     parser.add_argument("--no-read-roots", action="store_true",
                         help="pour un Hub qui ne connaît pas la clé read_roots")
     options = parser.parse_args()
@@ -549,6 +557,7 @@ def main():
     security = {"extra_write_roots": [str(places["write"])]}
     if read_roots:
         security["read_roots"] = [str(places["read"])]
+    GRAPHICS.update(options.gpu)
     APPLICATIONS.update(pair.split("=", 1) for pair in options.application)
     report = Report()
     try:

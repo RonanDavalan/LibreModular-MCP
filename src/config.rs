@@ -69,6 +69,8 @@ pub struct AppDefaults {
     pub port: Option<u16>,
     pub uno_port: Option<u16>,
     pub bridge_port: Option<u16>,
+    /// L'opérateur peut ouvrir la carte graphique à ce moteur.
+    pub gpu: bool,
 }
 
 impl AppDefaults {
@@ -88,6 +90,7 @@ impl AppDefaults {
             port,
             uno_port,
             bridge_port,
+            gpu: matches!(&engine.connection, Connection::Cli(cli) if cli.sandbox.gpu),
         }
     }
 }
@@ -248,6 +251,8 @@ pub struct AppSettings {
     pub bridge_port: Option<u16>,
     /// Les chemins que l'opérateur déclare pour un moteur dont la description les laisse à sa charge.
     pub paths: BTreeMap<String, String>,
+    /// Les scripts de ce moteur reçoivent la carte graphique.
+    pub gpu: bool,
     /// La description de la cible.
     pub engine: &'static Engine,
 }
@@ -264,6 +269,7 @@ impl AppSettings {
             uno_port: defaults.uno_port,
             bridge_port: defaults.bridge_port,
             paths: BTreeMap::new(),
+            gpu: false,
             engine,
         }
     }
@@ -413,6 +419,7 @@ struct RawApp {
     uno_port: Option<i64>,
     bridge_port: Option<i64>,
     paths: Option<BTreeMap<String, String>>,
+    gpu: Option<bool>,
 }
 
 /// Les chemins déclarés pour un moteur : seuls les noms que sa description laisse à l'opérateur,
@@ -445,6 +452,17 @@ fn declared_paths(
         }
     }
     Ok(given)
+}
+
+/// La clé `gpu` n'est admise que pour un moteur dont la description la prévoit.
+fn declared_gpu(engine: &Engine, given: Option<bool>, name: &str) -> Result<bool, ConfigError> {
+    let allowed = matches!(&engine.connection, Connection::Cli(cli) if cli.sandbox.gpu);
+    if given.is_some() && !allowed {
+        return Err(invalid(format!(
+            "apps.{name}.gpu is not a setting of this engine"
+        )));
+    }
+    Ok(given.unwrap_or(false))
 }
 
 fn position(text: &str, offset: usize) -> (usize, usize) {
@@ -643,7 +661,7 @@ fn validate_apps(
         let defaults = AppSettings::of(engine);
         let name = defaults.name;
         let given = raw.remove(name);
-        let (enabled, mode, port_value, uno_value, bridge_value, paths_value) = match given {
+        let (enabled, mode, port_value, uno_value, bridge_value, paths_value, gpu) = match given {
             Some(table) => (
                 table.enabled,
                 table.mode,
@@ -651,8 +669,9 @@ fn validate_apps(
                 table.uno_port,
                 table.bridge_port,
                 table.paths,
+                table.gpu,
             ),
-            None => (None, None, None, None, None, None),
+            None => (None, None, None, None, None, None, None),
         };
         let mode = match mode {
             None => defaults.mode,
@@ -675,6 +694,7 @@ fn validate_apps(
                 &format!("apps.{name}.bridge_port"),
             )?,
             paths: declared_paths(engine, paths_value, name)?,
+            gpu: declared_gpu(engine, gpu, name)?,
             ..defaults
         });
     }

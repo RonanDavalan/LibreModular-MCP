@@ -4,7 +4,8 @@
 The answer to `get_state` before any script, the script of this guide drawn and its result read, a 2D drawing, a picture of
 3840x2160, a scene written to a .glb file and read back, parse and runtime errors, a script without `run`, and attempts to
 read the token and a file of the home directory, to reach a network or a local socket and to write outside the declared
-directories were observed through the Hub. It is not available on Windows.
+directories were observed through the Hub. Drawing with the graphics card was tried with an NVIDIA GeForce RTX 3060 and
+the proprietary driver 590.48.01; no other card or driver was tried. It is not available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.
@@ -15,11 +16,12 @@ The script is GDScript. The Hub builds a throwaway project around it, adds your 
 `run` function, and saves what the window shows to `LMM_SHARED_DIR/godot.png`. Everything happens in one process per call,
 inside a sandbox: the scene does not stay open between two calls.
 
-**The picture is drawn in software, on a virtual display.** `godot --headless` draws nothing, and the sandbox has no local
+**The picture is drawn on a virtual display, in software unless you open the graphics card.** `godot --headless` draws nothing, and the sandbox has no local
 socket on which a display server could listen. For each call the engine starts `Xvfb` inside the sandbox and compiles a
-small C library (`engines/display.shim.c`) that connects Godot to it through socket pairs. No real display, graphics card or
-socket of the machine is used. The renderer is Godot's Compatibility renderer (OpenGL) on Mesa's `llvmpipe`: there is no
-SDFGI or volumetric fog, and a heavy scene takes time.
+small C library (`engines/display.shim.c`) that connects Godot to it through socket pairs. No real display or socket of
+the machine is used. By default no graphics card is used either: the renderer is Godot's Compatibility renderer (OpenGL)
+on Mesa's `llvmpipe`, there is no SDFGI or volumetric fog, and a heavy scene takes time. See *Drawing with the graphics
+card* below.
 
 ## Godot is yours to install
 
@@ -53,6 +55,29 @@ extra_write_roots = []
 
 What to adapt: the two paths are yours. `get_state("godot")` says whether the program is found, and its version.
 
+## Drawing with the graphics card
+
+```toml
+[apps.godot]
+enabled = true
+gpu = true
+```
+
+`gpu` is absent, and so `false`, until you write it. With it, the sandbox of each script also holds the devices of the
+card (`/dev/dri`, `/dev/nvidia*`) and, read-only, the parts of `/sys` its driver reads; Godot draws with Vulkan and the
+Forward+ renderer, off screen, and the first line of `stdout` is `drawn by <name of the card>`. When Godot finds no card
+it can use, the script stops with that reason instead of drawing in software.
+
+**What it costs in isolation.** A script of the model now talks to the graphics driver of the kernel: a flaw of that driver
+is within its reach, which is not so in software. Open the card only when you need it. The other processes of the engine
+(version, state) do not receive it. The address space of a script rises from 2 GiB to 8 GiB, because the NVIDIA driver
+does not compile its programs under 4 GiB.
+
+Measured on the machine above, with the first script of this guide: 4.6 s without the card and 5.1 s with it at
+1280x720 (about 3 s of the second go to compiling shaders, which the empty home of the sandbox does not keep from one call
+to the next); 10.3 s without and 5.5 s with it at 3840x2160. A 3840x2160 scene of 625 spheres with SDFGI, volumetric fog
+and ambient occlusion took 10 s with the card; in software it did not finish within 30 s or ran out of the 2 GiB.
+
 ## What a script sees
 
 | Content | Access |
@@ -63,7 +88,8 @@ What to adapt: the two paths are yours. `get_state("godot")` says whether the pr
 | The directories of `extra_write_roots` | Read and write |
 | A home directory at the usual path, and `/tmp` | Empty at the start of each script, in memory, gone at the end |
 | The token, the configuration and the audit journal of the Hub | None, even under a declared directory |
-| The network, the real display, the graphics card and the local sockets of the machine | None |
+| The graphics card | None, unless `gpu = true` |
+| The network, the real display and the local sockets of the machine | None |
 
 ## Writing a script
 
@@ -173,14 +199,14 @@ replaced it.
 |---|---|
 | Wall-clock time | `default_timeout_s` (30 s by default); every process of the sandbox is then killed, and the answer is `timeout`. A background job runs for at most `background_timeout_s` (3600 s by default) instead. |
 | `RLIMIT_CPU` | The delay multiplied by the number of processors, per process |
-| `RLIMIT_AS` (address space) | 2 GiB per process |
+| `RLIMIT_AS` (address space) | 2 GiB per process; 8 GiB for a script when `gpu = true` |
 | `RLIMIT_NOFILE` | 256 open files |
 | Processes and threads at once | 256 |
 | Home directory, `/tmp` and `/dev/shm` | 256 MiB each |
 
 ## What does not work
 
-- The Forward+ and Mobile renderers, and whatever only they draw.
+- Without `gpu = true`, the Forward+ and Mobile renderers, and whatever only they draw.
 - Sound: the audio driver is a dummy one.
 - C# scripts: the engine runs the standard build and GDScript.
 - Imported resources (`load` of a `.png` or a `.glb` file) and editor plugins.

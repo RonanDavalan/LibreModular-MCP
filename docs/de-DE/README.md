@@ -267,6 +267,8 @@ Kernel es hat, und einem Filter für Systemaufrufe) darin. Ein Skript sieht dort
 - die Verzeichnisse, die Sie angeben, und sonst nichts von Ihnen;
 - ein leeres Home-Verzeichnis und `/tmp`, im Arbeitsspeicher, die mit dem Ende des Skripts verschwinden;
 - gar kein Netzwerk, keinen lokalen Socket der Maschine, nicht einmal einen Server auf `127.0.0.1`;
+- keine Grafikkarte, außer Sie setzen `gpu = true` für eine Engine, die sie nimmt (`godot`): Ihre Skripte erreichen dann die
+  Karte und deren Kerneltreiber (siehe [den Leitfaden](../modules/godot.md));
 - nie das Token, die Konfiguration oder das Audit-Journal, auch nicht unter einem Verzeichnis, das Sie angeben.
 
 Zwei Listen der Konfiguration öffnen Ihre Dateien für diese Engines, beide sind standardmäßig leer:

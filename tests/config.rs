@@ -78,7 +78,7 @@ fn values_are_read_and_applications_activate_in_registry_order() {
     assert_eq!(config.security().extra_write_roots, ["/home/alice/exports"]);
 }
 
-const INVALID: [&str; 28] = [
+const INVALID: [&str; 31] = [
     "[hub]\nbogus = 1\n",
     "[bogus]\nx = 1\n",
     "[apps.nosuchapp]\nenabled = true\n",
@@ -104,6 +104,9 @@ const INVALID: [&str; 28] = [
     "[apps.piper.paths]\nvoices = 'relative/dir'\n",
     "[apps.piper.paths]\nelsewhere = '/usr/bin/piper'\n",
     "[apps.gimp.paths]\napplication = '/usr/bin/gimp'\n",
+    "[apps.blender]\ngpu = true\n",
+    "[apps.piper]\ngpu = false\n",
+    "[apps.godot]\ngpu = 'yes'\n",
     "[apps.piper.paths]\nvoices = \"/a\\u0001b\"\n",
     "this is not toml",
     "[hub]\nmax_script_bytes = 2048\nmax_script_bytes = 4096\n",
@@ -136,6 +139,14 @@ fn an_engine_takes_the_paths_its_description_leaves_to_the_operator() {
     );
     assert_eq!(piper.paths.get("voices").map(String::as_str), Some(voices));
     assert!(config.app("espeak").expect("espeak").paths.is_empty());
+}
+
+#[test]
+fn the_graphics_card_stays_closed_until_the_operator_opens_it_to_an_engine() {
+    let gpu = |text: &str| parse(text).expect("valid").app("godot").expect("godot").gpu;
+    assert!(!gpu(""));
+    assert!(!gpu("[apps.godot]\nenabled = true\n"));
+    assert!(gpu("[apps.godot]\nenabled = true\ngpu = true\n"));
 }
 
 #[test]

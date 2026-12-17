@@ -20,9 +20,9 @@ use common::binary::BINARY;
 use libremodular_mcp::config::Limits;
 use libremodular_mcp::engines::{Catalog, CliSpec, Connection};
 use libremodular_mcp::modules::inkscape::{InkscapeModule, default_paths};
-use libremodular_mcp::modules::{Module, ModuleError};
+use libremodular_mcp::modules::{Module, ModuleError, ProcessSpec};
 use libremodular_mcp::registry::HubWorkFiles;
-use libremodular_mcp::sandbox::Sandbox;
+use libremodular_mcp::sandbox::{Access, Sandbox};
 
 fn python_engine() -> &'static CliSpec {
     match &Catalog::embedded()
@@ -109,6 +109,57 @@ fn the_script_runs_when_the_sandbox_can_be_set_up() {
         "an own process space and an empty home"
     );
     assert!(module.health().connected);
+}
+
+/// Les arguments de bubblewrap d'un script dont le bac reçoit ou non la carte.
+fn arguments(gpu: bool) -> Result<Vec<String>, String> {
+    let spec = ProcessSpec {
+        program: "/usr/bin/true".into(),
+        args: Vec::new(),
+        current_dir: "/".into(),
+        env: Vec::new(),
+    };
+    let access = Access {
+        processes: 16,
+        gpu,
+        ..Access::default()
+    };
+    let wrapped = Sandbox::new(BINARY.into()).wrap(&spec, &access)?;
+    Ok(wrapped
+        .args
+        .iter()
+        .map(|argument| argument.to_string_lossy().into_owned())
+        .collect())
+}
+
+#[test]
+fn the_sandbox_holds_no_device_of_the_machine_unless_the_card_is_asked_for() {
+    let closed = arguments(false).expect("wrap");
+    assert!(!closed.iter().any(|argument| argument == "--dev-bind"));
+    assert!(!closed.iter().any(|argument| argument.starts_with("/sys")));
+    let card = Path::new("/dev/dri").exists() || Path::new("/dev/nvidiactl").exists();
+    match arguments(true) {
+        Ok(open) => {
+            assert!(card);
+            let bound: Vec<&String> = open
+                .windows(2)
+                .filter(|pair| pair[0] == "--dev-bind")
+                .map(|pair| &pair[1])
+                .collect();
+            assert!(!bound.is_empty());
+            for device in bound {
+                assert!(
+                    device == "/dev/dri" || device.starts_with("/dev/nvidia"),
+                    "{device}"
+                );
+            }
+            assert!(!open.iter().any(|argument| argument == "/sys"));
+        }
+        Err(why) => {
+            assert!(!card, "{why}");
+            assert!(why.contains("no graphics device"), "{why}");
+        }
+    }
 }
 
 #[test]

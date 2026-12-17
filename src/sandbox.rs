@@ -47,6 +47,8 @@ pub struct Access {
     pub operator: OperatorRoots,
     /// La borne du nombre de processus et de fils.
     pub processes: u32,
+    /// Les fichiers de la carte graphique sont montés : le script atteint son pilote dans le noyau.
+    pub gpu: bool,
 }
 
 /// Ce que la commande reçoit des répertoires que l'opérateur déclare.
@@ -179,6 +181,51 @@ fn push(args: &mut Vec<OsString>, option: &str, paths: &[&Path]) {
     args.extend(paths.iter().map(|path| path.as_os_str().to_owned()));
 }
 
+/// Les fichiers d'une carte graphique sous `dev` : ceux du rendu direct et ceux du pilote de NVIDIA.
+///
+/// # Erreurs
+/// Aucun n'existe.
+#[cfg(target_os = "linux")]
+fn graphics_devices(dev: &Path) -> Result<Vec<PathBuf>, String> {
+    let entries = std::fs::read_dir(dev)
+        .map_err(|why| format!("the graphics card cannot be looked for: {why}"))?;
+    let mut devices: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name == "dri" || name.starts_with("nvidia")
+        })
+        .map(|entry| entry.path())
+        .collect();
+    if devices.is_empty() {
+        return Err("gpu is set but this machine has no graphics device".to_owned());
+    }
+    devices.sort();
+    Ok(devices)
+}
+
+/// Ce que le pilote lit sous `sys` pour reconnaître la carte : ses modules, les périphériques PCI et
+/// leurs classes de rendu. Le reste de `/sys` n'est pas montré.
+#[cfg(target_os = "linux")]
+fn graphics_trees(sys: &Path) -> Vec<PathBuf> {
+    let named = |directory: &str, prefix: &'static str| {
+        std::fs::read_dir(sys.join(directory))
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .filter(move |entry| entry.file_name().to_string_lossy().starts_with(prefix))
+            .map(|entry| entry.path())
+    };
+    let mut trees: Vec<PathBuf> = named("module", "nvidia")
+        .chain(named("devices", "pci"))
+        .chain(["bus/pci", "class/drm", "dev/char"].map(|tree| sys.join(tree)))
+        .filter(|tree| tree.exists())
+        .collect();
+    trees.sort();
+    trees
+}
+
 /// Dit si un répertoire déclaré, ses liens suivis, désigne des fichiers et non un système du noyau.
 #[cfg(target_os = "linux")]
 fn is_operator_files(root: &Path) -> bool {
@@ -209,6 +256,8 @@ enum Mount {
     Tmpfs,
     Proc,
     Dev,
+    /// Un périphérique de l'hôte, à la même adresse.
+    Device,
     Link(PathBuf),
     ReadOnly(PathBuf),
     Writable(PathBuf),
@@ -219,7 +268,7 @@ impl Mount {
     /// À la même profondeur, ce qui est déclaré recouvre ce qui est jetable, et l'écriture la lecture.
     fn rank(&self) -> u8 {
         match self {
-            Mount::Tmpfs | Mount::Proc | Mount::Dev => 0,
+            Mount::Tmpfs | Mount::Proc | Mount::Dev | Mount::Device => 0,
             Mount::Link(_) => 1,
             Mount::ReadOnly(_) => 2,
             Mount::Writable(_) => 3,
@@ -262,6 +311,14 @@ impl Plan {
         plan.add(PathBuf::from("/dev/shm"), Mount::Tmpfs);
         plan.add(PathBuf::from("/tmp"), Mount::Tmpfs);
         plan.add(home.to_path_buf(), Mount::Tmpfs);
+        if access.gpu {
+            for device in graphics_devices(Path::new("/dev"))? {
+                plan.add(device, Mount::Device);
+            }
+            for tree in graphics_trees(Path::new("/sys")) {
+                plan.add(tree.clone(), Mount::ReadOnly(tree));
+            }
+        }
         let mut system_trees: Vec<&Path> = Vec::new();
         let mut system: Vec<&PathBuf> = access.system.iter().collect();
         system.sort_by_key(|path| path.components().count());
@@ -444,6 +501,7 @@ impl Plan {
                 }
                 Mount::Proc => push(args, "--proc", &[destination]),
                 Mount::Dev => push(args, "--dev", &[destination]),
+                Mount::Device => push(args, "--dev-bind", &[destination, destination]),
                 Mount::Link(target) => push(args, "--symlink", &[target, destination]),
                 Mount::ReadOnly(source) => push(args, "--ro-bind", &[source, destination]),
                 Mount::Writable(source) => push(args, "--bind", &[source, destination]),
@@ -460,7 +518,7 @@ impl Plan {
         for (destination, mount) in &self.mounts {
             let option = match mount {
                 Mount::ReadOnly(_) | Mount::Proc => "--read",
-                Mount::Writable(_) | Mount::Tmpfs | Mount::Dev => "--write",
+                Mount::Writable(_) | Mount::Tmpfs | Mount::Dev | Mount::Device => "--write",
                 Mount::Link(_) => continue,
             };
             push(args, option, &[destination]);

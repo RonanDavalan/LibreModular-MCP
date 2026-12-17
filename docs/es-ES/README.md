@@ -260,6 +260,8 @@ tiene, y un filtro de llamadas al sistema) dentro de él. Un script ve allí:
 - el directorio de trabajo (`LMM_WORK_DIR`) y el directorio de intercambio (`LMM_SHARED_DIR`), en lectura y escritura;
 - los directorios que usted declara, y nada más de lo suyo;
 - un directorio personal y un `/tmp` vacíos, en memoria, que desaparecen al terminar el script;
+- ninguna tarjeta gráfica, salvo que escriba `gpu = true` para un motor que la acepte (`godot`): sus scripts alcanzan entonces
+  la tarjeta y su controlador en el núcleo (vea [la guía](../modules/godot.md));
 - ninguna red, ningún socket local de la máquina, ni siquiera un servidor en `127.0.0.1`;
 - nunca el token, la configuración ni el diario de auditoría, ni siquiera bajo un directorio que usted declare.
 

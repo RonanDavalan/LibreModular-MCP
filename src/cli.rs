@@ -152,6 +152,12 @@ pub fn example_config_text() -> String {
         if let Some(port) = defaults.bridge_port {
             lines.push(format!("bridge_port = {port}"));
         }
+        if defaults.gpu {
+            lines.push(
+                "# Lets the scripts reach the graphics card and its kernel driver.".to_owned(),
+            );
+            lines.push("# gpu = false".to_owned());
+        }
         lines.push(String::new());
     }
     lines.join("\n")

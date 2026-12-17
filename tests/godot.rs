@@ -50,6 +50,11 @@ if "--version" in sys.argv:
     sys.exit(0)
 project = sys.argv[sys.argv.index("--path") + 1]
 mode = open(os.path.join(project, "script.gd")).readline().strip()
+if mode == "# drivers":
+    driver = sys.argv[sys.argv.index("--rendering-driver") + 1]
+    open(os.environ["LMM_CAPTURE"], "wb").write(b"\x89PNG\r\n\x1a\n")
+    print('LMM_RESULT: "%s %s"' % (driver, os.environ.get("LMM_GPU", "-")))
+    sys.exit(0)
 assert "func _play():" in open(os.path.join(project, "main.gd")).read()
 client = socket.socket(socket.AF_UNIX)
 client.connect("/tmp/.X11-unix/X" + os.environ["DISPLAY"][1:])
@@ -230,4 +235,26 @@ fn a_display_that_does_not_start_is_said_with_its_reason() {
         "{reply:?}"
     );
     assert!(reply.stderr.contains("no screen"), "{reply:?}");
+}
+
+#[test]
+fn the_card_changes_the_renderer_and_without_it_nothing_changes() {
+    let fixture = Fixture::new();
+    let reply = fixture.run("# drivers\n");
+    assert_eq!(reply.result, json!("opengl3 -"), "{reply:?}");
+    let card = Path::new("/dev/dri").exists() || Path::new("/dev/nvidiactl").exists();
+    let asked = fixture
+        .module()
+        .with_gpu(true)
+        .execute("# drivers\n", 30, &fixture.work);
+    match asked {
+        Ok(reply) => {
+            assert!(card);
+            assert_eq!(reply.result, json!("vulkan 1"), "{reply:?}");
+        }
+        Err(why) => {
+            assert!(!card, "{why:?}");
+            assert!(format!("{why:?}").contains("no graphics device"), "{why:?}");
+        }
+    }
 }

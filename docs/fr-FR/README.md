@@ -265,6 +265,8 @@ le noyau l'a, et un filtre des appels système). Un script y voit :
 - les répertoires que vous déclarez, et rien d'autre de ce qui est à vous ;
 - un répertoire personnel et un `/tmp` vides, en mémoire, qui disparaissent à la fin du script ;
 - aucun réseau, aucune prise locale de la machine, pas même un serveur sur `127.0.0.1` ;
+- aucune carte graphique, sauf si vous écrivez `gpu = true` pour un moteur qui la prend (`godot`) : ses scripts atteignent alors
+  la carte et son pilote dans le noyau (voir [le guide](../modules/godot.md)) ;
 - jamais le jeton, la configuration ni le journal d'audit, même sous un répertoire que vous déclarez.
 
 Deux listes de la configuration ouvrent vos fichiers à ces moteurs, vides par défaut :

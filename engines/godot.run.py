@@ -10,6 +10,8 @@ import tempfile
 import threading
 
 compiler, program, server_program, shim_source, main_source, script = sys.argv[1:7]
+# L'opérateur a ouvert la carte graphique au moteur : Godot dessine par Vulkan.
+card = os.environ.get("LMM_GPU") == "1"
 # Le temps laissé à Godot pour écrire la pile d'une erreur avant d'être arrêté.
 TRACE_DELAY = 0.5
 PROJECT = """config_version=5
@@ -25,9 +27,10 @@ window/size/viewport_height=720
 
 def play(environment, number, connect, project, capture):
     """Joue le projet et rend le code de sortie ; la première erreur de script arrête Godot."""
+    driver, method = ("vulkan", "forward_plus") if card else ("opengl3", "gl_compatibility")
     player = subprocess.Popen(
-        [program, "--display-driver", "x11", "--rendering-driver", "opengl3",
-         "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+        [program, "--display-driver", "x11", "--rendering-driver", driver,
+         "--rendering-method", method, "--audio-driver", "Dummy",
          "--fixed-fps", "60", "--no-header", "--path", project, "--script", "res://main.gd"],
         env=dict(environment, DISPLAY=":" + number, LMM_X_CONNECT=str(connect.fileno()), LMM_CAPTURE=capture),
         pass_fds=(connect.fileno(),), stdin=subprocess.DEVNULL, stderr=subprocess.PIPE,

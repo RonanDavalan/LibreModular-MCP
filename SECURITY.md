@@ -51,5 +51,6 @@ Not in scope:
   PDF form included: that is how the two tools work. The README says it under *What leaves the
   machine*.
 - A write or a read that the operator allows through `read_roots` or `extra_write_roots`.
+- A flaw of the graphics driver reached by the scripts of an engine the operator gave the card (`gpu = true`).
 - Anything that needs the attacker to already run code as the same user: that user can read the
   token file.

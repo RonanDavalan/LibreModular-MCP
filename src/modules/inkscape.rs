@@ -904,6 +904,10 @@ struct Prepared {
     timeout: Duration,
 }
 
+/// La borne d'adresses d'un script qui reçoit la carte graphique : sous 4 Gio le pilote de NVIDIA ne
+/// compile plus ses programmes (mesure), et une grande scène demande de la marge.
+const GPU_MEMORY_BYTES: u64 = 8 << 30;
+
 /// Le module d'un moteur en processus : aucun processus persistant, un processus par requête.
 pub struct InkscapeModule {
     name: &'static str,
@@ -916,6 +920,7 @@ pub struct InkscapeModule {
     busy: Arc<AtomicBool>,
     calls: AtomicU64,
     exchange_dir: Option<PathBuf>,
+    gpu: bool,
     sandbox: Option<Arc<Sandbox>>,
 }
 
@@ -962,6 +967,7 @@ impl InkscapeModule {
             busy: Arc::default(),
             calls: AtomicU64::new(0),
             exchange_dir: None,
+            gpu: false,
             sandbox: None,
         }
     }
@@ -977,6 +983,14 @@ impl InkscapeModule {
     #[must_use]
     pub fn with_exchange_dir(mut self, dir: Option<PathBuf>) -> Self {
         self.exchange_dir = dir;
+        self
+    }
+
+    /// Le même module, dont les scripts reçoivent la carte graphique : elle s'ajoute au bac de leur
+    /// seul processus, qui l'apprend par `LMM_GPU`.
+    #[must_use]
+    pub fn with_gpu(mut self, gpu: bool) -> Self {
+        self.gpu = gpu;
         self
     }
 
@@ -1025,6 +1039,7 @@ impl InkscapeModule {
             output: None,
             operator,
             processes: self.cli.sandbox.processes,
+            gpu: false,
         }
     }
 
@@ -1199,7 +1214,8 @@ impl InkscapeModule {
         work_dir: &Path,
     ) -> Result<Prepared, ModuleError> {
         let held = Held::take(&self.busy)?;
-        let access = self.access(Some(work_dir), OperatorRoots::AsDeclared);
+        let mut access = self.access(Some(work_dir), OperatorRoots::AsDeclared);
+        access.gpu = self.gpu;
         self.ready(&access, work_dir)?;
         self.installed()?;
         let document = self.document(work_dir)?;
@@ -1215,13 +1231,19 @@ impl InkscapeModule {
             .map_err(|why| {
                 ModuleError::Unavailable(format!("the script cannot be written: {why}"))
             })?;
-        let values = Values {
+        let mut values = Values {
             script: Some(&script_file),
             shared_dir: self.exchange_dir.as_deref(),
             cpu_seconds,
             ..self.values(work_dir, document.as_deref())
         };
-        let spec = self.process(&self.cli.run, &values);
+        if self.gpu {
+            values.memory_bytes = values.memory_bytes.max(GPU_MEMORY_BYTES);
+        }
+        let mut spec = self.process(&self.cli.run, &values);
+        if self.gpu {
+            spec.env.push(("LMM_GPU".into(), "1".into()));
+        }
         // Pris après l'écriture du script, qui ne compte pas comme un fichier produit.
         let rendered = self.cli.renderer.then(|| {
             let produced_in: Vec<PathBuf> = std::iter::once(work_dir.to_path_buf())
