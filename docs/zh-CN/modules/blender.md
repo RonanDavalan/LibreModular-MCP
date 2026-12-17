@@ -7,7 +7,7 @@
 Hub 以 `tcp` 模式连接 Blender。桥接程序在 Blender 的 Python 内部运行，只监听 `127.0.0.1`，并运行 Hub 发来的脚本：
 
 - `execute_script` 在 Blender 内部运行一个完整的 Python 脚本，并返回它打印的内容、它的 `result` 变量的值，以及它失败时 Python 自己的回溯。
-- `get_state` 返回活动场景、它的对象、选中的对象、帧范围和渲染引擎。它从不返回截图（见下文）。
+- `get_state` 返回活动场景、它的对象、选中的对象、帧范围和渲染引擎。并附上场景的一次渲染作为截图（见“截图”）。
 
 桥接程序是生成的文件 `bridges/generated/blender_bridge.py`：公共内核（`bridges/_core.py`）加上 Blender 适配器（`bridges/adapters/blender.py`），由 `python3 scripts/build_bridges.py` 组装。它只使用 Python 标准库，在 Python 3.9 或更高版本上加载。它不持有令牌：启动时读取令牌文件。
 
@@ -147,9 +147,17 @@ Blender 运行的是启动时加载的桥接程序：更新克隆或软件包并
 
 当无法导入 `bpy` 时（文件是在 Blender 之外运行的），`state` 为 `{}`，`app_version` 为 `unknown`，`warnings` 会说明这一点。
 
-## 没有截图
+## 截图
 
-对 Blender 而言，`screenshot` 始终是 `null`。生成图像就意味着隐式地启动一次渲染，而读取状态的请求绝不能这样做，而且不带界面时，三维视图没有安全的副本。从脚本渲染的做法见下文。
+`screenshot` 是从活动场景的相机、在当前帧做出的一次渲染，长边最多 640 像素。桥接程序只把场景写入截图旁边的一个临时文件，由第二个 Blender 渲染它，启动参数为 `--background --factory-startup --disable-autoexec`；之后删除临时文件。打开着的会话不受影响：它的设置、文件、未保存标记和上一次渲染的图像都保持原样，第二个 Blender 计算时它的界面也不会卡住。
+
+- 渲染用处理器上的 Cycles 完成，16 个采样，即使场景用的是 EEVEE 也一样：EEVEE 在第一次渲染时编译着色器（新配置文件中需 29 秒），接近 Hub 等待的 30 秒。设置为 Workbench 的场景用 Workbench 渲染。
+- 处于编辑模式的物体按您看到的样子绘制，已绘制但尚未保存的图像也一样，总量最多 4096 x 4096 像素；更大的图像按上次保存的样子绘制。
+- 合成器和序列编辑器是关闭的，因此任何文件输出节点都不会写入内容。
+- 由于第二个 Blender 的那两个参数，文件中保存的脚本（包括 Python 驱动器）和插件在截图中不会运行：依赖它们的部分可能与您自己的渲染不同。
+- 场景没有活动相机，或渲染超过 20 秒，会得到 `screenshot: null`，原因写在 `warnings` 中。
+
+用默认场景和新的配置文件，`get_state("blender")` 连同截图在无界面时用时 1.6 秒，在虚拟屏幕上带界面时用时 1.8 秒（Blender 4.3.2，一台 32 线程的电脑）。如果只想读取状态而不要截图，请用 `LIBREMODULAR_BLENDER_CAPTURE=0` 启动 Blender。已经在运行的 Blender 保留它加载过的桥接程序：更新后请重新启动它才能得到截图。从脚本渲染的做法见下文。
 
 ## 渲染
 

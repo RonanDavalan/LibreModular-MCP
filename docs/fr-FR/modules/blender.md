@@ -23,7 +23,7 @@ les scripts que le Hub envoie :
 - `execute_script` exécute dans Blender un script Python complet et rend ce qu'il a affiché, la valeur de sa variable
   `result` et, s'il a échoué, la trace d'erreur de Python.
 - `get_state` rend la scène active, ses objets, les objets sélectionnés, les images de début et de fin de l'animation et
-  le moteur de rendu. Il ne rend jamais de capture (voir plus bas).
+  le moteur de rendu, avec un rendu de la scène pour capture (voir « Capture »).
 
 Le pont est le fichier généré `bridges/generated/blender_bridge.py` : le cœur commun (`bridges/_core.py`) suivi de
 l'adaptateur Blender (`bridges/adapters/blender.py`), assemblés par `python3 scripts/build_bridges.py`. Il n'emploie que
@@ -197,11 +197,28 @@ quoi qu'ils disent.
 Quand `bpy` ne peut pas être importé (le fichier a été exécuté hors de Blender), `state` vaut `{}`, `app_version` vaut
 `unknown` et `warnings` le dit.
 
-## Pas de capture
+## Capture
 
-`screenshot` vaut toujours `null` pour Blender. Produire une image reviendrait à lancer un rendu implicitement, ce
-qu'une demande de lecture de l'état ne doit jamais faire, et il n'existe pas de copie sûre de la vue 3D sans l'interface.
-Le rendu depuis un script est décrit plus bas.
+`screenshot` est un rendu de la scène active depuis sa caméra, à l'image courante, de 640 pixels au plus sur son grand
+côté. Le pont écrit la scène seule dans un fichier temporaire à côté de la capture, et un second Blender la rend, lancé
+avec `--background --factory-startup --disable-autoexec` ; le fichier temporaire est ensuite retiré. La session ouverte
+n'est pas touchée : ses réglages, son fichier, son indicateur de modification et l'image de son dernier rendu restent
+tels quels, et son interface n'est pas bloquée pendant que le second Blender calcule.
+
+- Le rendu est fait avec Cycles sur le processeur, en 16 échantillons, même quand la scène emploie EEVEE : EEVEE
+  compile ses shaders au premier rendu (29 s dans un profil neuf), près des 30 s que le Hub attend. Une scène réglée sur
+  Workbench est rendue avec Workbench.
+- Un objet en mode édition est dessiné tel que vous le voyez, de même qu'une image peinte et pas encore enregistrée,
+  jusqu'à 4 096 x 4 096 pixels au total ; une image plus grande est dessinée telle qu'elle a été enregistrée.
+- Le compositeur et le séquenceur sont coupés, de sorte qu'aucun nœud de sortie de fichier n'écrit quoi que ce soit.
+- À cause des deux options du second Blender, les scripts enfermés dans le fichier (pilotes Python compris) et les
+  modules complémentaires ne s'exécutent pas dans la capture : ce qui en dépend peut différer de votre propre rendu.
+- Une scène sans caméra active, ou un rendu de plus de 20 s, donne `screenshot: null` et la raison dans `warnings`.
+
+Avec la scène de départ et un profil neuf, `get_state("blender")` et sa capture ont pris 1,6 s sans interface et 1,8 s
+avec elle sur un écran virtuel (Blender 4.3.2, un poste de 32 fils d'exécution). Pour lire l'état sans aucune capture,
+lancez Blender avec `LIBREMODULAR_BLENDER_CAPTURE=0`. Un Blender déjà lancé garde le pont qu'il a chargé : relancez-le
+après une mise à jour pour obtenir la capture. Le rendu depuis un script est décrit plus bas.
 
 ## Rendu
 

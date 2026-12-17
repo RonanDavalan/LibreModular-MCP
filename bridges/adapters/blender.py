@@ -7,8 +7,15 @@ main (`serve_main_thread`). Ce fichier est le seul endroit qui le sait, pour que
 pour toutes les applications.
 """
 
+import array
 import contextlib
+import functools
+import json
+import os
 import queue
+import shutil
+import subprocess
+import tempfile
 import threading
 
 DEFAULT_PORT = 9303
@@ -22,6 +29,58 @@ _REPLACING_OPERATORS = (
     "wm.read_homefile",
     "wm.read_factory_settings",
 )
+# La capture : la scène est écrite dans un fichier à part et rendue par un second Blender, pour ne rien
+# changer à la session ouverte, ni ses réglages ni l'image de son dernier rendu.
+_CAPTURE_SWITCH = "LIBREMODULAR_BLENDER_CAPTURE"
+_CAPTURE_LONG_SIDE = 640
+_CAPTURE_SAMPLES = 16
+# En dessous du délai par défaut du Hub pour `get_state` (30 s).
+_CAPTURE_TIMEOUT = 20
+# Les images peintes et non enregistrées ne sont pas dans la copie : leurs pixels passent à côté, jusqu'à
+# ce total (une image de 4096 x 4096), pour ne pas remplir la mémoire du répertoire volatil.
+_CAPTURE_UNSAVED_PIXELS = 4096 * 4096
+# Cycles sur le processeur : pas de shaders à compiler au premier rendu (EEVEE en mettait 29 s), et
+# aucun écran nécessaire. Une scène en Workbench garde son moteur, qui lit d'autres couleurs.
+_CAPTURE_SCRIPT = """
+import array, bpy, json, os, sys
+name, target, long_side, samples = sys.argv[sys.argv.index("--") + 1:]
+scene = bpy.data.scenes[name]
+folder = os.path.dirname(bpy.data.filepath)
+with open(os.path.join(folder, "images.json"), encoding="utf-8") as listing:
+    unsaved = json.load(listing)
+for index, (image_name, width, height) in enumerate(unsaved):
+    image = bpy.data.images.get(image_name)
+    if image is None:
+        continue
+    if tuple(image.size) != (width, height):
+        image.scale(width, height)
+    values = array.array("f")
+    with open(os.path.join(folder, "%d.pixels" % index), "rb") as handle:
+        values.frombytes(handle.read())
+    image.pixels.foreach_set(values)
+    image.update()
+render = scene.render
+if render.engine != "BLENDER_WORKBENCH":
+    render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = int(samples)
+    scene.cycles.use_denoising = False
+width = render.resolution_x * render.resolution_percentage / 100
+height = render.resolution_y * render.resolution_percentage / 100
+ratio = min(1.0, int(long_side) / max(width, height))
+render.resolution_x = max(4, round(width * ratio))
+render.resolution_y = max(4, round(height * ratio))
+render.resolution_percentage = 100
+# Les nœuds de sortie de fichier du compositeur écriraient chez l'utilisateur.
+render.use_compositing = False
+render.use_sequencer = False
+render.use_border = False
+render.use_multiview = False
+render.use_file_extension = False
+render.image_settings.file_format = "PNG"
+render.filepath = target
+bpy.ops.render.render(write_still=True, scene=name)
+"""
 _REFUSAL = (
     "bpy.ops.%s cannot run from a bridge script: it ends Blender. Start Blender on the file "
     "instead (blender -b <file>.blend --python <boot file>)."
@@ -202,9 +261,93 @@ class BlenderAdapter:
         }
 
     def screenshot(self, path):
-        """Pas de capture : un rendu devrait être lancé implicitement, et une copie de la vue 3D n'est pas
-        disponible en sécurité sans l'interface."""
-        return False
+        """Écrit la scène active dans un dossier à côté de `path` et rend la fonction qui la rend en PNG
+        dans un second Blender. Le cœur l'appelle hors du fil principal, pour que l'interface reste
+        utilisable. Faux quand l'opérateur a coupé la capture ou sans scène."""
+        bpy = _bpy()
+        if bpy is None or os.environ.get(_CAPTURE_SWITCH) == "0":
+            return False
+        scene = bpy.context.scene
+        if scene is None:
+            return False
+        if scene.camera is None:
+            raise RuntimeError("the scene has no active camera, so there is nothing to render")
+        # Ce que l'utilisateur voit d'un objet en mode édition n'est pas encore dans son maillage.
+        for item in scene.objects:
+            if getattr(item, "mode", None) == "EDIT":
+                item.update_from_editmode()
+        folder = tempfile.mkdtemp(prefix="blender-capture-", dir=os.path.dirname(path))
+        try:
+            _write_unsaved_images(bpy, folder)
+            bpy.data.libraries.write(
+                os.path.join(folder, "scene.blend"), {scene}, path_remap="ABSOLUTE"
+            )
+        except BaseException:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        return functools.partial(_render_copy, bpy.app.binary_path, folder, scene.name, path)
+
+
+def _write_unsaved_images(bpy, folder):
+    """Écrit les pixels des images modifiées et non enregistrées, sans rien changer à ces images."""
+    listing, total = [], 0
+    for image in bpy.data.images:
+        if not (image.is_dirty and image.has_data):
+            continue
+        width, height = image.size
+        if total + width * height > _CAPTURE_UNSAVED_PIXELS:
+            continue
+        total += width * height
+        values = array.array("f", bytes(4 * len(image.pixels)))
+        image.pixels.foreach_get(values)
+        with open(os.path.join(folder, "%d.pixels" % len(listing)), "wb") as handle:
+            values.tofile(handle)
+        listing.append([image.name, width, height])
+    with open(os.path.join(folder, "images.json"), "w", encoding="utf-8") as handle:
+        json.dump(listing, handle)
+
+
+def _render_copy(binary, folder, scene_name, path):
+    """Rend la copie de la scène écrite dans `folder`, puis retire ce dossier."""
+    command = [
+        binary,
+        "--background",
+        "--factory-startup",
+        # Les scripts enfermés dans un fichier ne s'exécutent pas.
+        "--disable-autoexec",
+        os.path.join(folder, "scene.blend"),
+        "--python-exit-code",
+        "1",
+        "--python-expr",
+        _CAPTURE_SCRIPT,
+        "--",
+        scene_name,
+        path,
+        str(_CAPTURE_LONG_SIDE),
+        str(_CAPTURE_SAMPLES),
+    ]
+    try:
+        completed = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=_CAPTURE_TIMEOUT,
+            # Sous Windows, sans quoi une console s'ouvre à chaque lecture de l'état.
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("the capture render took more than %d s" % _CAPTURE_TIMEOUT)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    if completed.returncode != 0 or not os.path.isfile(path):
+        lines = completed.stdout.decode("utf-8", "replace").splitlines()
+        errors = [line for line in lines if "Error" in line]
+        raise RuntimeError(
+            "the capture render failed: %s"
+            % (errors[-1].strip() if errors else "exit code %s" % completed.returncode)
+        )
+    return True
 
 
 ADAPTER = BlenderAdapter

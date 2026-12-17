@@ -10,7 +10,7 @@ solo en `127.0.0.1` y ejecuta los scripts que envía el Hub:
 - `execute_script` ejecuta un script de Python completo dentro de Blender y devuelve lo que
   imprimió, el valor de su variable `result` y la traza de error propia de Python si falló.
 - `get_state` devuelve la escena activa, sus objetos, los objetos seleccionados, el intervalo de fotogramas
-  y el motor de renderizado. Nunca devuelve una captura (véase abajo).
+  y el motor de renderizado. Lo acompaña un renderizado de la escena como captura (véase «Captura»).
 
 El puente es el archivo generado `bridges/generated/blender_bridge.py`: el núcleo común
 (`bridges/_core.py`) seguido del adaptador de Blender (`bridges/adapters/blender.py`),
@@ -189,11 +189,28 @@ Los nombres de las escenas y de los objetos son contenido del documento: se devu
 
 Cuando `bpy` no se puede importar (el archivo se ejecutó fuera de Blender), `state` es `{}`, `app_version` es `unknown` y `warnings` lo indica.
 
-## Sin captura
+## Captura
 
-`screenshot` es siempre `null` para Blender. Producir una imagen significaría iniciar un renderizado
-implícitamente, lo que una solicitud de lectura del estado nunca debe hacer, y no existe una copia segura de
-la vista 3D sin la interfaz. El renderizado desde un script se describe más abajo.
+`screenshot` es un renderizado de la escena activa desde su cámara, en el fotograma actual, de 640 píxeles como máximo
+en su lado mayor. El puente escribe la escena sola en un archivo temporal junto a la captura, y un segundo Blender la
+renderiza, iniciado con `--background --factory-startup --disable-autoexec`; después se retira el archivo temporal. La
+sesión abierta no se toca: sus ajustes, su archivo, su indicador de cambios sin guardar y la imagen de su último
+renderizado quedan como estaban, y su interfaz no se bloquea mientras el segundo Blender calcula.
+
+- El renderizado se hace con Cycles en el procesador, con 16 muestras, incluso cuando la escena usa EEVEE: EEVEE
+  compila sus shaders en el primer renderizado (29 s en un perfil nuevo), cerca de los 30 s que espera el Hub. Una
+  escena configurada en Workbench se renderiza con Workbench.
+- Un objeto en modo de edición se dibuja tal como usted lo ve, igual que una imagen pintada y aún no guardada, hasta
+  4096 x 4096 píxeles en total; una mayor se dibuja como se guardó por última vez.
+- El compositor y el secuenciador están desactivados, de modo que ningún nodo de salida de archivo escribe nada.
+- Por las dos opciones del segundo Blender, los scripts guardados en el archivo (controladores de Python incluidos) y
+  los complementos no se ejecutan en la captura: lo que depende de ellos puede diferir de su propio renderizado.
+- Una escena sin cámara activa, o un renderizado de más de 20 s, da `screenshot: null` y la razón en `warnings`.
+
+Con la escena inicial y un perfil nuevo, `get_state("blender")` con su captura tardó 1,6 s sin interfaz y 1,8 s con
+ella en una pantalla virtual (Blender 4.3.2, un equipo de 32 hilos). Para leer el estado sin ninguna captura, inicie
+Blender con `LIBREMODULAR_BLENDER_CAPTURE=0`. Un Blender que ya está en marcha conserva el puente que cargó: reinícielo
+tras una actualización para obtener la captura. El renderizado desde un script se describe más abajo.
 
 ## Renderizado
 

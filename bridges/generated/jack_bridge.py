@@ -810,6 +810,9 @@ class _Bridge:
                 written = adapter.run_on_main(
                     lambda: _with_private_umask(adapter.screenshot, capture_path, *extra)
                 )
+                # Un travail long, rendu par l'adaptateur, s'exécute ici, hors du fil de l'application.
+                if callable(written):
+                    written = _with_private_umask(written)
             except Exception as error:
                 warnings.append(
                     "screenshot unavailable: %s: %s" % (type(error).__name__, _text_of(error))

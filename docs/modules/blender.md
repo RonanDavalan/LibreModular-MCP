@@ -25,7 +25,7 @@ on `127.0.0.1` only, and runs the scripts the Hub sends:
 - `execute_script` runs a complete Python script inside Blender and returns what it
   printed, the value of its `result` variable, and Python's own traceback if it failed.
 - `get_state` returns the active scene, its objects, the selected objects, the frame range
-  and the render engine. It never returns a capture (see below).
+  and the render engine, with a render of the scene as its capture (see "Capture").
 
 The bridge is the generated file `bridges/generated/blender_bridge.py`: the common core
 (`bridges/_core.py`) followed by the Blender adapter (`bridges/adapters/blender.py`),
@@ -207,11 +207,33 @@ never interpreted, whatever they say.
 When `bpy` cannot be imported (the file was run outside Blender), `state` is `{}`,
 `app_version` is `unknown`, and `warnings` says so.
 
-## No capture
+## Capture
 
-`screenshot` is always `null` for Blender. Producing an image would mean starting a render
-implicitly, which a request to read the state must never do, and there is no safe copy of
-the 3D view without the interface. Rendering from a script is described below.
+`screenshot` is a render of the active scene from its camera, at the current frame, at most
+640 pixels on its long side. The bridge writes the scene alone to a temporary file next to the
+capture, and a second Blender renders it, started with
+`--background --factory-startup --disable-autoexec`; the temporary file is then removed. The open session is not touched: its
+settings, its file, its unsaved flag and the image of its last render stay as they were, and
+its interface is not blocked while the second Blender renders.
+
+- The render is made with Cycles on the CPU, 16 samples, even when the scene uses EEVEE: EEVEE
+  compiles its shaders at the first render (29 s in a new profile), close to the 30 s the Hub
+  waits. A scene set to Workbench is rendered with Workbench.
+- An object in edit mode is drawn as you see it, and so is an image painted and not yet saved,
+  up to 4096 x 4096 pixels in all; a larger one is drawn as last saved.
+- The compositor and the sequencer are off, so no output file node writes anything.
+- Because of the two flags of the second Blender, the scripts stored in the file (Python
+  drivers included) and the add-ons do not run in the capture: what depends on them can differ
+  from your own render.
+- A scene without an active camera, or a render that takes more than 20 s, gives
+  `screenshot: null` and the reason in `warnings`.
+
+With the default scene and a new profile, `get_state("blender")` with its capture took 1.6 s
+without the interface and 1.8 s with it on a virtual display (Blender 4.3.2, a 32-thread
+desktop). To read the state without any capture, start Blender with
+`LIBREMODULAR_BLENDER_CAPTURE=0`. A Blender that is already running keeps the bridge it
+loaded: restart it after an update to get the capture. Rendering from a script is described
+below.
 
 ## Rendering
 

@@ -24,7 +24,7 @@ Skripte aus, die der Hub ihr sendet:
 - `execute_script` führt ein vollständiges Python-Skript in Blender aus und liefert zurück, was es ausgegeben hat, den
   Wert seiner Variablen `result` und, wenn es fehlschlug, die eigene Fehlerspur von Python.
 - `get_state` liefert die aktive Szene, ihre Objekte, die ausgewählten Objekte, den Bereich der Einzelbilder und die
-  Render-Engine. Eine Aufnahme liefert es nie (siehe unten).
+  Render-Engine, mit einem Rendern der Szene als Aufnahme (siehe „Aufnahme“).
 
 Die Brücke ist die erzeugte Datei `bridges/generated/blender_bridge.py`: der gemeinsame Kern (`bridges/_core.py`),
 gefolgt vom Blender-Adapter (`bridges/adapters/blender.py`), zusammengesetzt von `python3 scripts/build_bridges.py`. Sie
@@ -201,11 +201,32 @@ was sie sagen.
 Lässt sich `bpy` nicht importieren (die Datei wurde außerhalb von Blender ausgeführt), ist `state` gleich `{}`,
 `app_version` ist `unknown`, und `warnings` weist darauf hin.
 
-## Keine Aufnahme
+## Aufnahme
 
-`screenshot` ist für Blender immer `null`. Ein Bild zu erzeugen hieße, stillschweigend ein Rendern zu starten, was eine
-Anfrage zum Lesen des Zustands nie tun darf, und ohne Oberfläche gibt es keine sichere Kopie der 3D-Ansicht. Das Rendern
-aus einem Skript beschreibt der nächste Abschnitt.
+`screenshot` ist ein Rendern der aktiven Szene aus ihrer Kamera, beim aktuellen Einzelbild, höchstens 640 Pixel an der
+langen Seite. Die Brücke schreibt die Szene allein in eine temporäre Datei neben der Aufnahme, und ein zweites Blender
+rendert sie, gestartet mit `--background --factory-startup --disable-autoexec`; danach wird die temporäre Datei
+entfernt. Die offene Sitzung bleibt unberührt: Ihre Einstellungen, ihre Datei, ihr Änderungsmerker und das Bild ihres
+letzten Renderns bleiben, wie sie waren, und ihre Oberfläche ist nicht blockiert, während das zweite Blender rechnet.
+
+- Gerendert wird mit Cycles auf dem Prozessor, mit 16 Samples, auch wenn die Szene EEVEE verwendet: EEVEE übersetzt
+  seine Shader beim ersten Rendern (29 s in einem neuen Profil), nahe an den 30 s, die der Hub wartet. Eine auf
+  Workbench eingestellte Szene wird mit Workbench gerendert.
+- Ein Objekt im Bearbeitungsmodus wird so gezeichnet, wie Sie es sehen, ebenso ein bemaltes und noch nicht
+  gespeichertes Bild, bis zu insgesamt 4096 x 4096 Pixeln; ein größeres wird so gezeichnet, wie es zuletzt gespeichert
+  wurde.
+- Compositor und Sequencer sind abgeschaltet, sodass kein Dateiausgabe-Knoten etwas schreibt.
+- Wegen der beiden Optionen des zweiten Blender laufen die in der Datei gespeicherten Skripte (Python-Treiber
+  eingeschlossen) und die Add-ons in der Aufnahme nicht: Was von ihnen abhängt, kann von Ihrem eigenen Rendern
+  abweichen.
+- Eine Szene ohne aktive Kamera oder ein Rendern von mehr als 20 s ergibt `screenshot: null` und den Grund in
+  `warnings`.
+
+Mit der Startszene und einem neuen Profil dauerte `get_state("blender")` mit seiner Aufnahme 1,6 s ohne Oberfläche und
+1,8 s mit ihr auf einem virtuellen Bildschirm (Blender 4.3.2, ein Rechner mit 32 Threads). Um den Zustand ganz ohne
+Aufnahme zu lesen, starten Sie Blender mit `LIBREMODULAR_BLENDER_CAPTURE=0`. Ein bereits laufendes Blender behält die
+Brücke, die es geladen hat: Starten Sie es nach einer Aktualisierung neu, um die Aufnahme zu erhalten. Das Rendern aus
+einem Skript beschreibt der nächste Abschnitt.
 
 ## Rendern
 
