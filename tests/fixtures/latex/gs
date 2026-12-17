@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+# Le faux Ghostscript : un en-tête de PNG par page du faux PDF, dans la limite de la dernière page demandée.
+import os, re, sys
+
+pattern = next(a for a in sys.argv if a.startswith("-sOutputFile="))[len("-sOutputFile="):]
+last = int(next(a for a in sys.argv if a.startswith("-dLastPage="))[len("-dLastPage="):])
+pages = int(re.search(r"%pages=(\d+)", open(sys.argv[-1]).read()).group(1))
+for number in range(1, min(pages, last) + 1):
+    head = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + (1190).to_bytes(4, "big") + (1684).to_bytes(4, "big")
+    open(pattern % number, "wb").write(head)

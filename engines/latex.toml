@@ -1,0 +1,75 @@
+schema = 1
+name = "latex"
+order = 450
+family = "renderer"
+domain = "document"
+language = "latex"
+description = "LaTeX documents composed to PDF and PNG by pdfTeX, without any shell escape; one isolated process per script."
+package = "python3 texlive-latex-base texlive-latex-recommended texlive-fonts-recommended ghostscript"
+tried = ["3.141592653-2.6-1.40.26"]
+mode = "cli"
+
+[cli]
+script_name = "document.tex"
+usage = """
+Write a complete LaTeX document, from `\\documentclass` to `\\end{document}`, as for pdfLaTeX. The Hub composes it \
+(again, up to four times, while LaTeX asks for it: tables of contents, references) to LMM_SHARED_DIR/latex.pdf, with \
+the whole log in latex.log and the pages drawn from the PDF as latex.png (latex-1.png, latex-2.png... from two pages \
+on, the first 30 pages only), all replaced at each call. The exchange directory is the folder `shared/` of the document: \
+`\\includegraphics{shared/gnuplot.pdf}` takes the figure another engine drew, `\\input{shared/table.tex}` a file it \
+wrote, and a PDF figure is better than a PNG. `\\LMMprint{text}` writes a line to the standard output of the call, and \
+`\\LMMprint{LMM_RESULT: [1, 2]}` gives a result (the text is expanded, so `\\LMMprint{\\the\\textwidth}` measures). \
+Only the packages of TeX Live that are installed work: the first one that is missing stops the document with \
+`File 'name.sty' not found`, and the operator installs it. A document that needs a shell escape (`minted`, `\\write18`, `\\input{|command}`, TikZ externalize) \
+or LuaTeX (`fontspec`) cannot be composed: the error says so. Only pdfTeX runs, with UTF-8 input; for another font \
+use a package (`lmodern`, `libertine`, `mathpazo`) or a Type 1 font of TeX Live. Fonts that TeX Live cannot \
+find are never made on the fly. On an error the call is `error`, and the message cites the first error of the \
+log with its line of document.tex; read it and correct only that. A document that does not finish is stopped by \
+the time allowed. A failed call leaves the files of the previous one in place. `get_state` gives `render` (the last file: its \
+size and, for a PDF, its pages, with `changed` true if something else replaced it) and `document` (pages, passes and \
+warnings of the last composition). It runs in a sandbox: no network, no display, an empty home, write access only to \
+LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator declared. Open the PDF with \
+the `pdf` engine to read its pages and words, or open latex.png, and look at it before you say the page is right."""
+
+[cli.paths]
+application = "/usr/bin/pdflatex"
+interpreter = "/usr/bin/python3"
+ghostscript = "/usr/bin/gs"
+
+[cli.env]
+LC_ALL = "C.UTF-8"
+# TeX n'écrit que dans le dossier courant, sous un nom sans point : la valeur de Debian, que la configuration d'un
+# autre système peut changer.
+openout_any = "p"
+# Les lignes du journal ne sont pas coupées à 79 colonnes : un avertissement se cite entier.
+max_print_line = "1000"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:limits.py}{file:media.page.py}{file:png.page.py}{file:latex.page.py}{file:latex.run.py}",
+    "{path:application}", "{path:ghostscript}", "{script}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:latex.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "application"
+args = ["--version"]
+prefix = "pdfTeX"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    # TeX Live : sa configuration, ses formats et ses index ; Ghostscript : ses réglages.
+    "/etc/texmf", "/var/lib/texmf",
+    "/etc/paperspecs", "/etc/ghostscript", "/var/lib/ghostscript",
+]
+processes = 256

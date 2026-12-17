@@ -630,6 +630,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("reaper", "cli"),
             ("solidcraft", "cli"),
             ("scribus", "cli"),
+            ("latex", "cli"),
         ]
     );
     let base = common::private_tempdir();

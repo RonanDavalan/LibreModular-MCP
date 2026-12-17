@@ -1,0 +1,54 @@
+#!/usr/bin/python3
+# Le faux pdfTeX : il lit l'enveloppe que l'amorce lui donne, joue le comportement que le fichier `mode` lui dit,
+# écrit `document.log` et `document.pdf` comme le vrai dans le répertoire courant, et note ce qu'il a reçu.
+import json, os, re, resource, sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+mode = open(os.path.join(here, "mode")).read().strip()
+args = sys.argv[1:]
+work = os.getcwd()
+wrapper = open(args[-1]).read()
+script = re.search(r"\\input\{([^}]*)\}", wrapper).group(1)
+passes = int(open("document.aux").read()) + 1 if os.path.isfile("document.aux") else 1
+with open("fake.log", "a") as note:
+    note.write(json.dumps({
+        "args": args, "wrapper": wrapper, "script": open(script).read(), "linked": os.path.islink("shared"), "fsize": resource.getrlimit(resource.RLIMIT_FSIZE)[0],
+        "env": {key: os.environ.get(key) for key in (
+            "openout_any", "max_print_line", "DISPLAY", "LMM_CANARY", "PATH")},
+    }) + "\n")
+open("document.aux", "w").write(str(passes))
+open("shared/from-document.txt", "w").write("written through shared/")
+body = "Output written on document.pdf (%d pages, 321 bytes).\n"
+pages = {"pages3": 3}.get(mode, 1)
+log = "This is the fake pdfTeX.\n"
+if mode == "forever" or (mode == "rerun" and passes < 3):
+    log += "LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.\n"
+if mode == "warn":
+    log += ("LaTeX Warning: Reference `fig:a' on page 1 undefined on input line 4.\n"
+            "Overfull \\hbox (12.3pt too wide) in paragraph at lines 5--6\n"
+            "Underfull \\hbox (badness 10000) in paragraph at lines 7--8\n"
+            "Missing character: There is no \u0109 in font cmr10!\n")
+if mode in ("error", "package", "runaway", "shell", "font"):
+    name = os.path.basename(script)
+    first = {
+        "error": "./%s:3: Undefined control sequence.\nl.3 \\frobnicate\n                 \n" % name,
+        "package": "! LaTeX Error: File `nexistepas.sty' not found.\n\nType X to quit or <RETURN> to proceed,\n"
+                   "or enter new name. (Default extension: sty)\n\nEnter file name: \n",
+        "runaway": "Runaway argument?\n{oops \\end {document} \n! File ended while scanning use of \\textbf .\n"
+                   "<inserted text> \n                \\par \n",
+        "shell": "! Package minted Error: You must invoke LaTeX with the -shell-escape flag.\n",
+        "font": "./%s:2: Font \\a=nonexistentfont at 10.0pt not loadable: Metric (TFM) file not found.\n" % name,
+    }[mode]
+    open("document.log", "w").write(log + "(./%s\n" % name + first
+                                    + "Here is how much of TeX's memory you used:\n 1 strings\n")
+    sys.stderr.write("fatal noise\n")
+    sys.exit(1)
+if mode == "nopage":
+    open("document.log", "w").write(log + "No pages of output.\n")
+    sys.exit(0)
+if mode == "killed":
+    os.kill(os.getpid(), 9)
+if mode == "print":
+    open("lmm-print.txt", "w").write("first line\nLMM_RESULT: [1, 2]\n")
+open("document.log", "w").write(log + body % pages)
+open("document.pdf", "w").write("%PDF-1.5\n%pages=" + str(pages) + "\n" + "/Type /Page\n" * pages + "%%EOF\n")

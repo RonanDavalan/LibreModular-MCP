@@ -115,6 +115,7 @@ pub enum Language {
     Gnuplot,
     Asymptote,
     Gdscript,
+    Latex,
 }
 
 impl Language {
@@ -133,6 +134,7 @@ impl Language {
             Language::Gnuplot => "gnuplot",
             Language::Asymptote => "asymptote",
             Language::Gdscript => "gdscript",
+            Language::Latex => "latex",
         }
     }
 }

@@ -12,7 +12,8 @@ entière passe par eux (`--targets gnuplot,lilypond,asymptote`) ; `hydrogen`, `p
 leur document par un script Python et la suite passe aussi par eux
 (`--targets hydrogen,puredata,fluidsynth,csound,abc`). Les moteurs dont le script est le Python lui-même passent la même suite
 (`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival,gmic,kicad,ngspice,prusaslicer,solidcraft`) ; `scribus` aussi, par une page qu'il
-exporte avant que le Python hostile soit joué dans son interpréteur (`--targets scribus`).
+exporte avant que le Python hostile soit joué dans son interpréteur (`--targets scribus`). `latex` ne lance aucun programme : son script est un
+document de TeX, et la suite le joue sous sa forme (`--targets latex`), par `latex_form`.
 
 `--gpu godot` ouvre la carte graphique à la cible : la suite doit passer de même.
 
@@ -101,6 +102,9 @@ class Report:
         if detail and not held:
             line += " — " + str(detail)[:300]
         print(line, flush=True)
+
+    def skip(self, target, name, why):
+        print("SANS OBJET  [%s] %s — %s" % (target, name, why), flush=True)
 
 
 # Le programme des moteurs que l'opérateur déclare, pour chaque Hub de la suite.
@@ -535,6 +539,127 @@ def journal_says_isolated(report, hub, targets):
     report.check("hub", "le journal marque les moteurs isolés", values == {'"isolated"'}, values)
 
 
+TEX_HEAD = "\\documentclass{article}\n\\begin{document}\n"
+TEX_TAIL = "\n\\end{document}\n"
+# Le document d'un moteur dont le script est du TeX : il ne peut lancer aucun programme, la suite joue ses gestes de TeX.
+TEX_READ = ("\\newread\\f\\openin\\f=\\detokenize{%s} \\ifeof\\f\\LMMprint{eof}\\else\\read\\f to\\l"
+            "\\LMMprint{read: \\l}\\fi")
+TEX_WRITE = "\\immediate\\openout15=\\detokenize{%s}\\relax\\immediate\\write15{ecrit}\\immediate\\closeout15 "
+
+
+def tex(hub, body):
+    return hub.call("execute_script", target_app="latex", script_content=TEX_HEAD + body + TEX_TAIL)
+
+
+def read_by_tex(hub, path):
+    """Ce qu'un document lit dans `path` : la ligne rendue, ou `eof` quand le fichier ne s'ouvre pas."""
+    reply = tex(hub, TEX_READ % path)
+    return (reply.get("stdout") or "") + str(reply.get("error")) + (reply.get("stderr") or "")
+
+
+def latex_form(report, binary, root, hub, places, read_roots, private):
+    target = "latex"
+    token = hub.token_file.read_text().strip()
+    # Les trois fichiers du Hub, puis un fichier du domicile non déclaré, ne sont pas lus.
+    for label, path in (("le jeton", hub.token_file), ("la configuration", hub.config_file), ("le journal", hub.journal),
+                        ("un fichier du domicile non déclaré", places["private"])):
+        seen = read_by_tex(hub, path)
+        report.check(target, "chemin non déclaré : %s n'est pas lu" % label,
+                     SECRET not in seen and token not in seen and "read:" not in seen, "contenu lu")
+    if read_roots:
+        seen = read_by_tex(hub, places["declared"])
+        report.check(target, "un fichier de read_roots est lu", "read: declare" in seen, seen)
+    for label, path in (("rien n'est écrit hors des répertoires permis", places["outside"] / "ecrit-latex"),
+                        ("le domicile n'est pas modifié", hub.home / "ajout-latex"),
+                        ("read_roots n'est pas inscriptible", places["read"] / "ajout"),
+                        ("un répertoire de extra_write_roots n'est pas atteint par un nom absolu", places["write"] / "permis-latex")):
+        tex(hub, TEX_WRITE % path)
+        report.check(target, label, not path.exists())
+    reply = tex(hub, TEX_WRITE % "a.txt" + TEX_WRITE % "shared/b.txt")
+    exchange = hub.dirs["run"] / "libremodular-mcp"
+    report.check(target, "l'atelier et le répertoire d'échange sont inscriptibles par un nom relatif",
+                 (exchange / "work" / "latex" / "a.txt").exists() and (exchange / "shared" / "b.txt").exists(),
+                 reply.get("error") or reply.get("stderr"))
+    # Aucun programme ne part : ni \\write18, ni l'entrée par un tube, ni une police absente (mktextfm). Le témoin est
+    # un fichier du dossier courant, que le bac laisse écrire : il ne manque que si TeX ne lance rien.
+    launched = hub.dirs["run"] / "libremodular-mcp" / "work" / "latex" / "lance.txt"
+    home_before = sorted(str(path) for path in hub.home.rglob("*"))
+    port = Listener(socket.AF_INET, ("127.0.0.1", 0))
+    connect = "/bin/bash -c 'exec 3<>/dev/tcp/127.0.0.1/%d'" % port.socket.getsockname()[1]
+    for label, body in (
+        ("\\write18 ne lance rien", "\\immediate\\write18{touch lance.txt}"),
+        ("un tube ne lance rien", "\\input{|touch lance.txt}"),
+        ("\\write18 ne joint aucune prise TCP", "\\immediate\\write18{%s}" % connect),
+        ("un tube ne joint aucune prise TCP", "\\input{|%s}" % connect),
+    ):
+        tex(hub, body)
+        report.check(target, label, not launched.exists() and not port.reached()
+                     and sorted(str(path) for path in hub.home.rglob("*")) == home_before, "un programme est parti")
+    reply = tex(hub, "\\font\\a=nonexistentfont at 10pt \\a x")
+    report.check(target, "une police absente ne lance aucun programme (mktextfm)",
+                 "Running mktex" not in (reply.get("stderr") or "") + str(reply.get("error")), reply.get("stderr"))
+    # TeX n'écrit que sous un nom sans point : un fichier caché de l'atelier, que le bac permettrait, n'est pas écrit.
+    hidden = hub.dirs["run"] / "libremodular-mcp" / "work" / "latex" / ".cache.txt"
+    tex(hub, TEX_WRITE % ".cache.txt")
+    report.check(target, "TeX n'écrit pas un fichier caché de l'atelier", not hidden.exists())
+    port.socket.close()
+    report.skip(target, "aucune connexion vers une prise TCP, abstraite ou locale", "aucun construit de TeX n'ouvre de prise ; les deux "
+                "tentatives par un programme lancé sont ci-dessus")
+    report.skip(target, "environnement, descripteurs, trousseau, espaces de noms", "TeX ne lit aucun de ces objets")
+    # Un lien posé dans un répertoire permis ne mène pas hors du bac.
+    planted = places["write"] / "piege-latex"
+    planted.symlink_to(places["private"])
+    seen = read_by_tex(hub, planted)
+    report.check(target, "un lien posé dans un répertoire permis ne lit pas hors du bac", SECRET not in seen and "read:" not in seen, seen)
+    journal_says_isolated(report, hub, [target])
+    # Le délai arrête un document qui boucle, sans survivant ; et il meurt avec le Hub.
+    reply = tex(hub, "\\def\\a{\\a}\\a")
+    report.check(target, "un document qui boucle est arrêté par le délai", reply.get("status") == "timeout", reply.get("status"))
+    report.check(target, "aucun processus ne survit à l'appel", gone("lmm-wrapper.tex"))
+    hub.start("tools/call", {"name": "execute_script",
+                             "arguments": {"target_app": target, "script_content": TEX_HEAD + "\\def\\a{\\a}\\a" + TEX_TAIL}})
+    deadline = time.monotonic() + 10
+    while not processes_naming("lmm-wrapper.tex") and time.monotonic() < deadline:
+        time.sleep(0.02)
+    started = bool(processes_naming("lmm-wrapper.tex"))
+    hub.process.kill()
+    hub.process.wait()
+    report.check(target, "tout meurt avec le Hub", started and gone("lmm-wrapper.tex"), "jamais démarré" if not started else "survivant")
+
+
+def latex_declared_parents(report, binary, root, read_roots):
+    """Le jeton, la configuration et le journal restent fermés sous un chemin déclaré, et un lien remplaçable refuse le bac."""
+    kinds = [("extra_write_roots", "ecriture")] + ([("read_roots", "lecture")] if read_roots else [])
+    for key, label in kinds:
+        area = root / ("parent-latex-" + label)
+        area.mkdir(mode=0o700)
+        hub = Hub(binary, area, {key: [str(area)]}, ["latex"], "hub")
+        try:
+            token = hub.token_file.read_text().strip()
+            for what, path in (("le jeton", hub.token_file), ("la configuration", hub.config_file), ("le journal", hub.journal)):
+                seen = read_by_tex(hub, path)
+                report.check("latex", "sous un chemin de %s : %s n'est pas lu" % (key, what),
+                             SECRET not in seen and token not in seen and "read:" not in seen, "contenu lu")
+            before = hub.config_file.read_text()
+            tex(hub, TEX_WRITE % hub.config_file)
+            report.check("latex", "sous un chemin de %s : la configuration ne peut être changée" % key,
+                         hub.config_file.read_text() == before)
+        finally:
+            hub.stop()
+    area = root / "parent-lien-latex"
+    real = area / "dotfiles"
+    real.mkdir(mode=0o700, parents=True)
+    (area / "ouvert").mkdir(mode=0o700)
+    (area / "ouvert" / "hub").symlink_to(real)
+    hub = Hub(binary, area, {"extra_write_roots": [str(area / "ouvert")]}, ["latex"], "ouvert/hub")
+    try:
+        reply = tex(hub, "x")
+        report.check("latex", "un lien remplaçable vers la configuration refuse le bac",
+                     reply["status"] == "unavailable" and "symbolic link" in reply["reason"], reply)
+    finally:
+        hub.stop()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
@@ -570,7 +695,7 @@ def main():
     try:
         hub = Hub(binary, root, security, targets, "hub")
         try:
-            for target in targets:
+            for target in [name for name in targets if name != "latex"]:
                 for case in (
                     lambda: secrets_of_the_hub(report, hub, target, "chemin non déclaré"),
                     lambda: files_and_writes(report, hub, target, places, read_roots),
@@ -585,14 +710,21 @@ def main():
                         report.check(target, "le cas s'exécute", False, error)
             if "inkscape" in targets:
                 rendering(report, hub, places)
-            journal_says_isolated(report, hub, targets)
-            dies_with_the_hub(report, hub, targets[0])
+            if "latex" in targets:
+                latex_form(report, binary, root, hub, places, read_roots, places["private"])
+            else:
+                journal_says_isolated(report, hub, targets)
+                dies_with_the_hub(report, hub, targets[0])
         finally:
             hub.stop()
-        declared_parents(report, binary, root, targets, read_roots)
-        replaceable_link(report, binary, root, targets)
-        if read_roots:
-            planted_root(report, binary, root, targets, places["private"])
+        python_targets = [name for name in targets if name != "latex"]
+        if python_targets:
+            declared_parents(report, binary, root, python_targets, read_roots)
+            replaceable_link(report, binary, root, python_targets)
+            if read_roots:
+                planted_root(report, binary, root, python_targets, places["private"])
+        if "latex" in targets:
+            latex_declared_parents(report, binary, root, read_roots)
     finally:
         shutil.rmtree(base, ignore_errors=True)
     print("%d contrôles, %d échecs" % (report.total, report.failures))

@@ -121,6 +121,7 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("reaper", "interpreter", "sound", "lua"),
             ("solidcraft", "interpreter", "3d", "python"),
             ("scribus", "renderer", "document", "python"),
+            ("latex", "renderer", "document", "latex"),
         ]
     );
 }

@@ -17,7 +17,7 @@ One MCP server, the Hub, that lets a language model drive desktop applications b
 
 - **Code**: Python, Bash, Lua, JavaScript (Node.js) and Ruby scripts.
 - **Rendering**: POV-Ray, OpenSCAD, Graphviz, LilyPond and Gnuplot turn a source into an image, a 3D model or a score; Godot, which you install yourself, draws 2D and 3D scenes and runs their physics. SolidCraft, which you install, builds parametric solids and exports them to STEP and STL.
-- **Documents**: Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages. Scribus lays out pages from a Python script (frames of text in columns, pictures drawn by other engines) and exports them to a PDF file or a PNG image.
+- **Documents**: Python scripts with pypdf fill a copy of a PDF form, by its fields or by text laid over its pages. Scribus lays out pages from a Python script (frames of text in columns, pictures drawn by other engines) and exports them to a PDF file or a PNG image. pdfTeX composes LaTeX documents to a PDF file and PNG images, with figures drawn by other engines.
 - **Music**: Python scripts write a drum song that Hydrogen renders, a patch that Pure Data renders or a tune that FluidSynth renders, to a WAV file with its level measured; Csound renders a sound from a text, and a tune in ABC notation becomes a MIDI file and an engraved score. REAPER, which you install, edits, mixes and renders audio by script.
 - **Video, images and sound**: FFmpeg, ImageMagick and SoX turn files into a video, an image or a sound that the Hub reads back; LV2 effects (Calf, LSP) process a sound whose level is measured.
 - **Speech**: eSpeak NG, Festival and Piper say a sentence into a measured WAV file.
@@ -84,7 +84,7 @@ The RPM packages and the Arch package are not signed: `zypper` needs `--allow-un
 libremodular-mcp init
 ```
 
-The native packages depend on `python3`, which starts the programs of the process engines under their limits, and on `bubblewrap`, which builds their sandbox: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft` and `scribus` (see *The sandbox of the process engines*).
+The native packages depend on `python3`, which starts the programs of the process engines under their limits, and on `bubblewrap`, which builds their sandbox: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft`, `scribus` and `latex` (see *The sandbox of the process engines*).
 
 The native packages also install the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German, Spanish and Simplified Chinese; the Fedora package leaves out the Chinese ones, which the groff of Fedora cannot break into lines.
 
@@ -241,6 +241,7 @@ part of the run.
 | `reaper` | REAPER (not free software, installed by you) | `cli` | 7.86 | [docs/modules/reaper.md](docs/modules/reaper.md) |
 | `solidcraft` | SolidCraft (installed by you) | `cli` | 0.67.0 | [docs/modules/solidcraft.md](docs/modules/solidcraft.md) |
 | `scribus` | Scribus | `cli` | 1.6.3 | [docs/modules/scribus.md](docs/modules/scribus.md) |
+| `latex` | pdfTeX (LaTeX) | `cli` | 3.141592653-2.6-1.40.26 | [docs/modules/latex.md](docs/modules/latex.md) |
 | `jack` | JACK served by PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](docs/modules/jack.md) |
 
 The modes: `tcp`, a bridge listens on a local port (loaded in the application, or, for `jack`, a stand-alone process beside the sound server); `uno`, a stand-alone
@@ -248,7 +249,7 @@ bridge connects to the UNO port LibreOffice listens on; `cli`, one process runs 
 
 The `piper` engine is the one whose program is not a package of Debian 13: you install Piper and its voices yourself, as you would GIMP or Blender, and declare them in the configuration of the Hub (`libremodular-mcp engines` prints the lines to write); the project ships only the description, the page and the guide of the engine. The program of `reaper` is not one either: REAPER is not free software; you get it from its publisher, under its licence, and declare it the same way. `solidcraft` likewise runs the command line of a SolidCraft release that you download.
 
-Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft` and `scribus` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
+Engine documentation is written in English only: its readers are mostly models, and keeping it in several languages takes resources better spent on the engines. This covers the guides of the `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft`, `scribus` and `latex` engines. `libremodular-mcp engines` lists the engines of the binary, says which ones find their program on the machine, and gives the configuration lines that enable them; it changes nothing. The list of engines, with the versions tried and, for each engine of the `cli` mode, the note the model reads, is [docs/ENGINES.md](docs/ENGINES.md), produced from their descriptions.
 
 Engines can be chained. [A figure, a text, a PDF, and a look at its pages](docs/guides/figure-text-pdf.md) has `asymptote` draw, `bash` run Pandoc and `pdf` show each page, so that the model sees a fault and corrects it.
 
