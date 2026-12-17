@@ -56,7 +56,7 @@ the Hub.
 | [`pymol`](modules/pymol.md) | interpreter | 3d | python | `cli` | `pymol` | 3.1.0 |
 | [`stellarium`](modules/stellarium.md) | renderer | 2d | javascript | `cli` | `stellarium xvfb gcc libc6-dev libgl1-mesa-dri` | 24.3 |
 | [`prusaslicer`](modules/prusaslicer.md) | interpreter | 3d | python | `cli` | `prusa-slicer` | 2.9.2 |
-| [`reaper`](modules/reaper.md) | interpreter | sound | lua | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64` | 7.86 |
+| [`reaper`](modules/reaper.md) | interpreter | sound | lua | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64 libasound2t64` | 7.86 |
 | [`solidcraft`](modules/solidcraft.md) | interpreter | 3d | python | `cli` | `python3` | 0.67.0 |
 
 ## `gimp`

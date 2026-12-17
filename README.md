@@ -84,7 +84,7 @@ The RPM packages and the Arch package are not signed: `zypper` needs `--allow-un
 libremodular-mcp init
 ```
 
-The native packages depend on `bubblewrap`, which builds the sandbox of the process engines: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper` and `solidcraft` (see *The sandbox of the process engines*).
+The native packages depend on `python3`, which starts the programs of the process engines under their limits, and on `bubblewrap`, which builds their sandbox: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper` and `solidcraft` (see *The sandbox of the process engines*).
 
 The native packages also install the guides in `/usr/share/doc/libremodular-mcp/` and the manual pages (`man libremodular-mcp`, `man libremodular-launch`) in English, French, German, Spanish and Simplified Chinese; the Fedora package leaves out the Chinese ones, which the groff of Fedora cannot break into lines.
 
@@ -97,7 +97,7 @@ tar -xf libremodular-mcp-0.2.1-windows.zip
 
 It needs no administrator rights: it installs the Hub, `libremodular-launch` (which refuses to run on Windows), the bridges as text files, the licence and the guides in `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, and adds that folder to the `PATH` of your account (open a new terminal). Then run `libremodular-mcp init`; the configuration and the token go to `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, in the install folder, removes the program and leaves the configuration, the token and the audit journal.
 
-To build the Hub from the sources instead, install a C compiler and linker and `bubblewrap` (on Debian, `sudo apt install build-essential bubblewrap`) and Rust 1.97 or later (with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), then:
+To build the Hub from the sources instead, install a C compiler and linker, `bubblewrap` and `python3` (on Debian, `sudo apt install build-essential bubblewrap python3`) and Rust 1.97 or later (with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), then:
 
 ```sh
 cd /home/alice/LibreModular-MCP

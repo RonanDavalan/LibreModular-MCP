@@ -84,7 +84,7 @@ Los paquetes RPM y el paquete de Arch no están firmados: `zypper` pide `--allow
 libremodular-mcp init
 ```
 
-Los paquetes nativos dependen de `bubblewrap`, que construye el entorno aislado de los motores en proceso: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper` y `solidcraft` (véase *El entorno aislado de los motores en proceso*).
+Los paquetes nativos dependen de `python3`, que arranca los programas de los motores en proceso bajo sus límites, y de `bubblewrap`, que construye su entorno aislado: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper` y `solidcraft` (véase *El entorno aislado de los motores en proceso*).
 
 Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado; el paquete de Fedora omite las chinas, que el groff de Fedora no sabe cortar en líneas.
 
@@ -97,7 +97,7 @@ tar -xf libremodular-mcp-0.2.1-windows.zip
 
 No necesita derechos de administrador: instala el Hub, `libremodular-launch` (que se niega a ejecutarse en Windows), los puentes como archivos de texto, la licencia y las guías en `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, y añade esa carpeta al `PATH` de su cuenta (abra un terminal nuevo). Ejecute después `libremodular-mcp init`; la configuración y el token van a `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, en la carpeta de instalación, retira el programa y deja la configuración, el token y el diario de auditoría.
 
-Para compilar en su lugar el Hub desde las fuentes, instale un compilador y un enlazador de C, además de `bubblewrap` (en Debian, `sudo apt install build-essential bubblewrap`) y Rust 1.97 o posterior (con [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), y ejecute después:
+Para compilar en su lugar el Hub desde las fuentes, instale un compilador y un enlazador de C, además de `bubblewrap` y `python3` (en Debian, `sudo apt install build-essential bubblewrap python3`) y Rust 1.97 o posterior (con [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`), y ejecute después:
 
 ```sh
 cd /home/alice/LibreModular-MCP

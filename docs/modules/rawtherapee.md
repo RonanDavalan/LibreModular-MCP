@@ -7,7 +7,7 @@ The `rawtherapee` engine develops raw photographs with `rawtherapee-cli`, one is
 ## Install
 
 ```sh
-sudo apt install rawtherapee
+sudo apt install bubblewrap python3 rawtherapee
 ```
 
 ## Enable

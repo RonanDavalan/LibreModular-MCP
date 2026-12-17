@@ -28,7 +28,7 @@ leer ese archivo.
 
 El lenguaje es el que `get_state("hub")` indica para el destino: Python para las aplicaciones, y Python, Bash, Lua,
 JavaScript o Ruby para los motores que ejecutan un script como un proceso; en un destino de la familia
-`renderer`, el script es un texto fuente en su propio lenguaje (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot, Asymptote, GDScript para Godot),
+`renderer`, el script es un texto fuente en su propio lenguaje (POV-Ray, OpenSCAD, DOT, LilyPond, Gnuplot, Asymptote, GDScript para Godot, JavaScript para Stellarium),
 que solo tiene éxito si deja un archivo: mire la imagen antes de decir que es correcta. Escriba todo el trabajo en un solo script en lugar de muchos pequeños. En una aplicación conectada por un puente (`mode` `tcp` o `uno`), deje en la variable `result` lo que quiera recibir, como un valor que JSON pueda representar: números, texto, listas, diccionarios. En un destino cuyo `mode` es `cli` (Inkscape y esos motores), imprima en su lugar `LMM_RESULT: ` seguido de JSON como última línea, sea cual sea el lenguaje. Lo que imprime el script vuelve en `stdout`. La guía de cada destino, `docs/modules/<name>.md`, enumera los nombres que recibe su script (`doc`, `desktop`, `Gimp`, `bpy`, `Krita`, `LMM_WORK_DIR`, `LMM_SHARED_DIR`, ...) y un ejemplo.
 
 Cada script de un destino `cli` es un proceso nuevo: de él solo quedan los archivos que escribió. Falle con claridad: termine con un código distinto de cero o con una excepción cuando el trabajo no está hecho (en Bash, empiece por `set -euo pipefail`).

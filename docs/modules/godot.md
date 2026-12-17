@@ -33,7 +33,7 @@ check it against the published SHA-512 sums, and unzip it where you like.
 The engine also needs packages of Debian:
 
 ```sh
-sudo apt install bubblewrap xvfb gcc libc6-dev libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libfontconfig1 libxkbcommon0 libdbus-1-3
+sudo apt install bubblewrap python3 xvfb gcc libc6-dev libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libfontconfig1 libxkbcommon0 libdbus-1-3
 ```
 
 ## Configuration

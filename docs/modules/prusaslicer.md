@@ -27,7 +27,7 @@ read_roots = ["/home/alice/printing"]
 The list is empty by default. What to adapt: the directory is yours, where your models and the `.ini` file of your
 printer are.
 
-`bubblewrap` and the Debian package `prusa-slicer` must be installed (`sudo apt install bubblewrap prusa-slicer`).
+`bubblewrap`, `python3` and the Debian package `prusa-slicer` must be installed (`sudo apt install bubblewrap python3 prusa-slicer`).
 
 ## The settings of your printer
 

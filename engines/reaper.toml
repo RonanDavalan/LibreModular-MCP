@@ -5,7 +5,7 @@ family = "interpreter"
 domain = "sound"
 language = "lua"
 description = "Lua ReaScripts that edit audio in REAPER, installed by the operator, and render it to a measured WAV file, on a virtual display inside the sandbox; one process per script."
-package = "xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64"
+package = "xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64 libasound2t64"
 tried = ["7.86"]
 mode = "cli"
 

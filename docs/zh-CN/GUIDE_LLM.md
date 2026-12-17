@@ -14,7 +14,7 @@
 
 ## 3. 用应用的语言写一个完整的脚本
 
-语言就是 `get_state("hub")` 为该目标给出的语言：应用用 Python；以进程方式运行脚本的引擎用 Python、Bash、Lua、JavaScript 或 Ruby；对于 `renderer` 族的目标，脚本是它自己语言（POV-Ray、OpenSCAD、DOT、LilyPond、Gnuplot、Asymptote、Godot 的 GDScript）的源文件，只有留下一个文件才算成功：在说它正确之前，请先看那幅图像。请把整个工作写在一个脚本里，而不是许多小脚本。在通过桥接程序连接的应用中（`mode` 为 `tcp` 或 `uno`），请把您想要取回的内容留在变量 `result` 中，值须是 JSON 能够表示的：数字、文本、列表、字典。在 `mode` 为 `cli` 的目标中（Inkscape 和这些引擎），则无论使用什么语言，都把打印 `LMM_RESULT: ` 后接 JSON 作为最后一行。脚本打印的内容会出现在 `stdout` 中。每个目标的指南 `docs/modules/<name>.md` 列出了您的脚本会收到的名称（`doc`、`desktop`、`Gimp`、`bpy`、`Krita`、`LMM_WORK_DIR`、`LMM_SHARED_DIR` 等）和一个示例。
+语言就是 `get_state("hub")` 为该目标给出的语言：应用用 Python；以进程方式运行脚本的引擎用 Python、Bash、Lua、JavaScript 或 Ruby；对于 `renderer` 族的目标，脚本是它自己语言（POV-Ray、OpenSCAD、DOT、LilyPond、Gnuplot、Asymptote、Godot 的 GDScript、Stellarium 的 JavaScript）的源文件，只有留下一个文件才算成功：在说它正确之前，请先看那幅图像。请把整个工作写在一个脚本里，而不是许多小脚本。在通过桥接程序连接的应用中（`mode` 为 `tcp` 或 `uno`），请把您想要取回的内容留在变量 `result` 中，值须是 JSON 能够表示的：数字、文本、列表、字典。在 `mode` 为 `cli` 的目标中（Inkscape 和这些引擎），则无论使用什么语言，都把打印 `LMM_RESULT: ` 后接 JSON 作为最后一行。脚本打印的内容会出现在 `stdout` 中。每个目标的指南 `docs/modules/<name>.md` 列出了您的脚本会收到的名称（`doc`、`desktop`、`Gimp`、`bpy`、`Krita`、`LMM_WORK_DIR`、`LMM_SHARED_DIR` 等）和一个示例。
 
 `cli` 目标的每个脚本都是一个新进程：除了它写出的文件，什么也不会留下。要让失败明确可见：当工作没有完成时，以非零退出码或异常结束（在 Bash 中，以 `set -euo pipefail` 开头）。
 

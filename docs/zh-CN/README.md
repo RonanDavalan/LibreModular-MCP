@@ -84,7 +84,7 @@ RPM 软件包和 Arch 软件包没有签名：`zypper` 需要 `--allow-unsigned-
 libremodular-mcp init
 ```
 
-原生软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium`、`prusaslicer`、`reaper` 和 `solidcraft`（见*以进程方式运行的引擎的沙箱*）。
+原生软件包依赖 `python3`（它在限制之下启动以进程方式运行的引擎的程序）和 `bubblewrap`（它为这些引擎构建沙箱）：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium`、`prusaslicer`、`reaper` 和 `solidcraft`（见*以进程方式运行的引擎的沙箱*）。
 
 原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）；Fedora 软件包不含中文手册页，因为 Fedora 的 groff 无法给它们断行。
 
@@ -97,7 +97,7 @@ tar -xf libremodular-mcp-0.2.1-windows.zip
 
 它不需要管理员权限：它把 Hub、`libremodular-launch`（在 Windows 上拒绝运行）、以文本文件形式提供的桥接程序、许可证和各指南安装到 `%LOCALAPPDATA%\Programs\LibreModular-MCP\`，并把该文件夹加入您账户的 `PATH`（请打开新的终端）。然后运行 `libremodular-mcp init`；配置和令牌放在 `%LOCALAPPDATA%\libremodular-mcp\config\`。安装文件夹中的 `uninstall.exe` 会移除程序，并保留配置、令牌和审计日志。
 
-如果想改为从源码构建 Hub，请安装 C 编译器和链接器以及 `bubblewrap`（在 Debian 上是 `sudo apt install build-essential bubblewrap`），还有 Rust 1.97 或更新版本（用 [rustup](https://rustup.rs)：`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`），然后：
+如果想改为从源码构建 Hub，请安装 C 编译器和链接器以及 `bubblewrap` 和 `python3`（在 Debian 上是 `sudo apt install build-essential bubblewrap python3`），还有 Rust 1.97 或更新版本（用 [rustup](https://rustup.rs)：`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`），然后：
 
 ```sh
 cd /home/alice/LibreModular-MCP

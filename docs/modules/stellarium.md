@@ -19,8 +19,8 @@ OpenGL: no window appears on your screen. When the script ends, the Hub takes th
 enabled = true
 ```
 
-`bubblewrap` and the Debian packages `stellarium`, `xvfb`, `gcc`, `libc6-dev` and `libgl1-mesa-dri` must be installed
-(`sudo apt install bubblewrap stellarium xvfb gcc libc6-dev libgl1-mesa-dri`). `gcc` compiles the small library (`engines/display.shim.c`) that
+`bubblewrap`, `python3` and the Debian packages `stellarium`, `xvfb`, `gcc`, `libc6-dev` and `libgl1-mesa-dri` must be installed
+(`sudo apt install bubblewrap python3 stellarium xvfb gcc libc6-dev libgl1-mesa-dri`). `gcc` compiles the small library (`engines/display.shim.c`) that
 connects Stellarium to the virtual display through socket pairs. Stellarium is installed by you and never redistributed by this project.
 
 ## What a script sees

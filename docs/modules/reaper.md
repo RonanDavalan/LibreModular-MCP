@@ -16,7 +16,7 @@ LibreModular-MCP ships the description of the engine, this guide and the code of
 ```sh
 mkdir -p ~/reaper ~/reaper-lmm
 tar -xf reaper786_linux_x86_64.tar.xz -C ~/reaper
-sudo apt install bubblewrap xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64
+sudo apt install bubblewrap python3 xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64 libasound2t64
 ```
 
 `~/reaper-lmm` is the settings directory of this engine. REAPER writes its settings there, among them the start of the evaluation, so keep it. If you have a licence, copy its key file, `reaper-license.rk`, from the settings directory of your own REAPER into `~/reaper-lmm`. A script of the engine can read that directory, hence the key.

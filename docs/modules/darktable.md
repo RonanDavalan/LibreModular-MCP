@@ -7,7 +7,7 @@ The `darktable` engine develops raw photographs with `darktable-cli`, one isolat
 ## Install
 
 ```sh
-sudo apt install darktable
+sudo apt install bubblewrap python3 darktable
 ```
 
 ## Enable
