@@ -110,6 +110,8 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("piper", "interpreter", "sound", "python"),
             ("gmic", "interpreter", "image", "python"),
             ("asymptote", "renderer", "2d", "asymptote"),
+            ("rawtherapee", "interpreter", "image", "python"),
+            ("darktable", "interpreter", "image", "python"),
         ]
     );
 }

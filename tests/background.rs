@@ -345,7 +345,15 @@ fn the_description_of_povray_fits_a_machine_with_many_processors() {
     declaring.sort_unstable();
     assert_eq!(
         declaring,
-        ["ffmpeg", "gmic", "imagemagick", "piper", "povray"],
+        [
+            "darktable",
+            "ffmpeg",
+            "gmic",
+            "imagemagick",
+            "piper",
+            "povray",
+            "rawtherapee"
+        ],
         "only an engine measured to need it declares it"
     );
 }

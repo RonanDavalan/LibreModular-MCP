@@ -1,0 +1,75 @@
+schema = 1
+name = "rawtherapee"
+order = 340
+family = "interpreter"
+domain = "image"
+language = "python"
+description = "Python scripts that develop raw photographs with RawTherapee, by stacking partial processing profiles; one process per script."
+package = "rawtherapee"
+tried = ["5.11"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+memory_gib = 4
+usage = """
+Write a Python script. `develop(input, output, base=\"Auto-Matched Curve - ISO Low\", profiles=(), settings=None, \
+long_edge=None, quality=90, bits=8, metadata=True, timeout=None)` develops a photograph with `rawtherapee-cli` and \
+writes `output` (.jpg, .png or .tif; a relative name is taken in LMM_SHARED_DIR). `input` is only read: its directory \
+is LMM_SHARED_DIR or one the operator declared in security.read_roots. The layers apply in order, the last one winning: \
+`base`, then each of `profiles` (partial .pp3 files, or names of bundled profiles), then `settings`, a partial profile \
+written as a dictionary, such as {\"Exposure\": {\"Compensation\": 0.5, \"Saturation\": 10}, \"Vibrance\": \
+{\"Enabled\": True, \"Pastels\": 20}}. A key RawTherapee does not have, or a value it replaces, raises RenderError \
+and writes nothing. `long_edge` shrinks the image (use 1600 to look at it, then the full size once). With \
+`metadata=False` the image carries no author, copyright or camera data; otherwise it keeps them. `develop` returns \
+`path`, `format`, `width`, `height`, `depth_bits`, `size_bytes`. `profiles()` lists the bundled profiles, `measure(path)` \
+reads an image, `shared(name)` gives a path of the exchange directory. `get_state` gives `profiles` and `render`, the \
+last image as it is now. Look at the image before you say it is right. \
+It runs in a sandbox: no network, an empty home, write access only to LMM_WORK_DIR (the current directory), \
+LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by \
+default): a full-size photograph takes seconds, launch a series with `background: true`. To return a value, print \
+`LMM_RESULT: ` + json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/rawtherapee-cli"
+profiles = "/usr/share/rawtherapee/profiles"
+
+[cli.env]
+MALLOC_ARENA_MAX = "2"
+OMP_NUM_THREADS = "8"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:raw.page.py}{file:rawtherapee.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:profiles}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:raw.page.py}{file:rawtherapee.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}", "{path:profiles}",
+]
+
+[cli.version]
+program = "interpreter"
+# `rawtherapee-cli -v` sort en 255.
+args = [
+    "-I", "-c",
+    "import subprocess, sys; said = subprocess.run([sys.argv[1], '-v'], capture_output=True, text=True).stdout; print(said.split('version ')[1].split(',')[0].join(['RawTherapee ', '']) if 'version ' in said else sys.exit(1))",
+    "{path:application}",
+]
+prefix = "RawTherapee"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/nsswitch.conf", "/etc/passwd",
+]
+processes = 256

@@ -1,0 +1,72 @@
+schema = 1
+name = "darktable"
+order = 350
+family = "interpreter"
+domain = "image"
+language = "python"
+description = "Python scripts that develop raw photographs with darktable, by its shipped styles or by module settings; one process per script."
+package = "darktable"
+tried = ["5.0.1"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+memory_gib = 4
+usage = """
+Write a Python script. `develop(input, output, settings=None, style=None, xmp=None, long_edge=None, quality=90, \
+bits=8, metadata=True, timeout=None)` develops a photograph with `darktable-cli` and writes `output` (.jpg, .png or \
+.tif; a relative name is taken in LMM_SHARED_DIR). `input` is only read: its directory is LMM_SHARED_DIR or one the \
+operator declared in security.read_roots. The image gets darktable's default processing, then the entries of `style` \
+(a shipped camera style, see `styles(\"EOS R5\")`, or the path of a .dtstyle file), then `settings`, such as \
+{\"exposure\": {\"exposure\": 1.2}, \"colorbalancergb\": {\"saturation_global\": 0.15}, \"vignette\": \
+{\"brightness\": -0.4}}. `modules()` gives every writable module with its fields, defaults and ranges; `exposure` \
+starts at 0.7 EV; `sigmoid` replaces the filmic tone mapper. `xmp` takes instead a whole darktable sidecar. The history \
+darktable applied is read back from the image: an entry it dropped raises RenderError and writes nothing. `long_edge` \
+shrinks the image (use 1600 to look at it). With `metadata=False` (.jpg or .png) the image carries no author, copyright, \
+camera or history data; otherwise it keeps them. `develop` returns `path`, `format`, `width`, `height`, `depth_bits`, \
+`size_bytes` and `history`, the modules applied. `get_state` gives `modules`, `shipped_styles` and `render`, the last \
+image as it is now. Look at the image before you say it is right. \
+It runs in a sandbox: no network, an empty home, no graphics card, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the Hub \
+(30 s by default): launch a series with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/darktable-cli"
+styles = "/usr/share/darktable/styles"
+
+[cli.env]
+# Pas de borne de fils : avec moins de fils OpenMP que de processeurs, darktable 5.0 laisse le reste de
+# l'image noir et sort à zéro.
+MALLOC_ARENA_MAX = "2"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:raw.page.py}{file:darktable.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}", "{path:styles}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:raw.page.py}{file:darktable.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+    "{path:application}", "{path:styles}",
+]
+
+[cli.version]
+program = "application"
+args = ["--version"]
+prefix = "darktable"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/nsswitch.conf", "/etc/passwd",
+]
+processes = 256

@@ -48,6 +48,8 @@ the Hub.
 | [`piper`](modules/piper.md) | interpreter | sound | python | `cli` | `none` | 1.8.0 |
 | [`gmic`](modules/gmic.md) | interpreter | image | python | `cli` | `gmic` | 2.9.4 |
 | [`asymptote`](modules/asymptote.md) | renderer | 2d | asymptote | `cli` | `asymptote texlive-latex-base ghostscript` | 3.02 |
+| [`rawtherapee`](modules/rawtherapee.md) | interpreter | image | python | `cli` | `rawtherapee` | 5.11 |
+| [`darktable`](modules/darktable.md) | interpreter | image | python | `cli` | `darktable` | 5.0.1 |
 
 ## `gimp`
 
@@ -551,3 +553,39 @@ What `get_state` tells the model about writing its scripts:
 > Write an Asymptote 3 script. The drawing of the script is written to `LMM_SHARED_DIR/asymptote.pdf` and drawn from it to `LMM_SHARED_DIR/asymptote.png` at 288 dots per inch (a `size(200)` picture is 800 pixels wide), replaced at each call; a drawing of several pages gives asymptote-1.png, asymptote-2.png... Labels are set by LaTeX (`label("$x^2$", (0,0));`). The strings `LMM_SHARED_DIR` and `LMM_WORK_DIR` are defined: `file f=input(LMM_SHARED_DIR+"/data.csv");`, `graphic(LMM_SHARED_DIR+"/photo.png")`, and `shipout(LMM_SHARED_DIR+"/other");` writes one more drawing. Three-dimensional figures (`import three;`, `import graph3;`) are drawn as vectors, without OpenGL: surfaces show their patches, lighting is simple, and a dense surface takes seconds. `get_state` gives `render`: width and height of the last image, with `changed` true if something else replaced it. A script cannot return a value: there is no `LMM_RESULT` line. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. The answer is `ok` only if the program ends without an error and writes at least one file; `artifacts` lists the files: look at the image before you say it is right.
 
 Guide: [modules/asymptote.md](modules/asymptote.md).
+
+## `rawtherapee`
+
+Python scripts that develop raw photographs with RawTherapee, by stacking partial processing profiles; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/nsswitch.conf`, `/etc/passwd`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `develop(input, output, base="Auto-Matched Curve - ISO Low", profiles=(), settings=None, long_edge=None, quality=90, bits=8, metadata=True, timeout=None)` develops a photograph with `rawtherapee-cli` and writes `output` (.jpg, .png or .tif; a relative name is taken in `LMM_SHARED_DIR`). `input` is only read: its directory is `LMM_SHARED_DIR` or one the operator declared in `security.read_roots`. The layers apply in order, the last one winning: `base`, then each of `profiles` (partial .pp3 files, or names of bundled profiles), then `settings`, a partial profile written as a dictionary, such as {"Exposure": {"Compensation": 0.5, "Saturation": 10}, "Vibrance": {"Enabled": True, "Pastels": 20}}. A key RawTherapee does not have, or a value it replaces, raises RenderError and writes nothing. `long_edge` shrinks the image (use 1600 to look at it, then the full size once). With `metadata=False` the image carries no author, copyright or camera data; otherwise it keeps them. `develop` returns `path`, `format`, `width`, `height`, `depth_bits`, `size_bytes`. `profiles()` lists the bundled profiles, `measure(path)` reads an image, `shared(name)` gives a path of the exchange directory. `get_state` gives `profiles` and `render`, the last image as it is now. Look at the image before you say it is right. It runs in a sandbox: no network, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): a full-size photograph takes seconds, launch a series with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/rawtherapee.md](modules/rawtherapee.md).
+
+## `darktable`
+
+Python scripts that develop raw photographs with darktable, by its shipped styles or by module settings; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/nsswitch.conf`, `/etc/passwd`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `develop(input, output, settings=None, style=None, xmp=None, long_edge=None, quality=90, bits=8, metadata=True, timeout=None)` develops a photograph with `darktable-cli` and writes `output` (.jpg, .png or .tif; a relative name is taken in `LMM_SHARED_DIR`). `input` is only read: its directory is `LMM_SHARED_DIR` or one the operator declared in `security.read_roots`. The image gets darktable's default processing, then the entries of `style` (a shipped camera style, see `styles("EOS R5")`, or the path of a .dtstyle file), then `settings`, such as {"exposure": {"exposure": 1.2}, "colorbalancergb": `{"saturation_global"`: 0.15}, "vignette": {"brightness": -0.4}}. `modules()` gives every writable module with its fields, defaults and ranges; `exposure` starts at 0.7 EV; `sigmoid` replaces the filmic tone mapper. `xmp` takes instead a whole darktable sidecar. The history darktable applied is read back from the image: an entry it dropped raises RenderError and writes nothing. `long_edge` shrinks the image (use 1600 to look at it). With `metadata=False` (.jpg or .png) the image carries no author, copyright, camera or history data; otherwise it keeps them. `develop` returns `path`, `format`, `width`, `height`, `depth_bits`, `size_bytes` and `history`, the modules applied. `get_state` gives `modules`, `shipped_styles` and `render`, the last image as it is now. Look at the image before you say it is right. It runs in a sandbox: no network, an empty home, no graphics card, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a series with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/darktable.md](modules/darktable.md).
