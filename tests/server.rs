@@ -628,6 +628,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("stellarium", "cli"),
             ("prusaslicer", "cli"),
             ("reaper", "cli"),
+            ("solidcraft", "cli"),
         ]
     );
     let base = common::private_tempdir();

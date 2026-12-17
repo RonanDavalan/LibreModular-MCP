@@ -1,0 +1,87 @@
+#!/usr/bin/python3
+# Faux `solidcraft-cli` : ce que le moteur en lit, avec ses silences (une clé inconnue passe sans
+# `--param-check strict`, une coupe manquée réussit).
+import json
+import os
+import struct
+import sys
+import zlib
+
+
+def fail(text):
+    sys.stderr.write(text + "\n")
+    sys.exit(1)
+
+
+def value(name):
+    return words[words.index(name) + 1] if name in words else None
+
+
+def body(name, closed=True):
+    return {"name": name, "closed": closed, "volume_mm3": 100.0, "faces": 6, "notes": [], "kernel": {"faces": 6},
+            "bbox": {"min": [0, 0, 0], "max": [10, 5, 2]}}
+
+
+def measure(path):
+    with open(path, encoding="utf-8") as handle:
+        bodies = json.load(handle)["bodies"]
+    print(json.dumps({"bodies": bodies, "body_count": len(bodies), "total": {"volume_mm3": 100.0 * len(bodies)}}))
+
+
+words = sys.argv[1:]
+if words == ["--version"]:
+    print("solidcraft-cli 9.12.0")
+    sys.exit(0)
+if os.environ.get("SOLIDCRAFT_GPU") != "cpu":
+    fail("error: memory allocation failed")
+if words[0] == "commands":
+    if "--id" in words:
+        print(json.dumps({"id": value("--id"), "input": {"type": "object"}}))
+    else:
+        print(json.dumps([{"id": "solid.box", "label": "Box", "params": "length", "icon": "box"}]))
+elif words[0] == "skill":
+    print("guide " + " ".join(words[1:]))
+elif words[0] == "eval":
+    measure(words[1])
+elif words[0] == "run":
+    with open(words[1], encoding="utf-8") as handle:
+        steps = json.load(handle)["commands"]
+    bodies, answers = [], []
+    if "--in" in words:
+        with open(value("--in"), encoding="utf-8") as handle:
+            bodies = json.load(handle)["bodies"]
+    for rank, step in enumerate(steps, 1):
+        command, params = step["command"], step["params"]
+        if command not in ("solid.box", "fake.miss", "fake.open", "fake.nofile"):
+            fail("error: step %d (%s): unknown command `%s`" % (rank, command, command))
+        if "lengthh" in params and value("--param-check") == "strict":
+            fail("error: step %d (%s): invalid parameters: unknown key `lengthh`" % (rank, command))
+        answer = {"created_bodies": [], "changed_bodies": [], "removed_bodies": [], "warning": None}
+        if command in ("solid.box", "fake.open"):
+            name = "Body%d" % (len(bodies) + 1)
+            bodies.append(body(name, closed=command == "solid.box"))
+            answer["created_bodies"] = [name]
+        answers.append(answer)
+    with open(value("--json-out"), "w", encoding="utf-8") as handle:
+        json.dump(answers, handle)
+    with open(value("--save"), "w", encoding="utf-8") as handle:
+        json.dump({"bodies": bodies}, handle)
+    if not any(step["command"] == "fake.nofile" for step in steps):
+        for rank, word in enumerate(words):
+            if word == "--out":
+                path = words[rank + 1]
+                # Un STEP porte le nom sous lequel il est écrit.
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write("PRODUCT %s" % os.path.basename(path))
+elif words[0] == "snapshot":
+    width, height = int(value("--width")), int(value("--height"))
+
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+    with open(value("--out"), "wb") as handle:
+        handle.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                     + chunk(b"IEND", b""))
+    sys.stderr.write("warning: drawn by the CPU rasterizer\n")
+else:
+    fail("error: unknown subcommand")

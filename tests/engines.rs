@@ -119,6 +119,7 @@ fn every_description_is_read_in_the_order_of_its_rank() {
             ("stellarium", "renderer", "2d", "javascript"),
             ("prusaslicer", "interpreter", "3d", "python"),
             ("reaper", "interpreter", "sound", "lua"),
+            ("solidcraft", "interpreter", "3d", "python"),
         ]
     );
 }

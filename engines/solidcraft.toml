@@ -1,0 +1,70 @@
+schema = 1
+name = "solidcraft"
+order = 430
+family = "interpreter"
+domain = "3d"
+language = "python"
+description = "Python scripts that build parametric solids with SolidCraft, installed by the operator, export STEP and STL and draw them; one process per script."
+package = "python3"
+tried = ["0.67.0"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+operator_paths = ["application"]
+install_hint = "take solidcraft-cli from the Linux CLI archive of a SolidCraft release (https://github.com/tangency-labs/solidcraft/releases, checked against its SHA256SUMS.txt), declare it as `application` and add its directory to security.read_roots"
+usage = """
+Write a Python script. `build`, `snapshot`, `commands`, `describe`, `skill`, `solidcraft`, `shared` and \
+`RenderError` are already defined. `r = build(steps, save="part.sc", out=["part.step", "part.stl"])` runs \
+SolidCraft commands, each `("solid.box", {"length": 10, "width": 5, "height": 2})`, and writes the files (a relative \
+name is taken in the exchange directory). `r` gives `bodies` (bbox in mm, volume_mm3, faces, closed), `total`, \
+`results` (one per step), `files` and `warnings`: compare the measures with the values you computed, and read \
+`warnings` (a cut or a hole that changed no body has missed). `build([], design="part.sc", params={"L": "120 mm"}, \
+out="long.step")` rebuilds a saved design at another value; `build(steps, design="part.sc", save="part2.sc")` goes \
+on with it. An unknown key, a failing step or a failing feature raises RenderError and writes nothing. Before your \
+first part, read `print(skill(file="reference.md"))`: sketch planes, the usual commands and a worked example. \
+`commands("fillet")` finds commands, `describe("solid.fillet")` gives a schema. `snapshot("part.sc", "part.png", \
+view="iso", section=None)` draws the design: look at the image before you say it is right (`section="x=20"` with \
+`view="right"` shows the cut face). A path inside a command is taken in the work directory: write `shared(name)`. `get_state` gives \
+`render`, the last file, and `design`, the last bodies built. \
+It runs in a sandbox: no network, no display, no graphics card, an empty home, write access only to LMM_WORK_DIR \
+(the current directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the \
+delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print \
+`LMM_RESULT: ` + json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+
+[cli.env]
+# Le bac n'a pas de carte : sans ce réglage SolidCraft cherche un pilote Vulkan et manque de mémoire sous la borne.
+SOLIDCRAFT_GPU = "cpu"
+# Sans elle, les réserves de mémoire par fil d'une image de 3840 par 2160 passent les 2 Gio d'adresses.
+MALLOC_ARENA_MAX = "2"
+LC_ALL = "C.UTF-8"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:solidcraft.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:solidcraft.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "SolidCraft", "{path:application}", "--version"]
+prefix = "SolidCraft"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

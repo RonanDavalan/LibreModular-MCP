@@ -57,6 +57,7 @@ the Hub.
 | [`stellarium`](modules/stellarium.md) | renderer | 2d | javascript | `cli` | `stellarium xvfb gcc libc6-dev libgl1-mesa-dri` | 24.3 |
 | [`prusaslicer`](modules/prusaslicer.md) | interpreter | 3d | python | `cli` | `prusa-slicer` | 2.9.2 |
 | [`reaper`](modules/reaper.md) | interpreter | sound | lua | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64` | 7.86 |
+| [`solidcraft`](modules/solidcraft.md) | interpreter | 3d | python | `cli` | `python3` | 0.67.0 |
 
 ## `gimp`
 
@@ -721,3 +722,20 @@ What `get_state` tells the model about writing its scripts:
 > Write a Lua ReaScript (REAPER 7). Each script starts with an empty project. Besides the whole `reaper.*` API, these are defined. `add_audio{file="voice.wav", track="voice", position=0, length=nil, offset=0, volume_db=0, fade_in=0, fade_out=0}` puts an audio file on a track (seconds; a relative name is taken in the exchange directory, `shared(name)` gives its path) and returns the item. `track(name)` returns the track of that name, made if needed. `fx(track, "ReaComp")` adds an effect and returns its index for `reaper.TrackFX_SetParam`; the effects are those shipped with REAPER (ReaEQ, ReaComp, ReaDelay, ReaVerbate, ReaGate, ReaLimit, ReaPitch, ReaXcomp, JS effects), no system plug-in is scanned. `render("mix.wav", {start=nil, stop=nil, tail=0, sample_rate=48000, channels=2})` renders the master mix to a 24-bit WAV file. `save("edit.rpp")` saves the project and `open("edit.rpp")` opens one, so that a later script goes on with the edit. `print` writes to the output. Set the global `result` to return a value: the answer gives `value`, `renders` (duration and, per channel, peak, RMS and full-scale samples of each file) and `warnings` (silent or clipping render, missing media); a printed `LMM_RESULT: ` JSON line is taken as `value` too. `get_state` gives `render`, the last file, and `project`, the tracks, items and effects the last successful script left. You cannot hear: say what is measured. Dialogs raise an error, and `reaper.defer` functions never run. REAPER is not free software: after its 60-day evaluation the operator needs a licence. It runs in a sandbox: no network, no sound device, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`.
 
 Guide: [modules/reaper.md](modules/reaper.md).
+
+## `solidcraft`
+
+Python scripts that build parametric solids with SolidCraft, installed by the operator, export STEP and STL and draw them; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `build`, `snapshot`, `commands`, `describe`, `skill`, `solidcraft`, `shared` and `RenderError` are already defined. `r = build(steps, save="part.sc", out=["part.step", "part.stl"])` runs SolidCraft commands, each `("solid.box", {"length": 10, "width": 5, "height": 2})`, and writes the files (a relative name is taken in the exchange directory). `r` gives `bodies` (bbox in mm, `volume_mm3`, faces, closed), `total`, `results` (one per step), `files` and `warnings`: compare the measures with the values you computed, and read `warnings` (a cut or a hole that changed no body has missed). `build([], design="part.sc", params={"L": "120 mm"}, out="long.step")` rebuilds a saved design at another value; `build(steps, design="part.sc", save="part2.sc")` goes on with it. An unknown key, a failing step or a failing feature raises RenderError and writes nothing. Before your first part, read `print(skill(file="reference.md"))`: sketch planes, the usual commands and a worked example. `commands("fillet")` finds commands, `describe("solid.fillet")` gives a schema. `snapshot("part.sc", "part.png", view="iso", section=None)` draws the design: look at the image before you say it is right (`section="x=20"` with `view="right"` shows the cut face). A path inside a command is taken in the work directory: write `shared(name)`. `get_state` gives `render`, the last file, and `design`, the last bodies built. It runs in a sandbox: no network, no display, no graphics card, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/solidcraft.md](modules/solidcraft.md).
