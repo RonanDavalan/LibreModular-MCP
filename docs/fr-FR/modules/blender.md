@@ -173,6 +173,8 @@ Chaque script s'exécute dans un espace de noms neuf qui contient :
 - Les opérateurs (`bpy.ops`) dépendent du contexte où ils s'exécutent ; depuis un minuteur, il n'y a pas de zone active.
   `bpy.ops.mesh.primitive_cube_add` et `bpy.ops.render.render` ont tourné en mode arrière-plan (voir « Rendu ») ;
   `bpy.ops.render.render` a aussi tourné avec l'interface sur un affichage virtuel. Tout autre opérateur est non essayé : l'API de données (`bpy.data`) ne dépend pas du contexte.
+- Sans interface, `bpy.context.object` a levé `AttributeError` dans un script (Blender 4.3.2) : lisez
+  `bpy.context.view_layer.objects.active`.
 
 ## Version
 

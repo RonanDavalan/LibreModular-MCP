@@ -126,6 +126,7 @@ Blender 运行的是启动时加载的桥接程序：更新克隆或软件包并
 - `bpy` 必须在 Blender 的主线程中使用。当桥接文件带着界面在 Blender 的主线程中运行时，适配器会在那里注册一个持久的定时器（`bpy.app.timers.register`），它每 50 毫秒查看一次排队的脚本并运行它们；连接线程等待结果。在后台模式下，当主线程位于 `serve_main_thread()` 之内时，脚本在主线程中运行（见“启动桥接程序”）。否则（独立的 `bpy` 包、从另一个线程启动的桥接程序，或者从不调用 `serve_main_thread()` 的启动文件），没有任何东西会去运行排队的脚本，所以脚本直接在桥接程序的线程中被调用。两条路径都已在 Blender 4.3.2 中运行过（见上面的状态）。
 - 一个永不返回的脚本会阻塞 Blender 的主线程；Hub 回答 `timeout`，然后在脚本结束之前回答 `busy`，并且在此期间绝不发送第二个脚本。
 - 操作符（`bpy.ops`）取决于它们运行时所处的上下文；从定时器中运行时没有活动区域。`bpy.ops.mesh.primitive_cube_add` 和 `bpy.ops.render.render` 在后台模式下运行过（见“渲染”）；`bpy.ops.render.render` 也在虚拟显示上带界面运行过。其他任何操作符都没有试过：数据 API（`bpy.data`）不依赖上下文。
+- 在无界面时，脚本中的 `bpy.context.object` 抛出了 `AttributeError`（Blender 4.3.2）：请读取 `bpy.context.view_layer.objects.active`。
 
 ## 版本
 

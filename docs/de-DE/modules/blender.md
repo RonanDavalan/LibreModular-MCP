@@ -177,6 +177,8 @@ Jedes Skript läuft in einem frischen Namensraum, der Folgendes enthält:
   Bereich. `bpy.ops.mesh.primitive_cube_add` und `bpy.ops.render.render` liefen im Hintergrundmodus (siehe
   „Rendern“); `bpy.ops.render.render` lief auch mit Oberfläche auf einem virtuellen Display. Jeder andere Operator ist
   nicht ausprobiert: Die Daten-Schnittstelle (`bpy.data`) hängt nicht vom Kontext ab.
+- Ohne Oberfläche löste `bpy.context.object` in einem Skript `AttributeError` aus (Blender 4.3.2): Lesen Sie
+  `bpy.context.view_layer.objects.active`.
 
 ## Version
 

@@ -183,6 +183,8 @@ Each script runs in a fresh namespace that holds:
   mode (see "Rendering"); `bpy.ops.render.render` also ran with the interface on a virtual
   display. Any other operator is untried: the data API (`bpy.data`) does not depend on
   the context.
+- Without the interface, `bpy.context.object` raised `AttributeError` in a script (Blender 4.3.2): read
+  `bpy.context.view_layer.objects.active`.
 
 ## Version
 

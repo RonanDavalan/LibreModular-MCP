@@ -167,6 +167,8 @@ Cada script se ejecuta en un espacio de nombres nuevo que contiene:
   (véase «Renderizado»); `bpy.ops.render.render` también se ejecutó con la interfaz en una pantalla X virtual.
   Cualquier otro operador de Blender no se ha probado: la API de datos (`bpy.data`) no depende del
   contexto.
+- Sin interfaz, `bpy.context.object` lanzó `AttributeError` en un script (Blender 4.3.2): lea
+  `bpy.context.view_layer.objects.active`.
 
 ## Versión
 
