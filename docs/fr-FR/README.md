@@ -84,7 +84,7 @@ Les paquets RPM et le paquet Arch ne sont pas signés : `zypper` demande `--all
 libremodular-mcp init
 ```
 
-Les paquets natifs dépendent de `bubblewrap`, qui construit le bac à sable des moteurs en processus : `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol` et `stellarium` (voir *Le bac à sable des moteurs en processus*).
+Les paquets natifs dépendent de `bubblewrap`, qui construit le bac à sable des moteurs en processus : `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium` et `prusaslicer` (voir *Le bac à sable des moteurs en processus*).
 
 Les paquets natifs installent aussi les guides dans `/usr/share/doc/libremodular-mcp/` et les pages de manuel (`man libremodular-mcp`, `man libremodular-launch`) en anglais, en français, en allemand, en espagnol et en chinois simplifié ; le paquet Fedora laisse de côté ceux en chinois, que le groff de Fedora ne sait pas couper en lignes.
 
@@ -234,6 +234,7 @@ conditions, et ce qui n'a pas fait partie de l'essai.
 | `ngspice` | ngspice | `cli` | 44.2 | [docs/modules/ngspice.md](../modules/ngspice.md) |
 | `pymol` | PyMOL | `cli` | 3.1.0 | [docs/modules/pymol.md](../modules/pymol.md) |
 | `stellarium` | Stellarium | `cli` | 24.3 | [docs/modules/stellarium.md](../modules/stellarium.md) |
+| `prusaslicer` | PrusaSlicer | `cli` | 2.9.2 | [docs/modules/prusaslicer.md](../modules/prusaslicer.md) |
 | `jack` | JACK servi par PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Les modes : `tcp`, un pont écoute sur un port local (chargé dans l'application, ou, pour `jack`, un processus autonome à côté du serveur de son) ; `uno`, un pont autonome se
@@ -241,7 +242,7 @@ connecte au port UNO sur lequel écoute LibreOffice ; `cli`, un processus exéc
 
 Le moteur `piper` est celui dont le programme n'est pas un paquet de Debian 13 : vous installez Piper et ses voix vous-même, comme GIMP ou Blender, et vous les déclarez dans la configuration du Hub (`libremodular-mcp engines` écrit les lignes à copier) ; le projet ne livre que la description, la page et le guide du moteur.
 
-La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol` et `stellarium`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien. La liste des moteurs, avec les versions essayées et, pour chaque moteur du mode `cli`, la note que le modèle lit, est dans [docs/ENGINES.md](../ENGINES.md), produit à partir de leurs descriptions.
+La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium` et `prusaslicer`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien. La liste des moteurs, avec les versions essayées et, pour chaque moteur du mode `cli`, la note que le modèle lit, est dans [docs/ENGINES.md](../ENGINES.md), produit à partir de leurs descriptions.
 
 Les moteurs s'enchaînent. [Une figure, un texte, un PDF et un regard sur ses pages](../guides/figure-text-pdf.md) (en anglais) : `asymptote` dessine, `bash` lance Pandoc et `pdf` montre chaque page, si bien que le modèle voit un défaut et le corrige.
 

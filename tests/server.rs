@@ -626,6 +626,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("ngspice", "cli"),
             ("pymol", "cli"),
             ("stellarium", "cli"),
+            ("prusaslicer", "cli"),
         ]
     );
     let base = common::private_tempdir();

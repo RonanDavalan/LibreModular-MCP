@@ -55,6 +55,7 @@ the Hub.
 | [`ngspice`](modules/ngspice.md) | interpreter | electronics | python | `cli` | `ngspice gnuplot-nox` | 44.2 |
 | [`pymol`](modules/pymol.md) | interpreter | 3d | python | `cli` | `pymol` | 3.1.0 |
 | [`stellarium`](modules/stellarium.md) | renderer | 2d | javascript | `cli` | `stellarium xvfb gcc libc6-dev libgl1-mesa-dri` | 24.3 |
+| [`prusaslicer`](modules/prusaslicer.md) | interpreter | 3d | python | `cli` | `prusa-slicer` | 2.9.2 |
 
 ## `gimp`
 
@@ -683,3 +684,21 @@ What `get_state` tells the model about writing its scripts:
 > Write a Stellarium 24.3 script (ECMAScript). Set the place with numbers, longitude first (east positive), then latitude, altitude in metres: `core.setObserverLocation(2.35, 48.85, 35, 0, "Paris", "Earth");` (a place given by an unknown name is silently ignored), and the time in UTC: `core.setDate("2026-12-21T22:00:00", "utc");` (without it the sky is that of now). Look somewhere with `core.moveToAltAzi(altitude, azimuth, 0)` (azimuth 180 is south) or at an object with `core.selectObjectByName("Saturn", true); StelMovementMgr.setFlagTracking(true)`, and set the field of view in degrees with `StelMovementMgr.zoomTo(100, 0)`. Useful switches: `ConstellationMgr.setFlagLines(true)`, `ConstellationMgr.setFlagLabels(true)`, `LandscapeMgr.setFlagAtmosphere(false)`, `LandscapeMgr.setFlagLandscape(false)`. `core.getObjectInfo("Sirius")` gives altitude, azimuth, magnitude and `found`; `core.output(text)` returns a line. The picture is taken when the script ends, saved to `LMM_SHARED_DIR/stellarium.png` and replaced at each call: do not call `core.screenshot` for it and never `core.quitStellarium`. It is 1920x1080; a comment line `// size: 3840x2160` changes it. The answer gives the date, place name and coordinates that were really used: check them; print no `LMM_RESULT` line. `get_state` gives `render` and `sky`, those of the last picture. A script error or a date that is not understood stops the run. A run takes 10 to 20 s. It runs in a sandbox: no network (no online search, no update of the catalogues), no real display, an empty home, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. Look at the image before you say it is right.
 
 Guide: [modules/stellarium.md](modules/stellarium.md).
+
+## `prusaslicer`
+
+Python scripts that measure a model, slice it with PrusaSlicer and draw its toolpaths; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.py`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Python script. `info`, `slice`, `preview`, `prusa_slicer`, `shared` and `RenderError` are already defined. A model is an stl, obj, 3mf, amf or step file; a relative name is taken in the exchange directory (`info("openscad.stl")`). `info(model)` gives the size, volume, number of parts and `manifold`. `r = slice(model, "part.gcode", settings={"layer_height": 0.2, "fill_density": "15%", "support_material": True}, config=None)` gives `time`, `filament_g`, `filament_mm`, `layers`, `warnings` and the settings used; RenderError with the reason means PrusaSlicer gives no G-code (outside the bed, empty print). Read `warnings` and report them: they say what may fail to print. Without `config` the printer is the generic one of PrusaSlicer (bed 200x200x200 mm, nozzle 0.4 mm, layers 0.3 mm, mass for PLA): ask the operator for the .ini of their printer before the G-code is printed. `prusa_slicer("--export-stl", "--rotate-x=90", "--output=" + shared("turned.stl"), shared("part.stl"))` runs any other command; an export needs `--output`. `preview("part.gcode", "part.png")` draws the toolpaths (overhangs red, supports green), `layer=n` draws one layer from above: look at the image before you say it is right. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
+
+Guide: [modules/prusaslicer.md](modules/prusaslicer.md).

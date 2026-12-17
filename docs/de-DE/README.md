@@ -84,7 +84,7 @@ Die RPM-Pakete und das Arch-Paket sind nicht signiert: `zypper` verlangt `--allo
 libremodular-mcp init
 ```
 
-Die nativen Pakete hängen von `bubblewrap` ab, das die Sandbox der Prozess-Engines baut: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol` und `stellarium` (siehe *Die Sandbox der Prozess-Engines*).
+Die nativen Pakete hängen von `bubblewrap` ab, das die Sandbox der Prozess-Engines baut: `inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium` und `prusaslicer` (siehe *Die Sandbox der Prozess-Engines*).
 
 Die nativen Pakete installieren außerdem die Leitfäden in `/usr/share/doc/libremodular-mcp/` und die Handbuchseiten (`man libremodular-mcp`, `man libremodular-launch`) auf Englisch, Französisch, Deutsch, Spanisch und vereinfachtem Chinesisch; das Fedora-Paket lässt die chinesischen aus, die das groff von Fedora nicht in Zeilen umbrechen kann.
 
@@ -236,6 +236,7 @@ des Laufs war.
 | `ngspice` | ngspice | `cli` | 44.2 | [docs/modules/ngspice.md](../modules/ngspice.md) |
 | `pymol` | PyMOL | `cli` | 3.1.0 | [docs/modules/pymol.md](../modules/pymol.md) |
 | `stellarium` | Stellarium | `cli` | 24.3 | [docs/modules/stellarium.md](../modules/stellarium.md) |
+| `prusaslicer` | PrusaSlicer | `cli` | 2.9.2 | [docs/modules/prusaslicer.md](../modules/prusaslicer.md) |
 | `jack` | JACK, bedient von PipeWire | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 Die Modi: `tcp`, eine Brücke lauscht an einem lokalen Port (in die Anwendung geladen oder, bei `jack`, ein eigenständiger Prozess neben dem Soundserver); `uno`, eine eigenständige
@@ -243,7 +244,7 @@ Brücke verbindet sich mit dem UNO-Port, an dem LibreOffice lauscht; `cli`, ein 
 
 Die Engine `piper` ist die, deren Programm kein Paket von Debian 13 ist: Sie installieren Piper und seine Stimmen selbst, wie GIMP oder Blender, und tragen sie in der Konfiguration des Hubs ein (`libremodular-mcp engines` gibt die Zeilen aus, die Sie schreiben); das Projekt liefert nur die Beschreibung, die Seite und die Anleitung der Engine.
 
-Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol` und `stellarium`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
+Die Dokumentation der Engines gibt es nur auf Englisch: Ihre Leser sind vor allem Modelle, und sie in mehreren Sprachen zu pflegen kostet Mittel, die den Engines mehr nützen. Das gilt für die Leitfäden der Engines `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium` und `prusaslicer`. `libremodular-mcp engines` listet die Engines des Programms auf, sagt, welche ihr Programm auf der Maschine finden, und nennt die Konfigurationszeilen, die sie aktivieren; der Befehl ändert nichts. Die Liste der Engines mit den ausprobierten Versionen und, für jede Engine im Modus `cli`, dem Hinweis, den das Modell liest, steht in [docs/ENGINES.md](../ENGINES.md); sie wird aus ihren Beschreibungen erzeugt.
 
 Engines lassen sich verketten. [Eine Abbildung, ein Text, ein PDF und ein Blick auf seine Seiten](../guides/figure-text-pdf.md) (auf Englisch): `asymptote` zeichnet, `bash` startet Pandoc und `pdf` zeigt jede Seite, sodass das Modell einen Fehler sieht und behebt.
 

@@ -1,0 +1,67 @@
+schema = 1
+name = "prusaslicer"
+order = 410
+family = "interpreter"
+domain = "3d"
+language = "python"
+description = "Python scripts that measure a model, slice it with PrusaSlicer and draw its toolpaths; one process per script."
+package = "prusa-slicer"
+tried = ["2.9.2"]
+mode = "cli"
+
+[cli]
+script_name = "script.py"
+every_processor = true
+usage = """
+Write a Python script. `info`, `slice`, `preview`, `prusa_slicer`, `shared` and `RenderError` are already defined. \
+A model is an stl, obj, 3mf, amf or step file; a relative name is taken in the exchange directory \
+(`info("openscad.stl")`). `info(model)` gives the size, volume, number of parts and `manifold`. \
+`r = slice(model, "part.gcode", settings={"layer_height": 0.2, "fill_density": "15%", "support_material": True}, \
+config=None)` gives `time`, `filament_g`, `filament_mm`, `layers`, `warnings` and the settings used; RenderError \
+with the reason means PrusaSlicer gives no G-code (outside the bed, empty print). Read `warnings` and report them: \
+they say what may fail to print. Without `config` the printer is the generic one of PrusaSlicer (bed 200x200x200 \
+mm, nozzle 0.4 mm, layers 0.3 mm, mass for PLA): ask the operator for the .ini of their printer before the G-code \
+is printed. `prusa_slicer("--export-stl", "--rotate-x=90", "--output=" + shared("turned.stl"), shared("part.stl"))` runs any other command; an export needs `--output`. `preview("part.gcode", "part.png")` draws the toolpaths (overhangs red, supports green), \
+`layer=n` draws one layer from above: look at the image before you say it is right. \
+It runs in a sandbox: no network, no display, an empty home, write access only to LMM_WORK_DIR (the current \
+directory), LMM_SHARED_DIR and the directories the operator declared. A script is stopped after the delay of the \
+Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + \
+json.dumps(value) as the last line of standard output."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/prusa-slicer"
+
+[cli.env]
+# Les réserves de mémoire par fil passent l'espace d'adressage sur un poste à 32 processeurs (std::bad_alloc).
+MALLOC_ARENA_MAX = "2"
+# Les messages suivent la langue du poste : le modèle les lit en anglais.
+LC_ALL = "C.UTF-8"
+LANGUAGE = "en"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:prusaslicer.page.py}{file:python.run.py}",
+    "{script}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "{path:application}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:prusaslicer.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "PrusaSlicer", "{path:application}", "--help"]
+prefix = "PrusaSlicer"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+]
+processes = 256

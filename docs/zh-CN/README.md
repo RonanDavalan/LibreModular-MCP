@@ -84,7 +84,7 @@ RPM 软件包和 Arch 软件包没有签名：`zypper` 需要 `--allow-unsigned-
 libremodular-mcp init
 ```
 
-原生软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol` 和 `stellarium`（见*以进程方式运行的引擎的沙箱*）。
+原生软件包依赖 `bubblewrap`，它为以进程方式运行的引擎构建沙箱：`inkscape`、`python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium` 和 `prusaslicer`（见*以进程方式运行的引擎的沙箱*）。
 
 原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）；Fedora 软件包不含中文手册页，因为 Fedora 的 groff 无法给它们断行。
 
@@ -193,13 +193,14 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 | `ngspice` | ngspice | `cli` | 44.2 | [docs/modules/ngspice.md](../modules/ngspice.md) |
 | `pymol` | PyMOL | `cli` | 3.1.0 | [docs/modules/pymol.md](../modules/pymol.md) |
 | `stellarium` | Stellarium | `cli` | 24.3 | [docs/modules/stellarium.md](../modules/stellarium.md) |
+| `prusaslicer` | PrusaSlicer | `cli` | 2.9.2 | [docs/modules/prusaslicer.md](../modules/prusaslicer.md) |
 | `jack` | 由 PipeWire 提供的 JACK | `tcp` | PipeWire 1.4.2 | [docs/modules/jack.md](../modules/jack.md) |
 
 各种模式：`tcp`，桥接程序在本地端口上监听（加载到应用中，或者对 `jack` 而言，是声音服务器旁边的独立进程）；`uno`，独立的桥接程序连接到 LibreOffice 所监听的 UNO 端口；`cli`，由一个进程在沙箱中运行每个脚本。
 
 `piper` 引擎的程序不是 Debian 13 的软件包：您需要像对待 GIMP 或 Blender 那样，自己安装 Piper 及其声音，并在 Hub 的配置中声明它们（`libremodular-mcp engines` 会写出可供复制的行）；本项目只提供这个引擎的描述、页面和指南。
 
-引擎的文档只用英文写成：它们的读者主要是模型，而把它们维护成多种语言所需的人力，用在引擎上更为合适。这适用于引擎 `python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol` 和 `stellarium` 的指南。`libremodular-mcp engines` 列出二进制程序所带的引擎，说明哪些引擎在这台机器上找到了它们的程序，并给出启用它们的配置行；这个命令不改动任何东西。引擎的列表，包括试用的版本，以及对每个 `cli` 模式的引擎，模型所读的说明，都在 [docs/ENGINES.md](../ENGINES.md) 中，它由引擎的描述生成。
+引擎的文档只用英文写成：它们的读者主要是模型，而把它们维护成多种语言所需的人力，用在引擎上更为合适。这适用于引擎 `python`、`bash`、`lua`、`nodejs`、`ruby`、`povray`、`openscad`、`graphviz`、`lilypond`、`gnuplot`、`pdf`、`hydrogen`、`puredata`、`fluidsynth`、`ffmpeg`、`imagemagick`、`sox`、`lv2`、`csound`、`abc`、`espeak`、`festival`、`piper`、`gmic`、`asymptote`、`rawtherapee`、`darktable`、`godot`、`kicad`、`ngspice`、`pymol`、`stellarium` 和 `prusaslicer` 的指南。`libremodular-mcp engines` 列出二进制程序所带的引擎，说明哪些引擎在这台机器上找到了它们的程序，并给出启用它们的配置行；这个命令不改动任何东西。引擎的列表，包括试用的版本，以及对每个 `cli` 模式的引擎，模型所读的说明，都在 [docs/ENGINES.md](../ENGINES.md) 中，它由引擎的描述生成。
 
 引擎可以串联使用。[一张图、一段文字、一个 PDF，再看一看它的页面](../guides/figure-text-pdf.md)（英文）：`asymptote` 绘图，`bash` 运行 Pandoc，`pdf` 显示每一页，模型因此能看到错误并加以改正。
 
