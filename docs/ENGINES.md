@@ -56,6 +56,7 @@ the Hub.
 | [`pymol`](modules/pymol.md) | interpreter | 3d | python | `cli` | `pymol` | 3.1.0 |
 | [`stellarium`](modules/stellarium.md) | renderer | 2d | javascript | `cli` | `stellarium xvfb gcc libc6-dev libgl1-mesa-dri` | 24.3 |
 | [`prusaslicer`](modules/prusaslicer.md) | interpreter | 3d | python | `cli` | `prusa-slicer` | 2.9.2 |
+| [`reaper`](modules/reaper.md) | interpreter | sound | lua | `cli` | `xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64` | 7.86 |
 
 ## `gimp`
 
@@ -702,3 +703,21 @@ What `get_state` tells the model about writing its scripts:
 > Write a Python script. `info`, `slice`, `preview`, `prusa_slicer`, `shared` and `RenderError` are already defined. A model is an stl, obj, 3mf, amf or step file; a relative name is taken in the exchange directory (`info("openscad.stl")`). `info(model)` gives the size, volume, number of parts and `manifold`. `r = slice(model, "part.gcode", settings={"layer_height": 0.2, "fill_density": "15%", "support_material": True}, config=None)` gives `time`, `filament_g`, `filament_mm`, `layers`, `warnings` and the settings used; RenderError with the reason means PrusaSlicer gives no G-code (outside the bed, empty print). Read `warnings` and report them: they say what may fail to print. Without `config` the printer is the generic one of PrusaSlicer (bed 200x200x200 mm, nozzle 0.4 mm, layers 0.3 mm, mass for PLA): ask the operator for the .ini of their printer before the G-code is printed. `prusa_slicer("--export-stl", "--rotate-x=90", "--output=" + shared("turned.stl"), shared("part.stl"))` runs any other command; an export needs `--output`. `preview("part.gcode", "part.png")` draws the toolpaths (overhangs red, supports green), `layer=n` draws one layer from above: look at the image before you say it is right. It runs in a sandbox: no network, no display, an empty home, write access only to `LMM_WORK_DIR` (the current directory), `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`. To return a value, print `LMM_RESULT: ` + json.dumps(value) as the last line of standard output.
 
 Guide: [modules/prusaslicer.md](modules/prusaslicer.md).
+
+## `reaper`
+
+Lua ReaScripts that edit audio in REAPER, installed by the operator, and render it to a measured WAV file, on a virtual display inside the sandbox; one process per script.
+
+One process per script, inside the sandbox.
+
+- Script file: `script.lua`.
+- System paths the sandbox reads, besides the programs of the engine: `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc/ld.so.cache`, `/etc/alternatives`, `/etc/localtime`, `/etc/fonts`, `/var/cache/fontconfig`.
+- Processes and threads at most: 256.
+- The program runs on every processor: the processor time of a script is its time limit on each of them.
+- Windows: unavailable, since the sandbox does not exist there.
+
+What `get_state` tells the model about writing its scripts:
+
+> Write a Lua ReaScript (REAPER 7). Each script starts with an empty project. Besides the whole `reaper.*` API, these are defined. `add_audio{file="voice.wav", track="voice", position=0, length=nil, offset=0, volume_db=0, fade_in=0, fade_out=0}` puts an audio file on a track (seconds; a relative name is taken in the exchange directory, `shared(name)` gives its path) and returns the item. `track(name)` returns the track of that name, made if needed. `fx(track, "ReaComp")` adds an effect and returns its index for `reaper.TrackFX_SetParam`; the effects are those shipped with REAPER (ReaEQ, ReaComp, ReaDelay, ReaVerbate, ReaGate, ReaLimit, ReaPitch, ReaXcomp, JS effects), no system plug-in is scanned. `render("mix.wav", {start=nil, stop=nil, tail=0, sample_rate=48000, channels=2})` renders the master mix to a 24-bit WAV file. `save("edit.rpp")` saves the project and `open("edit.rpp")` opens one, so that a later script goes on with the edit. `print` writes to the output. Set the global `result` to return a value: the answer gives `value`, `renders` (duration and, per channel, peak, RMS and full-scale samples of each file) and `warnings` (silent or clipping render, missing media); a printed `LMM_RESULT: ` JSON line is taken as `value` too. `get_state` gives `render`, the last file, and `project`, the tracks, items and effects the last successful script left. You cannot hear: say what is measured. Dialogs raise an error, and `reaper.defer` functions never run. REAPER is not free software: after its 60-day evaluation the operator needs a licence. It runs in a sandbox: no network, no sound device, write access only to `LMM_WORK_DIR`, `LMM_SHARED_DIR` and the directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long job with `background: true`.
+
+Guide: [modules/reaper.md](modules/reaper.md).

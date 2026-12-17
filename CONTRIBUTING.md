@@ -10,6 +10,7 @@ your clone before opening a pull request.
 - A C compiler and linker (on Debian, `sudo apt install build-essential`).
 - Python 3.11 or later, for the bridge tests, the bridge generator and the engine documentation.
 - `bubblewrap` 0.8 or later and unprivileged user namespaces, for the tests of the process engines.
+- `lua5.4` and `gcc`, for the test of the `reaper` engine.
 
 The tests need no GIMP, Krita, Blender, Inkscape or LibreOffice: they run the Hub against test
 bridges. The tests that drive a real application are marked `#[ignore]` with their reason and run

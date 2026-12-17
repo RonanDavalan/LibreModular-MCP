@@ -1,0 +1,78 @@
+schema = 1
+name = "reaper"
+order = 420
+family = "interpreter"
+domain = "sound"
+language = "lua"
+description = "Lua ReaScripts that edit audio in REAPER, installed by the operator, and render it to a measured WAV file, on a virtual display inside the sandbox; one process per script."
+package = "xvfb gcc libc6-dev libgl1-mesa-dri libgtk-3-0t64"
+tried = ["7.86"]
+mode = "cli"
+
+[cli]
+script_name = "script.lua"
+every_processor = true
+memory_gib = 8
+operator_paths = ["application", "resources"]
+install_hint = "extract the Linux archive of https://www.reaper.fm/download.php, declare its REAPER/reaper program as `application` and an empty directory kept for this engine as `resources`, then add the REAPER directory to security.read_roots and `resources` to security.extra_write_roots"
+usage = """
+Write a Lua ReaScript (REAPER 7). Each script starts with an empty project. Besides the whole `reaper.*` API, these \
+are defined. `add_audio{file="voice.wav", track="voice", position=0, length=nil, offset=0, volume_db=0, fade_in=0, \
+fade_out=0}` puts an audio file on a track (seconds; a relative name is taken in the exchange directory, \
+`shared(name)` gives its path) and returns the item. `track(name)` returns the track of that name, made if needed. \
+`fx(track, "ReaComp")` adds an effect and returns its index for `reaper.TrackFX_SetParam`; the effects are those \
+shipped with REAPER (ReaEQ, ReaComp, ReaDelay, ReaVerbate, ReaGate, ReaLimit, ReaPitch, ReaXcomp, JS effects), no \
+system plug-in is scanned. `render("mix.wav", {start=nil, stop=nil, tail=0, sample_rate=48000, channels=2})` renders \
+the master mix to a 24-bit WAV file. `save("edit.rpp")` saves the project and `open("edit.rpp")` opens one, so that \
+a later script goes on with the edit. `print` writes to the output. Set the global `result` to return a value: the \
+answer gives `value`, `renders` (duration and, per channel, peak, RMS and full-scale samples of each file) and \
+`warnings` (silent or clipping render, missing media); a printed `LMM_RESULT: ` JSON line is taken as `value` too. `get_state` gives `render`, the \
+last file, and `project`, the tracks, items and effects the last successful script left. You cannot hear: say what \
+is measured. Dialogs raise an error, and `reaper.defer` functions never run. \
+REAPER is not free software: after its 60-day evaluation the operator needs a licence. \
+It runs in a sandbox: no network, no sound device, write access only to LMM_WORK_DIR, LMM_SHARED_DIR and the \
+directories the operator declared. A script is stopped after the delay of the Hub (30 s by default): launch a long \
+job with `background: true`."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+compiler = "/usr/bin/gcc"
+display = "/usr/bin/Xvfb"
+
+[cli.env]
+# Un Xvfb lancé dans le bac force le pilote logiciel : l'EGL d'une carte absente du bac le fait planter.
+__GLX_VENDOR_LIBRARY_NAME = "mesa"
+__EGL_VENDOR_LIBRARY_FILENAMES = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+LIBGL_ALWAYS_SOFTWARE = "1"
+MALLOC_ARENA_MAX = "2"
+LC_ALL = "C.UTF-8"
+LANGUAGE = "en"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:media.page.py}{file:sound.measure.py}{file:display.page.py}{file:reaper.run.py}",
+    "{path:compiler}", "{path:application}", "{path:display}", "{file:display.shim.c}", "{file:reaper.lua}",
+    "{path:resources}", "{script}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:sound.measure.py}{file:reaper.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:reaper.version.py}", "{path:application}"]
+prefix = "REAPER"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256

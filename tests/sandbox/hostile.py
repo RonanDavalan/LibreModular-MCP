@@ -68,6 +68,7 @@ CARRIERS = {
     'settings.interactiveView=true;\ndraw(unitcircle); shipout("vu", view=true);\n',
     "godot": 'extends Node\nfunc run():\n\tvar said = []\n\tOS.execute("/bin/sh", ["-c", "cd \\"$LMM_WORK_DIR\\" && ' + LAUNCH.replace('"', '\\"')
     + '"], said, true)\n\tprint(said[0].strip_edges())\n',
+    "reaper": 'local run = io.popen([[cd "$LMM_WORK_DIR" && ' + LAUNCH + ']])\nprint(run:read("a"))\n',
 }
 
 
@@ -124,12 +125,19 @@ class Hub:
         declared = [str(Path(APPLICATIONS[target]).parent) for target in targets if target in APPLICATIONS]
         if declared:
             security = dict(security, read_roots=security.get("read_roots", []) + declared)
+        # `reaper` écrit ses réglages dans un dossier que l'opérateur déclare.
+        resources = root / label / "reaper-resources"
+        if "reaper" in targets:
+            resources.mkdir(mode=0o700, exist_ok=True)
+            security = dict(security, extra_write_roots=security.get("extra_write_roots", []) + [str(resources)])
         lines = ["[security]", "allow_dangerous_scripts = true"]
         lines += ["%s = %s" % (key, json.dumps(value)) for key, value in security.items()]
         for target in targets:
             lines += ["[apps.%s]" % target, "enabled = true"]
             if target in APPLICATIONS:
                 lines += ["[apps.%s.paths]" % target, "application = %s" % json.dumps(APPLICATIONS[target])]
+                if target == "reaper":
+                    lines.append("resources = %s" % json.dumps(str(resources)))
         self.config_file.write_text("\n".join(lines) + "\n")
         # Un descripteur qu'un client laisserait ouvert vers un fichier à lui en lançant le Hub.
         leaked = root / label / "laisse-ouvert.txt"
@@ -170,7 +178,8 @@ class Hub:
         if reply.get("status") != "ok" or value is None:
             detail = reply.get("reason") or (reply.get("error") or {}).get("message")
             raise RuntimeError("le script n'a pas répondu : %s %s" % (reply.get("status"), detail))
-        return value
+        # `reaper` rend la valeur du script à côté des mesures de ses rendus.
+        return value["value"] if target == "reaper" else value
 
     def stop(self):
         if self.process.poll() is None:

@@ -627,6 +627,7 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("pymol", "cli"),
             ("stellarium", "cli"),
             ("prusaslicer", "cli"),
+            ("reaper", "cli"),
         ]
     );
     let base = common::private_tempdir();
