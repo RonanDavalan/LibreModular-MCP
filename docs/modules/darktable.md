@@ -1,6 +1,6 @@
 # darktable
 
-**Status: tried with darktable 5.0.1 on Debian 13, on a Canon CR3 photograph.** Not tried on Windows.
+**Status: tried with darktable 5.0.1 on Debian 13, on a Canon CR3 photograph.** It is not available on Windows: the Hub answers `unavailable`, because the engine runs only inside its sandbox, which Windows does not have.
 
 The `darktable` engine develops raw photographs with `darktable-cli`, one isolated process per script, by the styles darktable ships or by module settings the engine writes. The application is installed by you and is never distributed with LibreModular-MCP. Your darktable library, configuration and styles database are neither read nor changed.
 

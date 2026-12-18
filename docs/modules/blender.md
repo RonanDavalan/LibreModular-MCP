@@ -280,7 +280,18 @@ print("LMM_RESULT: " + json.dumps(video))
   kept.
 - The images and the video are in `LMM_SHARED_DIR`, which Linux empties when you log out: copy what you want to keep.
 - `state.timelapse` holds `folder` (the session folder), `steps` and `render`. It is absent without the variable.
-- Tried in Blender 4.3.2 on Debian 13, with and without the interface; not tried on Windows.
+- Tried in Blender 4.3.2 on Debian 13, with and without the interface, and in Blender 5.3.1 on Windows 11, with the
+  window open and in the background (`blender -b` and a boot file), through the installed Hub: five steps kept (the
+  read of `LMM_SHARED_DIR` counts as one), four images of 1280 × 720 (the one that changed nothing is dropped), the
+  scene left as it was, and an MP4 of four images; the same with `objects=["Cube"]`, and a name that matches nothing
+  reported as `RuntimeError: no visible geometry named absent`.
+- On Windows the `ffmpeg` engine of the Hub answers `unavailable` (it runs only inside its sandbox, which Windows does
+  not have). Assemble the video with the `ffmpeg` program itself, on the folder that `frames` gave:
+  `ffmpeg -framerate 2 -i <frames>\frame_%04d.png -c:v libx264 -pix_fmt yuv420p timelapse.mp4`. It was installed
+  without administrator rights (`winget install --id Gyan.FFmpeg -e --scope user`). Print `LMM_SHARED_DIR` to read the
+  folder: it is under the runtime directory of the Hub.
+- A first script that only reads the scene, such as the one that prints `LMM_SHARED_DIR`, keeps the starting scene as
+  the first image: with `objects=[...]` that scene can be larger than the finished object and leave the frame.
 
 ## Rendering
 

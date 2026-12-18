@@ -275,7 +275,18 @@ print("LMM_RESULT: " + json.dumps(video))
   beim Behalten des Schritts.
 - Bilder und Video liegen in `LMM_SHARED_DIR`, das Linux beim Abmelden leert: Kopieren Sie, was Sie behalten wollen.
 - `state.timelapse` enthält `folder` (den Sitzungsordner), `steps` und `render`. Ohne die Variable fehlt der Schlüssel.
-- Erprobt in Blender 4.3.2 unter Debian 13, mit und ohne Oberfläche; unter Windows nicht erprobt.
+- Erprobt in Blender 4.3.2 unter Debian 13, mit und ohne Oberfläche, und in Blender 5.3.1 unter Windows 11, mit
+  geöffnetem Fenster und im Hintergrund (`blender -b` und eine Startdatei), über den installierten Hub: fünf Schritte
+  gespeichert (das Lesen von `LMM_SHARED_DIR` zählt als einer), vier Bilder mit 1280 × 720 (das Bild, das nichts
+  änderte, wird nicht behalten), die Szene blieb unverändert, und ein MP4 aus vier Bildern; ebenso mit
+  `objects=["Cube"]`, und ein Name ohne Treffer wird als `RuntimeError: no visible geometry named absent` gemeldet.
+- Unter Windows antwortet die `ffmpeg`-Engine des Hubs mit `unavailable` (sie läuft nur in ihrer Sandbox, die Windows
+  nicht hat). Setzen Sie das Video mit dem Programm `ffmpeg` selbst zusammen, auf dem Ordner, den `frames` nannte:
+  `ffmpeg -framerate 2 -i <frames>\frame_%04d.png -c:v libx264 -pix_fmt yuv420p timelapse.mp4`. Es lässt sich ohne
+  Administratorrechte installieren (`winget install --id Gyan.FFmpeg -e --scope user`). Geben Sie `LMM_SHARED_DIR`
+  aus, um den Ordner zu lesen: er liegt unter dem Laufzeitverzeichnis des Hubs.
+- Ein erstes Skript, das die Szene nur liest, etwa das, das `LMM_SHARED_DIR` ausgibt, behält die Ausgangsszene als
+  erstes Bild: mit `objects=[...]` kann diese Szene größer als das fertige Objekt sein und den Bildausschnitt verlassen.
 
 ## Rendern
 

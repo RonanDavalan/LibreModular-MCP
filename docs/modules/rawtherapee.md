@@ -1,6 +1,6 @@
 # RawTherapee
 
-**Status: tried with RawTherapee 5.11 on Debian 13, on a Canon CR3 photograph.** Not tried on Windows.
+**Status: tried with RawTherapee 5.11 on Debian 13, on a Canon CR3 photograph.** It is not available on Windows: the Hub answers `unavailable`, because the engine runs only inside its sandbox, which Windows does not have.
 
 The `rawtherapee` engine develops raw photographs with `rawtherapee-cli`, one isolated process per script, by stacking partial processing profiles. The application is installed by you and is never distributed with LibreModular-MCP.
 

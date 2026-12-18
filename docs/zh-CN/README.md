@@ -88,7 +88,7 @@ libremodular-mcp init
 
 原生软件包还会把各指南安装到 `/usr/share/doc/libremodular-mcp/`，并安装英语、法语、德语、西班牙语和简体中文的手册页（`man libremodular-mcp`、`man libremodular-launch`）；Fedora 软件包不含中文手册页，因为 Fedora 的 groff 无法给它们断行。
 
-在 Windows 11（x64）上，请从同一页面下载 `libremodular-mcp-0.3.0-windows.zip`。它包含一个安装程序，在 Windows 上构建，并通过真实的 MCP 客户端用 Inkscape、Blender 和 LibreOffice 的窗口试用过。它的级别是**在 Windows 上构建，用界面试用过**；不称为已测试。安装程序没有签名，所以 Windows 可能在运行前发出警告。在 PowerShell 中：
+在 Windows 11（x64）上，请从同一页面下载 `libremodular-mcp-0.3.0-windows.zip`。它包含一个安装程序，在 Windows 上构建，并试用过它的图形向导、开始菜单中的控制台、通过 Windows“已安装的应用”卸载以及在其上重新安装，然后用 Inkscape、GIMP、Krita、LibreOffice 和 Blender 的窗口，并通过真实的 MCP 客户端试用过。它的级别是**在 Windows 上构建，用界面试用过**；不称为已测试。安装程序没有签名，所以 Windows 可能在运行前发出警告。在 PowerShell 中：
 
 ```powershell
 tar -xf libremodular-mcp-0.3.0-windows.zip

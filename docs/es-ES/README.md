@@ -88,7 +88,7 @@ Los paquetes nativos dependen de `python3`, que arranca los programas de los mot
 
 Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado; el paquete de Fedora omite las chinas, que el groff de Fedora no sabe cortar en líneas.
 
-En Windows 11 (x64), descargue `libremodular-mcp-0.3.0-windows.zip` de la misma página. Contiene un instalador, construido en Windows y probado con las ventanas de Inkscape, Blender y LibreOffice por un cliente MCP real. Su nivel es **construido en Windows, probado con la interfaz**; no se dice probado a fondo. El instalador no está firmado, así que Windows puede avisar antes de ejecutarlo. En PowerShell:
+En Windows 11 (x64), descargue `libremodular-mcp-0.3.0-windows.zip` de la misma página. Contiene un instalador, construido en Windows y probado con su asistente gráfico, su consola del menú Inicio, su retirada desde las aplicaciones instaladas de Windows y su reinstalación encima, y luego con las ventanas de Inkscape, GIMP, Krita, LibreOffice y Blender, y por un cliente MCP real. Su nivel es **construido en Windows, probado con la interfaz**; no se dice probado a fondo. El instalador no está firmado, así que Windows puede avisar antes de ejecutarlo. En PowerShell:
 
 ```powershell
 tar -xf libremodular-mcp-0.3.0-windows.zip

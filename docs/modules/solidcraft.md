@@ -3,7 +3,7 @@
 **Status: tried with SolidCraft 0.67.0 (the Linux x86_64 command line of its release) on Debian 13, driven by the Hub
 over MCP on stdio.** The answer to `get_state("hub")`, parametric parts built, exported and drawn, a part passed to
 the `prusaslicer` engine, refused requests and attempts to leave the sandbox were observed through the Hub. No part
-was made on a machine. The desktop application and Windows were not tried with this engine.
+was made on a machine. The desktop application was not tried with this engine. It is not available on Windows.
 
 Engine documentation is written in English only: its readers are mostly models, and keeping it in
 several languages takes resources better spent on the engines.

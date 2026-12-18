@@ -259,7 +259,18 @@ print("LMM_RESULT: " + json.dumps(video))
 - Las imágenes y el vídeo están en `LMM_SHARED_DIR`, que Linux vacía cuando usted cierra la sesión: copie lo que quiera
   conservar.
 - `state.timelapse` contiene `folder` (la carpeta de sesión), `steps` y `render`. La clave no existe sin la variable.
-- Probado en Blender 4.3.2 en Debian 13, con y sin interfaz; no probado en Windows.
+- Probado en Blender 4.3.2 en Debian 13, con y sin interfaz, y en Blender 5.3.1 en Windows 11, con la ventana abierta
+  y en segundo plano (`blender -b` y un archivo de arranque), con el Hub instalado: cinco pasos guardados (la lectura
+  de `LMM_SHARED_DIR` cuenta como uno), cuatro imágenes de 1280 × 720 (la que no cambia nada no se guarda), la escena
+  dejada como estaba y un MP4 de cuatro imágenes; lo mismo con `objects=["Cube"]`, y un nombre que no coincide con nada
+  se informa como `RuntimeError: no visible geometry named absent`.
+- En Windows, el motor `ffmpeg` del Hub responde `unavailable` (solo funciona dentro de su entorno aislado, que Windows
+  no tiene). Monte el vídeo con el propio programa `ffmpeg`, sobre la carpeta que dio `frames`:
+  `ffmpeg -framerate 2 -i <frames>\frame_%04d.png -c:v libx264 -pix_fmt yuv420p timelapse.mp4`. Se instala sin
+  derechos de administrador (`winget install --id Gyan.FFmpeg -e --scope user`). Muestre `LMM_SHARED_DIR` para leer la
+  carpeta: está bajo el directorio de ejecución del Hub.
+- Un primer script que solo lee la escena, como el que muestra `LMM_SHARED_DIR`, deja la escena inicial como primera
+  imagen: con `objects=[...]` esa escena puede ser mayor que el objeto terminado y salirse del encuadre.
 
 ## Renderizado
 

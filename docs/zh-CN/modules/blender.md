@@ -192,7 +192,9 @@ print("LMM_RESULT: " + json.dumps(video))
 - 场景引用的文件（纹理、链接库）是在渲染图像时读取的，而不是在保留步骤时。
 - 图像和视频位于 `LMM_SHARED_DIR` 中，注销时 Linux 会清空它：请把要保留的内容复制出来。
 - `state.timelapse` 包含 `folder`（会话文件夹）、`steps` 和 `render`。未设置该变量时没有这个键。
-- 已在 Debian 13 的 Blender 4.3.2 上试用过（有界面和无界面）；尚未在 Windows 上试用。
+- 已在 Debian 13 的 Blender 4.3.2 上试用过（有界面和无界面），也已在 Windows 11 的 Blender 5.3.1 上通过已安装的 Hub 试用过（窗口打开，以及在后台，即 `blender -b` 加一个启动文件）：保存了五个步骤（读取 `LMM_SHARED_DIR` 算一步），四张 1280 × 720 的图像（什么都没改变的那张不保留），场景保持原样，并生成了由四张图像组成的 MP4；`objects=["Cube"]` 同样可用，不匹配任何对象的名称会报告为 `RuntimeError: no visible geometry named absent`。
+- 在 Windows 上，Hub 的 `ffmpeg` 引擎回答 `unavailable`（它只在自己的沙箱内运行，而 Windows 没有沙箱）。请用 `ffmpeg` 程序本身合成视频，输入 `frames` 给出的文件夹：`ffmpeg -framerate 2 -i <frames>\frame_%04d.png -c:v libx264 -pix_fmt yuv420p timelapse.mp4`。它可以不用管理员权限安装（`winget install --id Gyan.FFmpeg -e --scope user`）。打印 `LMM_SHARED_DIR` 即可读到该文件夹：它位于 Hub 的运行目录之下。
+- 只读取场景的第一个脚本（例如打印 `LMM_SHARED_DIR` 的那个）会把起始场景保留为第一张图像：使用 `objects=[...]` 时，这个场景可能比最终的对象更大而超出画面。
 
 ## 渲染
 
