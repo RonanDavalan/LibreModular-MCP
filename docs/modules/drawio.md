@@ -23,7 +23,7 @@ The diagram you write opens unchanged in draw.io, in the desktop application and
 The Hub packages the bridge, not draw.io: the operator installs the official Debian package of the publisher, then declares it.
 
 ```bash
-sudo apt install bubblewrap python3 libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 libasound2t64 libgbm1 libcups2t64 libatk-bridge2.0-0t64 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-dejavu-core
+sudo apt install bubblewrap python3 libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 libasound2t64 libgbm1 libcups2t64 libatk-bridge2.0-0t64 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-dejavu-core
 sudo apt install ./draw.io-amd64-32.8.8.deb
 libremodular-mcp engines
 ```
@@ -41,7 +41,7 @@ read_roots = ["/opt/drawio"]
 ```
 
 The package is on `github.com/jgraph/drawio-desktop/releases` (GPL-3.0). `/usr/bin/drawio` is a link to `/opt/drawio/drawio`, which the sandbox cannot see unless the directory is a `read_root`.
-`bubblewrap`, `python3` and the libraries the package depends on (`libgtk-3-0`, `libnss3`, `libxss1`, `libxtst6`, `libatspi2.0-0`, `libsecret-1-0`, `libnotify4`, `libuuid1`,
+`bubblewrap`, `python3` and the libraries the package depends on (`libgtk-3-0t64`, `libnss3`, `libxss1`, `libxtst6`, `libatspi2.0-0`, `libsecret-1-0`, `libnotify4`, `libuuid1`,
 `xdg-utils`) and the ones its Depends line forgets (`libasound2t64`, `libgbm1`, `libcups2t64`, `libatk-bridge2.0-0t64`, `libxkbcommon0`, `libdrm2`, `libxcomposite1`, `libxdamage1`, `libxfixes3`, `libxrandr2`) must be installed: the first line installs them all. `fonts-dejavu-core` gives the default font. `libremodular-mcp engines` says whether the program is found.
 
 Electron runs with `--no-sandbox`. Chromium's own sandbox needs a `setuid` helper or user namespaces, and the Hub's sandbox closes both, so Chromium aborts without the flag. The bubblewrap

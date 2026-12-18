@@ -61,7 +61,7 @@ the Hub.
 | [`solidcraft`](modules/solidcraft.md) | interpreter | 3d | python | `cli` | `python3` | 0.67.0 |
 | [`scribus`](modules/scribus.md) | renderer | document | python | `cli` | `scribus` | 1.6.3 |
 | [`latex`](modules/latex.md) | renderer | document | latex | `cli` | `python3 texlive-latex-base texlive-latex-recommended texlive-fonts-recommended ghostscript` | 3.141592653-2.6-1.40.26 |
-| [`drawio`](modules/drawio.md) | renderer | 2d | drawio | `cli` | `python3 libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 libasound2t64 libgbm1 libcups2t64 libatk-bridge2.0-0t64 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-dejavu-core` | 32.8.8 |
+| [`drawio`](modules/drawio.md) | renderer | 2d | drawio | `cli` | `python3 libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 libasound2t64 libgbm1 libcups2t64 libatk-bridge2.0-0t64 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-dejavu-core` | 32.8.8 |
 | [`dia`](modules/dia.md) | renderer | 2d | dia | `cli` | `python3 dia` | 0.98.0 |
 
 ## `gimp`
