@@ -631,6 +631,8 @@ fn the_registry_knows_every_application_and_its_mode() {
             ("solidcraft", "cli"),
             ("scribus", "cli"),
             ("latex", "cli"),
+            ("drawio", "cli"),
+            ("dia", "cli"),
         ]
     );
     let base = common::private_tempdir();

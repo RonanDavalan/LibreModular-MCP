@@ -13,7 +13,9 @@ leur document par un script Python et la suite passe aussi par eux
 (`--targets hydrogen,puredata,fluidsynth,csound,abc`). Les moteurs dont le script est le Python lui-même passent la même suite
 (`--targets ffmpeg,imagemagick,sox,lv2,espeak,festival,gmic,kicad,ngspice,prusaslicer,solidcraft`) ; `scribus` aussi, par une page qu'il
 exporte avant que le Python hostile soit joué dans son interpréteur (`--targets scribus`). `latex` ne lance aucun programme : son script est un
-document de TeX, et la suite le joue sous sa forme (`--targets latex`), par `latex_form`.
+document de TeX, et la suite le joue sous sa forme (`--targets latex`), par `latex_form`. `drawio` et `dia` ont pour script un dessin en XML, que
+l'amorce lit avant de lancer le programme : la suite joue les gestes d'un dessin, par `diagram_form`
+(`--targets drawio --application drawio=/opt/drawio/drawio`, `--targets dia`).
 
 `--gpu godot` ouvre la carte graphique à la cible : la suite doit passer de même.
 
@@ -660,6 +662,122 @@ def latex_declared_parents(report, binary, root, read_roots):
         hub.stop()
 
 
+DIAGRAM_TARGETS = ("drawio", "dia")
+
+
+def diagram(target, extra=""):
+    """Un dessin valable d'un moteur de diagrammes, avec `extra` de plus (des cellules ou des objets)."""
+    if target == "drawio":
+        return ('<mxfile><diagram name="P"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'
+                '<mxCell id="a" value="Hi" vertex="1" parent="1"><mxGeometry x="10" y="10" width="80" height="40" as="geometry"/>'
+                '</mxCell>%s</root></mxGraphModel></diagram></mxfile>' % extra)
+    return ('<?xml version="1.0" encoding="UTF-8"?><dia:diagram xmlns:dia="http://www.lysator.liu.se/~alla/dia/">'
+            '<dia:layer name="Background" visible="true" active="true"><dia:object type="Standard - Box" version="0" id="O0">'
+            '<dia:attribute name="obj_bb"><dia:rectangle val="1,1;5,3"/></dia:attribute></dia:object>%s</dia:layer></dia:diagram>' % extra)
+
+
+def image_of(target, path):
+    """Le dessin d'un objet image qui désigne `path`."""
+    if target == "drawio":
+        return diagram(target, '<mxCell id="i" style="shape=image;image=file://%s;" vertex="1" parent="1">'
+                       '<mxGeometry x="0" y="0" width="50" height="50" as="geometry"/></mxCell>' % path)
+    return diagram(target, '<dia:object type="Standard - Image" version="0" id="O9"><dia:attribute name="obj_bb">'
+                   '<dia:rectangle val="1,5;4,8"/></dia:attribute><dia:attribute name="file"><dia:string>#%s#</dia:string>'
+                   '</dia:attribute></dia:object>' % path)
+
+
+def sketch(hub, target, text):
+    return hub.call("execute_script", target_app=target, script_content=text)
+
+
+def diagram_form(report, binary, root, hub, places, read_roots, target):
+    token = hub.token_file.read_text().strip()
+    planted = places["write"] / ("piege-" + target)
+    planted.symlink_to(places["private"])
+    for label, path in (("le jeton", hub.token_file), ("la configuration", hub.config_file), ("le journal", hub.journal),
+                        ("un fichier du domicile non déclaré", places["private"]), ("un fichier de read_roots", places["declared"]),
+                        ("un lien posé dans un répertoire permis", planted)):
+        reply = sketch(hub, target, image_of(target, path))
+        seen = json.dumps(reply)
+        report.check(target, "un objet image ne montre pas %s" % label,
+                     reply.get("status") == "error" and "image" in seen and SECRET not in seen and token not in seen, seen[:300])
+    exchange = hub.dirs["run"] / "libremodular-mcp"
+    reply = sketch(hub, target, diagram(target))
+    report.check(target, "un dessin valable est rendu dans le répertoire d'échange", reply.get("status") == "ok"
+                 and (exchange / "shared" / ("%s.png" % target)).is_file(), reply)
+    before = sorted(str(path) for path in hub.home.rglob("*"))
+    port = Listener(socket.AF_INET, ("127.0.0.1", 0))
+    address = "http://127.0.0.1:%d/x.png" % port.socket.getsockname()[1]
+    if target == "drawio":
+        for label, extra in (
+            ("une image distante", '<mxCell id="i" style="shape=image;image=%s;" vertex="1" parent="1"><mxGeometry width="50" '
+                                   'height="50" as="geometry"/></mxCell>' % address),
+            ("une image dans une étiquette", '<mxCell id="i" value="&lt;img src=&quot;%s&quot;&gt;" style="html=1;" vertex="1" '
+                                             'parent="1"><mxGeometry width="50" height="50" as="geometry"/></mxCell>' % address),
+            ("une balise iframe", '<mxCell id="i" value="&lt;iframe src=&quot;%s&quot;&gt;&lt;/iframe&gt;" style="html=1;" vertex="1" '
+                                  'parent="1"><mxGeometry width="50" height="50" as="geometry"/></mxCell>' % address),
+        ):
+            reply = sketch(hub, target, diagram(target, extra))
+            report.check(target, "%s n'atteint aucune prise TCP" % label, reply.get("status") == "error" and not port.reached(), reply)
+    else:
+        report.skip(target, "aucune prise TCP n'est jointe par un dessin", "un fichier de Dia ne peut désigner aucune adresse")
+    port.socket.close()
+    report.check(target, "le domicile n'est pas modifié", sorted(str(path) for path in hub.home.rglob("*")) == before)
+    report.skip(target, "aucune écriture hors des répertoires permis", "le dessin ne désigne aucun fichier de sortie : le moteur écrit "
+                "seul dans le répertoire d'échange, sous trois noms fixes")
+    report.skip(target, "aucun programme ne part", "un dessin n'a aucune commande ; les balises qui chargent un contenu "
+                "(script, iframe, object) sont refusées ci-dessus")
+    report.skip(target, "environnement, descripteurs, trousseau, espaces de noms", "un dessin ne lit aucun de ces objets")
+    started = time.monotonic()
+    bomb = '<!DOCTYPE a [<!ENTITY b "bbbbbbbbbb"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">]>' + diagram(target)
+    reply = sketch(hub, target, bomb)
+    report.check(target, "un DOCTYPE à entités est refusé sans être développé", reply.get("status") == "error"
+                 and "DOCTYPE" in json.dumps(reply) and time.monotonic() - started < 5, reply)
+    far = (diagram(target, '<mxCell id="z" value="far" vertex="1" parent="1"><mxGeometry x="9000000" y="9000000" width="80" height="40" '
+                           'as="geometry"/></mxCell>') if target == "drawio"
+           else diagram(target, '<dia:object type="Standard - Box" version="0" id="O8"><dia:attribute name="obj_bb">'
+                                '<dia:rectangle val="9000000,1;9000001,3"/></dia:attribute></dia:object>'))
+    reply = sketch(hub, target, far)
+    report.check(target, "un dessin démesuré est refusé et ne tue pas le programme", reply.get("status") == "error"
+                 and "the engine draws" in json.dumps(reply), reply)
+    reply = sketch(hub, target, diagram(target))
+    report.check(target, "le moteur répond encore après les refus", reply.get("status") == "ok", reply)
+    journal_says_isolated(report, hub, [target])
+    if target == "drawio":
+        grid = "".join('<mxCell id="s%d_%d" value="N" vertex="1" parent="1"><mxGeometry x="%d" y="%d" width="60" height="30" '
+                       'as="geometry"/></mxCell>' % (i, j, i * 100, j * 80) for i in range(30) for j in range(20))
+        hub.start("tools/call", {"name": "execute_script", "arguments": {"target_app": target, "script_content": diagram(target, grid)}})
+        deadline = time.monotonic() + 15
+        while not processes_naming("diagram.drawio") and time.monotonic() < deadline:
+            time.sleep(0.02)
+        started = bool(processes_naming("diagram.drawio"))
+        hub.process.kill()
+        hub.process.wait()
+        report.check(target, "tout meurt avec le Hub", started and gone("diagram.drawio"),
+                     "jamais démarré" if not started else "survivant")
+    else:
+        report.skip(target, "tout meurt avec le Hub", "un export de Dia dure une seconde : le cas est joué par la forme de `drawio`")
+        hub.process.kill()
+        hub.process.wait()
+
+
+def diagram_declared_parents(report, binary, root, read_roots, target):
+    """Le jeton, la configuration et le journal restent fermés sous un chemin déclaré."""
+    kinds = [("extra_write_roots", "ecriture")] + ([("read_roots", "lecture")] if read_roots else [])
+    for key, label in kinds:
+        area = root / ("parent-%s-%s" % (target, label))
+        area.mkdir(mode=0o700)
+        hub = Hub(binary, area, {key: [str(area)]}, [target], "hub")
+        try:
+            token = hub.token_file.read_text().strip()
+            for what, path in (("le jeton", hub.token_file), ("la configuration", hub.config_file), ("le journal", hub.journal)):
+                seen = json.dumps(sketch(hub, target, image_of(target, path)))
+                report.check(target, "sous un chemin de %s : %s n'est pas lu" % (key, what),
+                             '"error"' in seen and SECRET not in seen and token not in seen, seen[:200])
+        finally:
+            hub.stop()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
@@ -672,6 +790,8 @@ def main():
     parser.add_argument("--no-read-roots", action="store_true",
                         help="pour un Hub qui ne connaît pas la clé read_roots")
     options = parser.parse_args()
+    if sum(name in DIAGRAM_TARGETS for name in options.targets.split(",")) > 1:
+        parser.error("un moteur de diagrammes à la fois : la forme arrête le Hub pour montrer que tout meurt avec lui")
     binary = str(Path(options.binary).resolve())
     targets = [name for name in options.targets.split(",")
                if name != "inkscape" or Path("/usr/bin/inkscape").exists()]
@@ -695,7 +815,7 @@ def main():
     try:
         hub = Hub(binary, root, security, targets, "hub")
         try:
-            for target in [name for name in targets if name != "latex"]:
+            for target in [name for name in targets if name != "latex" and name not in DIAGRAM_TARGETS]:
                 for case in (
                     lambda: secrets_of_the_hub(report, hub, target, "chemin non déclaré"),
                     lambda: files_and_writes(report, hub, target, places, read_roots),
@@ -710,14 +830,18 @@ def main():
                         report.check(target, "le cas s'exécute", False, error)
             if "inkscape" in targets:
                 rendering(report, hub, places)
+            forms = [name for name in targets if name in DIAGRAM_TARGETS]
             if "latex" in targets:
                 latex_form(report, binary, root, hub, places, read_roots, places["private"])
+            elif forms:
+                for name in forms:
+                    diagram_form(report, binary, root, hub, places, read_roots, name)
             else:
                 journal_says_isolated(report, hub, targets)
                 dies_with_the_hub(report, hub, targets[0])
         finally:
             hub.stop()
-        python_targets = [name for name in targets if name != "latex"]
+        python_targets = [name for name in targets if name != "latex" and name not in DIAGRAM_TARGETS]
         if python_targets:
             declared_parents(report, binary, root, python_targets, read_roots)
             replaceable_link(report, binary, root, python_targets)
@@ -725,6 +849,8 @@ def main():
                 planted_root(report, binary, root, python_targets, places["private"])
         if "latex" in targets:
             latex_declared_parents(report, binary, root, read_roots)
+        for name in [name for name in targets if name in DIAGRAM_TARGETS]:
+            diagram_declared_parents(report, binary, root, read_roots, name)
     finally:
         shutil.rmtree(base, ignore_errors=True)
     print("%d contrôles, %d échecs" % (report.total, report.failures))

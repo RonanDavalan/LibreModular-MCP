@@ -43,7 +43,7 @@ when it is built. The file gives the name of the target, its family, domain and 
 is reached; the files in `engines/` are the examples, and a key the format does not have is refused.
 The accepted
 languages are `python`, `bash`, `lua`, `javascript`, `ruby`, `povray`, `openscad`, `dot`, `lilypond`,
-`gnuplot`, `asymptote`, `gdscript` and `latex`; a language other than `python` needs
+`gnuplot`, `asymptote`, `gdscript`, `latex`, `drawio` and `dia`; a language other than `python` needs
 `mode = "cli"` without a `[cli.windows]` table, because the script guard reads Python only and nothing
 but the sandbox protects such an engine.
 

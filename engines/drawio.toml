@@ -1,0 +1,70 @@
+schema = 1
+name = "drawio"
+order = 460
+family = "renderer"
+domain = "2d"
+language = "drawio"
+description = "draw.io diagrams, written as the XML of a .drawio file and exported to PNG, SVG and PDF by draw.io Desktop without a window; one isolated process per script. The operator installs the official draw.io Desktop package."
+package = "python3 libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 libasound2t64 libgbm1 libcups2t64 libatk-bridge2.0-0t64 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 fonts-dejavu-core"
+tried = ["32.8.8"]
+mode = "cli"
+
+[cli]
+script_name = "diagram.drawio"
+operator_paths = ["application"]
+install_hint = "download the Linux .deb of draw.io Desktop from github.com/jgraph/drawio-desktop/releases, install it with `apt install ./draw.io-amd64-<version>.deb`, then declare /usr/bin/drawio as `application` and its directory /opt/drawio in security.read_roots"
+usage = """
+Write a draw.io file: `<mxfile><diagram name=\"Page-1\"><mxGraphModel><root>` holding `<mxCell id=\"0\"/>`, a layer \
+`<mxCell id=\"1\" parent=\"0\"/>` and your cells, `</root></mxGraphModel></diagram></mxfile>`. A shape is \
+`<mxCell id=\"a\" value=\"Read\" style=\"rounded=1;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\">` with \
+`<mxGeometry x=\"40\" y=\"40\" width=\"120\" height=\"50\" as=\"geometry\"/>` inside; a connector is `<mxCell id=\"e1\" \
+style=\"endArrow=classic;html=1;\" edge=\"1\" parent=\"1\" source=\"a\" target=\"b\">` with `<mxGeometry relative=\"1\" \
+as=\"geometry\"/>` inside, and `value=\"yes\"` writes a label on it. Give every cell its own id, put the position of every \
+shape in its geometry (units are pixels, y grows downwards, at most 8000 across), and write `&amp;`, `&lt;` and `&quot;` in \
+values. Styles are the ones of draw.io: `shape=` (`rhombus`, `ellipse`, `cylinder3`, `actor`, `document`, `hexagon`), \
+`fillColor=#dae8fc;strokeColor=#6c8ebf;`, `fontSize=14;`, `edgeStyle=orthogonalEdgeStyle;`, `dashed=1;`, `swimlane;` \
+for a container whose children name it as `parent`. Pages are several `<diagram>` elements. The Hub checks the file \
+before it draws it and refuses with the reason a connector whose source or target does not exist, a shape without \
+geometry, a repeated id, a missing layer, an image that is not a `data:` URI (a file or an address is not reached \
+from the sandbox), a DOCTYPE and a drawing wider than 8000 units. It then writes LMM_SHARED_DIR/drawio.png \
+(the first page, twice its size and at most 4000 pixels wide), drawio.svg (the first page) and drawio.pdf (every page, cropped), \
+replaced at each call, and prints `LMM_RESULT:` with the number of pages, shapes and connectors. Labels with html=1 \
+are drawn as HTML in the SVG: Inkscape and Office show no text for them, a browser does. A failed call leaves the files of the \
+previous one in place. `get_state` gives `render` (the last file, drawio.png: its size, with `changed` true if something else \
+replaced it) and `document` (pages, shapes and connectors of the last diagram). It runs in a sandbox: no network, no display, an \
+empty home, write access only to LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator \
+declared. A call takes 4 to 10 s. Open drawio.png, or the PDF with the `pdf` engine, and look at it before you say the \
+diagram is right: a label that is too long for its shape, two shapes on top of each other and a connector that crosses a shape \
+are not errors."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+
+# Electron réserve bien plus d'adresses qu'il n'en occupe : la mémoire se borne sur les données.
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "--limit-data", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:limits.py}{file:media.page.py}{file:png.page.py}{file:diagram.page.py}{file:drawio.run.py}",
+    "{path:application}", "{script}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:diagram.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "draw.io", "{path:application}", "--no-sandbox", "--ozone-platform=headless", "--disable-gpu", "--version"]
+prefix = "draw.io"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256

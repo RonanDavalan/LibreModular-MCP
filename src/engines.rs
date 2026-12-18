@@ -116,6 +116,8 @@ pub enum Language {
     Asymptote,
     Gdscript,
     Latex,
+    Drawio,
+    Dia,
 }
 
 impl Language {
@@ -135,6 +137,8 @@ impl Language {
             Language::Asymptote => "asymptote",
             Language::Gdscript => "gdscript",
             Language::Latex => "latex",
+            Language::Drawio => "drawio",
+            Language::Dia => "dia",
         }
     }
 }

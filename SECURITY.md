@@ -35,7 +35,7 @@ Hub opening a connection to anything but a local bridge; a file the Hub creates 
 permissions wider than its owner's; a capture or a path escaping its directory; a script of a
 process engine (`inkscape`, `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`,
 `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`,
-`sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft`, `scribus`, `latex`) that leaves its sandbox: reads or writes a file it was not
+`sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft`, `scribus`, `latex`, `drawio`, `dia`) that leaves its sandbox: reads or writes a file it was not
 given, reaches the token, the configuration or the journal, opens a connection, or leaves a process
 behind; or the text of a `pdf` script reaching the audit journal.
 
@@ -51,6 +51,7 @@ Not in scope:
   PDF form included: that is how the two tools work. The README says it under *What leaves the
   machine*.
 - A write or a read that the operator allows through `read_roots` or `extra_write_roots`.
+- The sandbox of Chromium inside draw.io (Electron): the engine starts the program with `--no-sandbox`, because that sandbox needs a setuid helper or user namespaces, which the Hub's sandbox closes. The Hub's sandbox is what bounds the program; a diagram that leaves it is in scope.
 - A flaw of the graphics driver reached by the scripts of an engine the operator gave the card (`gpu = true`).
 - Anything that needs the attacker to already run code as the same user: that user can read the
   token file.

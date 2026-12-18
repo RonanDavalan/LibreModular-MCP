@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+# Le faux Dia : il note ce qu'il reçoit, joue le comportement que le fichier `mode` lui dit et écrit le fichier que
+# `-e` désigne, dans le format que `-t` demande, avec les avertissements du vrai.
+import json, os, resource, signal, struct, sys, zlib
+
+here = os.path.dirname(os.path.abspath(__file__))
+mode = open(os.path.join(here, "mode")).read().strip()
+args = sys.argv[1:]
+if "--version" in args:
+    print("Dia version 0.98.0, compiled today")
+    sys.exit(0)
+output = args[args.index("-e") + 1]
+kind = args[args.index("-t") + 1]
+source = args[-1]
+with open(os.path.join(os.environ["LMM_WORK_DIR"], "fake.log"), "a") as note:
+    note.write(json.dumps({
+        "args": args, "kind": kind, "source": open(source).read(), "fsize": resource.getrlimit(resource.RLIMIT_FSIZE)[0],
+        "env": {key: os.environ.get(key) for key in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "LMM_CANARY", "PATH")},
+    }) + "\n")
+sys.stderr.write("** (dia:11): WARNING **: 07:48:00.750: Unable to find object type: Electrical - Dispatch Panel h\n")
+if mode == "unknown":
+    sys.stderr.write("Warning: Unknown types while reading diagram file\nNope - Thing\nOther - Thing\n%s --> %s\n" % (source, output))
+    open(output, "wb").write(b"x")
+    sys.exit(0)
+if mode == "fail":
+    sys.stderr.write("%s:1: parser error : Document is empty\n** (dia:9): CRITICAL **: dia error: need valid input file\n" % source)
+    sys.exit(1)
+if mode == "silent":
+    sys.stderr.write("Warning: Import:\nCan't open output file ?.\nNo such file or directory\n")
+    sys.exit(0)
+if mode == "killed":
+    os.kill(os.getpid(), signal.SIGABRT)
+if mode == "warn":
+    sys.stderr.write("(dia:9): DiaCairo-WARNING **: invalid value (typically too big) for the size of the input\n")
+if mode == "badpng" and kind == "png":
+    data = b"not a png at all"
+elif kind == "png":
+    chunk = struct.pack(">II", 625, 204) + b"\x08\x02\x00\x00\x00"
+    data = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + chunk + struct.pack(">I", zlib.crc32(b"IHDR" + chunk)) + b"x" * 50
+elif kind == "svg":
+    data = b'<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>\n'
+else:
+    data = b"%PDF-1.4\n/Type /Page\n%%EOF\n"
+open(output, "wb").write(data)

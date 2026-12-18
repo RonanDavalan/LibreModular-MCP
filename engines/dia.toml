@@ -1,0 +1,68 @@
+schema = 1
+name = "dia"
+order = 470
+family = "renderer"
+domain = "2d"
+language = "dia"
+description = "Dia diagrams, written as the XML of a .dia file and exported to PNG, SVG and PDF by Dia without a window; one isolated process per script."
+package = "python3 dia"
+tried = ["0.98.0"]
+mode = "cli"
+
+[cli]
+script_name = "diagram.dia"
+usage = """
+Write a Dia file as plain XML: `<?xml version="1.0" encoding="UTF-8"?><dia:diagram xmlns:dia="http://www.lysator.liu.se/~alla/dia/">`, \
+a `<dia:diagramdata>` with a background colour, then `<dia:layer name="Background" visible="true" active="true">` holding \
+`<dia:object type="..." version="0" id="O0">` elements, each with its `<dia:attribute name="...">`. Units are centimetres, \
+y grows downwards, at most 600 across. A box (`Flowchart - Box`, `Flowchart - Terminal`, `Flowchart - Diamond`, `Standard - Box`, \
+`Standard - Ellipse`) has `obj_pos` (a `<dia:point val="x,y"/>`), `obj_bb` (a `<dia:rectangle val="x1,y1;x2,y2"/>`), \
+`elem_corner`, `elem_width` and `elem_height` (`<dia:real val="5"/>`), `inner_color` (`<dia:color val="#ccffcc"/>`) with \
+`show_background` true, and `text`: a `<dia:composite type="text">` of `string` (`<dia:string>#Read#</dia:string>`, the text \
+between two #), `font` (`<dia:font family="sans" style="0" name="Helvetica"/>`), `height` 0.8, `pos` (the centre), `color` \
+and `alignment` (`<dia:enum val="1"/>`, centred). A line is `Standard - Line` (or `Standard - ZigZagLine`) with `obj_pos`, \
+`obj_bb`, `conn_endpoints` (two points), `numcp` 1, `end_arrow` 3 (a filled arrow), `end_arrow_length` and `end_arrow_width` \
+0.5, and `<dia:connections><dia:connection handle="0" to="O0" connection="4"/><dia:connection handle="1" to="O1" \
+connection="3"/></dia:connections>`: handle 0 is its start and handle 1 its end, `connection` the point of the box (a `Flowchart - Box`, `Flowchart - Diamond` or `Flowchart - Terminal` has 8: 0 top left, 1 top middle, 2 top right, 3 middle left, 4 middle right, 5 bottom left, 6 bottom middle, 7 bottom right; \
+put the endpoints where the points are). Give every object its own id. The Hub checks the file before it draws it and \
+refuses with the reason a connection to an object that does not exist, a repeated id, an image whose file is not in the \
+work or exchange directory, a line whose end is not on the connection point it names (Dia draws it where the file puts it), a DOCTYPE and a drawing wider than 600 cm; Dia leaves out an object type it does not know, and \
+the call then fails and names the type. It writes LMM_SHARED_DIR/dia.png (20 pixels a centimetre), dia.svg and dia.pdf, \
+replaced at each call, and prints `LMM_RESULT:` with the number of shapes and lines. A failed call leaves the files of the \
+previous one in place. `get_state` gives `render` (the last file, dia.png: its size, with `changed` true if something else \
+replaced it) and `document` (shapes and lines of the last diagram). It runs in a sandbox: no network, no display, an empty \
+home, write access only to LMM_WORK_DIR (the current directory), LMM_SHARED_DIR and the directories the operator declared. \
+A call takes under 3 s. Open dia.png, or the PDF with the `pdf` engine, and look at it before you say the diagram is right: \
+a text longer than its box and two boxes on top of each other are not errors."""
+
+[cli.paths]
+interpreter = "/usr/bin/python3"
+application = "/usr/bin/dia"
+
+[cli.run]
+program = "interpreter"
+args = [
+    "-c", "{file:python.exec.py}", "{path:interpreter}", "{cpu_seconds}", "{memory_bytes}", "{open_files}",
+    "-I", "-c", "{file:limits.py}{file:media.page.py}{file:png.page.py}{file:diagram.page.py}{file:dia.run.py}",
+    "{path:application}", "{script}",
+]
+
+[cli.state]
+program = "interpreter"
+args = [
+    "-c", "{file:media.page.py}{file:png.page.py}{file:diagram.page.py}{file:media.state.py}",
+    "{cpu_seconds}", "{memory_bytes}", "{open_files}", "{work_dir}",
+]
+
+[cli.version]
+program = "interpreter"
+args = ["-I", "-c", "{file:version.py}", "Dia", "{path:application}", "--version"]
+prefix = "Dia"
+
+[cli.sandbox]
+read = [
+    "/usr", "/bin", "/sbin", "/lib", "/lib64",
+    "/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime",
+    "/etc/fonts", "/var/cache/fontconfig",
+]
+processes = 256
