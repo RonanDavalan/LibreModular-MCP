@@ -5,7 +5,7 @@
 [![RonanDavalan/LibreModular-MCP MCP server](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP/badges/score.svg)](https://glama.ai/mcp/servers/RonanDavalan/LibreModular-MCP)
 
 <p align="center">
-  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/version-v0.2.1-brightgreen.svg" alt="Versión v0.2.0"></a>
+  <a href="https://github.com/RonanDavalan/LibreModular-MCP/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/version-v0.3.0-brightgreen.svg" alt="Versión v0.3.0"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Licencia: MIT"></a>
   <a href="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml"><img src="https://github.com/RonanDavalan/LibreModular-MCP/actions/workflows/ci.yml/badge.svg" alt="Integración continua"></a>
   <a href="#inicio-rápido"><img src="https://img.shields.io/badge/packages-Linux_%C2%B7_Windows-informational.svg" alt="Paquetes para Linux y Windows"></a>
@@ -65,7 +65,7 @@ Cinco motores de la versión 0.2.0 hicieron una pequeña obra, «Evening lamp»,
 
 Instale el Hub, deje que cree su configuración y su token, y declare después el Hub en su cliente MCP. Tres vías, de la más sencilla a la más manual.
 
-**Con un clic, con un paquete `.mcpb`.** Descargue de la [página de versiones](https://github.com/RonanDavalan/LibreModular-MCP/releases) el archivo de su sistema, `libremodular-mcp-0.2.1-linux-x86_64.mcpb` o `libremodular-mcp-0.2.1-windows-x86_64.mcpb`, e instálelo en un cliente que lea este formato. En Claude Desktop: Configuración, Extensiones, Configuración avanzada, Instalar extensión, y elija el archivo. El Hub crea su configuración y su token la primera vez que arranca: usted no escribe nada. El paquete de Windows se instaló así en Claude Desktop en Windows 11, donde el servidor arrancó y respondió a `initialize` y a `tools/list`; el paquete de Linux se probó por el punto de entrada que declara su manifiesto, no en un cliente.
+**Con un clic, con un paquete `.mcpb`.** Descargue de la [página de versiones](https://github.com/RonanDavalan/LibreModular-MCP/releases) el archivo de su sistema, `libremodular-mcp-0.3.0-linux-x86_64.mcpb` o `libremodular-mcp-0.3.0-windows-x86_64.mcpb`, e instálelo en un cliente que lea este formato. En Claude Desktop: Configuración, Extensiones, Configuración avanzada, Instalar extensión, y elija el archivo. El Hub crea su configuración y su token la primera vez que arranca: usted no escribe nada. El paquete de Windows se instaló así en Claude Desktop en Windows 11, donde el servidor arrancó y respondió a `initialize` y a `tools/list`; el paquete de Linux se probó por el punto de entrada que declara su manifiesto, no en un cliente.
 
 **Con su asistente.** [`../INSTALL_WITH_YOUR_ASSISTANT.md`](../INSTALL_WITH_YOUR_ASSISTANT.md) (en inglés) contiene un texto para pegar en Claude Code, opencode, Cursor o Claude Desktop: el asistente descarga el paquete `.mcpb` de su sistema, comprueba su suma SHA-256, lo descomprime en su propia carpeta y declara el servidor en su propia configuración, sin `sudo`. Un modelo pequeño y gratuito lo siguió en opencode, en Windows y en Linux; los demás asistentes no se probaron.
 
@@ -88,11 +88,11 @@ Los paquetes nativos dependen de `python3`, que arranca los programas de los mot
 
 Los paquetes nativos instalan también las guías en `/usr/share/doc/libremodular-mcp/` y las páginas de manual (`man libremodular-mcp`, `man libremodular-launch`) en inglés, francés, alemán, español y chino simplificado; el paquete de Fedora omite las chinas, que el groff de Fedora no sabe cortar en líneas.
 
-En Windows 11 (x64), descargue `libremodular-mcp-0.2.1-windows.zip` de la misma página. Contiene un instalador, construido en Windows y probado con las ventanas de Inkscape, Blender y LibreOffice por un cliente MCP real. Su nivel es **construido en Windows, probado con la interfaz**; no se dice probado a fondo. El instalador no está firmado, así que Windows puede avisar antes de ejecutarlo. En PowerShell:
+En Windows 11 (x64), descargue `libremodular-mcp-0.3.0-windows.zip` de la misma página. Contiene un instalador, construido en Windows y probado con las ventanas de Inkscape, Blender y LibreOffice por un cliente MCP real. Su nivel es **construido en Windows, probado con la interfaz**; no se dice probado a fondo. El instalador no está firmado, así que Windows puede avisar antes de ejecutarlo. En PowerShell:
 
 ```powershell
-tar -xf libremodular-mcp-0.2.1-windows.zip
-.\libremodular-mcp-0.2.1-setup.exe /S
+tar -xf libremodular-mcp-0.3.0-windows.zip
+.\libremodular-mcp-0.3.0-setup.exe /S
 ```
 
 No necesita derechos de administrador: instala el Hub, `libremodular-launch` (que se niega a ejecutarse en Windows), los puentes como archivos de texto, la licencia y las guías en `%LOCALAPPDATA%\Programs\LibreModular-MCP\`, y añade esa carpeta al `PATH` de su cuenta (abra un terminal nuevo). Ejecute después `libremodular-mcp init`; la configuración y el token van a `%LOCALAPPDATA%\libremodular-mcp\config\`. `uninstall.exe`, en la carpeta de instalación, retira el programa y deja la configuración, el token y el diario de auditoría.
@@ -192,7 +192,7 @@ de una actualización, reinicie los puentes como dicen sus guías en *Actualizar
 
 ## Aplicaciones
 
-La versión 0.2.1 está empaquetada para Debian, Ubuntu, Fedora, openSUSE Leap y Arch Linux, y como paquete `.mcpb` para Linux; para Windows 11 es un instalador y un paquete `.mcpb`. Debian 13 es la plataforma donde se probaron los motores, los puentes y los ejemplos de abajo. El Hub también se construye desde las fuentes (Inicio rápido). En Windows 11 el Hub se construyó y se probó con las ventanas de Inkscape 1.4.4, Blender 5.3 y LibreOffice 26.8 (Writer, Calc e Impress) tal como están instalados allí, dirigido por un cliente MCP (opencode), y su paquete `.mcpb` se instaló y arrancó en Claude Desktop; GIMP y Krita no se probaron en Windows. La versión 0.1.0 se probó en Windows 11, donde solo se probó el módulo de Inkscape en su aplicación (Inkscape 1.4.2 y 1.4.4), los puentes de GIMP, Krita, Blender y LibreOffice se probaron contra un anfitrión de sustitución, y `libremodular-launch` se niega a ejecutarse; los motores en proceso distintos de Inkscape no están disponibles allí. Las versiones son las
+La versión 0.3.0 está empaquetada para Debian, Ubuntu, Fedora, openSUSE Leap y Arch Linux, y como paquete `.mcpb` para Linux; para Windows 11 es un instalador y un paquete `.mcpb`. Debian 13 es la plataforma donde se probaron los motores, los puentes y los ejemplos de abajo. El Hub también se construye desde las fuentes (Inicio rápido). En Windows 11 el Hub se construyó y se probó con las ventanas de Inkscape 1.4.4, Blender 5.3 y LibreOffice 26.8 (Writer, Calc e Impress) tal como están instalados allí, dirigido por un cliente MCP (opencode), y su paquete `.mcpb` se instaló y arrancó en Claude Desktop; GIMP y Krita no se probaron en Windows. La versión 0.1.0 se probó en Windows 11, donde solo se probó el módulo de Inkscape en su aplicación (Inkscape 1.4.2 y 1.4.4), los puentes de GIMP, Krita, Blender y LibreOffice se probaron contra un anfitrión de sustitución, y `libremodular-launch` se niega a ejecutarse; los motores en proceso distintos de Inkscape no están disponibles allí. Las versiones son las
 que las guías dan como probadas; la guía de cada aplicación dice en qué condiciones y qué no formó parte de la
 prueba.
 
