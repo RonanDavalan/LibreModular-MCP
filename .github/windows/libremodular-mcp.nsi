@@ -65,6 +65,7 @@ Section "Install"
   File /r "${PAYLOAD}\docs\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
+  SetOutPath "$INSTDIR"
   CreateDirectory "$SMPROGRAMS\${NAME}"
   CreateShortCut "$SMPROGRAMS\${NAME}\${NAME}.lnk" "$SYSDIR\cmd.exe" "/k .\libremodular-mcp.exe --help" "$INSTDIR\libremodular-mcp.exe" 0 SW_SHOWNORMAL "" "Open a console in the LibreModular-MCP folder and show the commands of the Hub"
   CreateShortCut "$SMPROGRAMS\${NAME}\${NAME} guides.lnk" "$INSTDIR\docs"
