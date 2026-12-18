@@ -34,6 +34,16 @@ $entry = Get-ItemProperty $uninstallKey
 Check ($entry.DisplayVersion -eq $Version) "uninstall entry carries the version ($($entry.DisplayVersion))"
 Check ($entry.InstallLocation -eq $install) 'uninstall entry carries the install location'
 
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'LibreModular-MCP'
+$shell = New-Object -ComObject WScript.Shell
+foreach ($name in 'LibreModular-MCP', 'LibreModular-MCP guides', 'Uninstall LibreModular-MCP') {
+    Check (Test-Path (Join-Path $menu "$name.lnk")) "Start menu shortcut $name"
+}
+$console = $shell.CreateShortcut((Join-Path $menu 'LibreModular-MCP.lnk'))
+Check ($console.WorkingDirectory -eq $install -and $console.Arguments -like '*libremodular-mcp.exe*') 'the console shortcut starts in the install folder and runs the Hub'
+Check ($shell.CreateShortcut((Join-Path $menu 'LibreModular-MCP guides.lnk')).TargetPath -eq (Join-Path $install 'docs')) 'the guides shortcut opens the guides'
+Check ($shell.CreateShortcut((Join-Path $menu 'Uninstall LibreModular-MCP.lnk')).TargetPath -eq (Join-Path $install 'uninstall.exe')) 'the uninstall shortcut runs uninstall.exe'
+
 $exe = Join-Path $install 'libremodular-mcp.exe'
 $reported = & $exe --version
 Check ($reported -eq "libremodular-mcp $Version") "--version is exact ($reported)"
@@ -85,6 +95,7 @@ Remove-Item -Force (Join-Path $install 'uninstall.exe') -ErrorAction SilentlyCon
 Remove-Item -Force $install -ErrorAction SilentlyContinue
 Check (-not (Test-Path (Join-Path $install 'libremodular-mcp.exe'))) 'uninstall removed the program'
 Check (-not (Test-Path $uninstallKey)) 'uninstall removed its entry'
+Check (-not (Test-Path $menu)) 'uninstall removed the Start menu folder'
 $pathEnd = (Get-ItemProperty 'HKCU:\Environment' -Name Path -ErrorAction SilentlyContinue).Path
 Check ($pathEnd -eq $pathBefore) 'the user PATH is back to its earlier value'
 Check (Test-Path $tokenFile) 'uninstall left the token of the user'

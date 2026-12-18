@@ -39,11 +39,20 @@ VIAddVersionKey "FileDescription" "${NAME} installer"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT"
 
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Open the LibreModular-MCP console"
+!define MUI_FINISHPAGE_RUN_FUNCTION OpenConsole
+!insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+
+Function OpenConsole
+  ExecShell "open" "$SMPROGRAMS\${NAME}\${NAME}.lnk"
+FunctionEnd
 
 Section "Install"
   SetOutPath "$INSTDIR"
@@ -55,6 +64,11 @@ Section "Install"
   SetOutPath "$INSTDIR\docs"
   File /r "${PAYLOAD}\docs\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+
+  CreateDirectory "$SMPROGRAMS\${NAME}"
+  CreateShortCut "$SMPROGRAMS\${NAME}\${NAME}.lnk" "$SYSDIR\cmd.exe" "/k .\libremodular-mcp.exe --help" "$INSTDIR\libremodular-mcp.exe" 0 SW_SHOWNORMAL "" "Open a console in the LibreModular-MCP folder and show the commands of the Hub"
+  CreateShortCut "$SMPROGRAMS\${NAME}\${NAME} guides.lnk" "$INSTDIR\docs"
+  CreateShortCut "$SMPROGRAMS\${NAME}\Uninstall ${NAME}.lnk" "$INSTDIR\uninstall.exe"
 
   ReadRegStr $0 HKCU "Environment" "Path"
   ${StrStr} $1 ";$0;" ";$INSTDIR;"
@@ -93,5 +107,9 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\docs"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\${NAME}\${NAME}.lnk"
+  Delete "$SMPROGRAMS\${NAME}\${NAME} guides.lnk"
+  Delete "$SMPROGRAMS\${NAME}\Uninstall ${NAME}.lnk"
+  RMDir "$SMPROGRAMS\${NAME}"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
 SectionEnd
