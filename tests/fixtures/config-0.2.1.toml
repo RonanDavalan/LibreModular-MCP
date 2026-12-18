@@ -1,0 +1,50 @@
+# LibreModular-MCP configuration. Absent keys keep the strict defaults.
+# My own note: the Hub is for the family computer, GIMP and LibreOffice only.
+
+[hub]
+max_timeout_s = 120
+# max_background_jobs = 4
+
+[security]
+# audit_script_text = false
+extra_write_roots = ["/home/alice/exports"]
+read_roots = ["/home/alice/photos"]
+
+[apps.gimp]
+enabled = true
+mode = "tcp"
+port = 9301
+
+[apps.krita]
+enabled = false
+mode = "tcp"
+port = 9302
+
+[apps.blender]
+enabled = false
+mode = "tcp"
+port = 9303
+
+# Writer and Calc, started by libremodular-launch
+[apps.libreoffice-writer]
+enabled = true
+mode = "uno"
+uno_port = 2002
+bridge_port = 9304
+
+[apps.libreoffice-calc]
+mode = "uno"
+uno_port = 2002
+bridge_port = 9304
+
+[apps.inkscape]
+enabled = false
+mode = "cli"
+
+[apps.python]
+enabled = true
+mode = "cli"
+
+[apps.bash]
+enabled = true
+mode = "cli"

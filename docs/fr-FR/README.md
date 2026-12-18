@@ -13,14 +13,14 @@
 
 ## Serveur MCP universel écrit en Rust, avec un Hub qui n'expose que deux outils
 
-Un seul serveur MCP, le Hub, qui permet à un modèle de langage de piloter des applications de bureau en y exécutant des scripts. Une application se branche sur le Hub par un module et un pont ; GIMP, Krita, Blender, Inkscape et LibreOffice fonctionnent aujourd'hui. Des moteurs en processus s'exécutent aussi seuls, dans un bac à sable :
+Un seul serveur MCP, le Hub, qui permet à un modèle de langage de piloter des applications de bureau en y exécutant des scripts. Une application se branche sur le Hub par un module et un pont ; GIMP, Krita, Blender, Inkscape et LibreOffice fonctionnent aujourd'hui. Des moteurs en processus s'exécutent aussi seuls, dans un bac à sable :
 
-- **Code** : des scripts Python, Bash, Lua, JavaScript (Node.js) et Ruby.
-- **Rendu** : POV-Ray, OpenSCAD, Graphviz, LilyPond et Gnuplot tirent d'une source une image, un modèle 3D ou une partition ; Godot, que vous installez vous-même, dessine des scènes 2D et 3D et calcule leur physique. SolidCraft, que vous installez, construit des solides paramétriques et les exporte en STEP et en STL.
-- **Documents** : des scripts Python remplissent avec pypdf une copie d'un formulaire PDF, par ses champs ou par du texte posé sur ses pages. Scribus met des pages en forme par un script Python (cadres de texte en colonnes, images dessinées par d'autres moteurs) et les exporte en PDF ou en PNG. pdfTeX compose des documents LaTeX en PDF et en images PNG, avec des figures dessinées par d'autres moteurs. draw.io et Dia dessinent des diagrammes à partir d'un script qui est le diagramme dans leur propre format de fichier, et les exportent en PNG, SVG et PDF.
-- **Musique** : des scripts Python écrivent un morceau de batterie que Hydrogen rend, un patch que Pure Data rend ou une mélodie que FluidSynth rend, en fichier WAV dont le niveau est mesuré ; Csound tire un son d'un texte, et une mélodie en notation ABC devient un fichier MIDI et une partition gravée. REAPER, que vous installez, monte, mixe et rend l'audio par script.
-- **Vidéo, images et son** : FFmpeg, ImageMagick et SoX tirent de fichiers une vidéo, une image ou un son que le Hub relit ; des effets LV2 (Calf, LSP) traitent un son dont le niveau est mesuré.
-- **Parole** : eSpeak NG, Festival et Piper disent une phrase dans un fichier WAV mesuré.
+- **Code** : des scripts Python, Bash, Lua, JavaScript (Node.js) et Ruby.
+- **Rendu** : POV-Ray, OpenSCAD, Graphviz, LilyPond et Gnuplot tirent d'une source une image, un modèle 3D ou une partition ; Godot, que vous installez vous-même, dessine des scènes 2D et 3D et calcule leur physique. SolidCraft, que vous installez, construit des solides paramétriques et les exporte en STEP et en STL.
+- **Documents** : des scripts Python remplissent avec pypdf une copie d'un formulaire PDF, par ses champs ou par du texte posé sur ses pages. Scribus met des pages en forme par un script Python (cadres de texte en colonnes, images dessinées par d'autres moteurs) et les exporte en PDF ou en PNG. pdfTeX compose des documents LaTeX en PDF et en images PNG, avec des figures dessinées par d'autres moteurs. draw.io et Dia dessinent des diagrammes à partir d'un script qui est le diagramme dans leur propre format de fichier, et les exportent en PNG, SVG et PDF.
+- **Musique** : des scripts Python écrivent un morceau de batterie que Hydrogen rend, un patch que Pure Data rend ou une mélodie que FluidSynth rend, en fichier WAV dont le niveau est mesuré ; Csound tire un son d'un texte, et une mélodie en notation ABC devient un fichier MIDI et une partition gravée. REAPER, que vous installez, monte, mixe et rend l'audio par script.
+- **Vidéo, images et son** : FFmpeg, ImageMagick et SoX tirent de fichiers une vidéo, une image ou un son que le Hub relit ; des effets LV2 (Calf, LSP) traitent un son dont le niveau est mesuré.
+- **Parole** : eSpeak NG, Festival et Piper disent une phrase dans un fichier WAV mesuré.
 
 Les ports du serveur de son (JACK servi par PipeWire) sont aussi listés et reliés. Le Hub est conçu pour brancher le plus grand nombre possible d'applications dans un seul serveur ([CONTRIBUTING.md](../../CONTRIBUTING.md), en anglais, dit comment en ajouter une).
 
@@ -42,10 +42,10 @@ Ce dépôt se suffit à lui-même : tout ce qu'il faut pour installer, lancer e
 ## La veilleuse
 
 <p align="center">
-  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-fr.mp4"><img src="../media/veilleuse-fin-signee-v4-fr-affiche.png" width="960" height="540" alt="La page de garde de LibreModular-MCP 0.2.0 : le nom et la version, la phrase « Serveur MCP universel écrit en Rust, avec un Hub qui n'expose que deux outils » et les noms des moteurs en nuage de mots."></a>
+  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-fr.mp4"><img src="../media/veilleuse-fin-signee-v4-fr-affiche.png" width="960" height="540" alt="La page de garde de LibreModular-MCP 0.2.0 : le nom et la version, la phrase « Serveur MCP universel écrit en Rust, avec un Hub qui n'expose que deux outils » et les noms des moteurs en nuage de mots."></a>
 </p>
 
-Un film de 51 secondes, réalisé sous Debian 13 avec LibreModular-MCP 0.2.0, présente la version : un air écrit en notation ABC par Claude Sonnet 5.5, joué sur une partition animée, et deux phrases dites en français par une voix de synthèse, les mêmes dans toutes les langues. Sélectionnez l'image pour le lire, avec son son, sur [le site](https://libremodular.davalan.fr/fr/) (11 Mo).
+Un film de 51 secondes, réalisé sous Debian 13 avec LibreModular-MCP 0.2.0, présente la version : un air écrit en notation ABC par Claude Sonnet 5.5, joué sur une partition animée, et deux phrases dites en français par une voix de synthèse, les mêmes dans toutes les langues. Sélectionnez l'image pour le lire, avec son son, sur [le site](https://libremodular.davalan.fr/fr/) (11 Mo).
 
 Crédits : composition et animation, Claude Opus 5.5 (Anthropic) ; musique, Claude Sonnet 5.5 (Anthropic) ; direction, Ronan Davalan. Voix : `fr_FR-siwis-medium`, dite par Piper (licence MIT) d'après les [données SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), rééchantillonnée, réverbération ajoutée. Polices : Inter et Noto Sans CJK SC (SIL OFL 1.1).
 
@@ -53,13 +53,13 @@ Crédits : composition et animation, Claude Opus 5.5 (Anthropic) ; musique, Cl
 
 Piloter Inkscape un geste par appel coûte un aller-retour par geste. Ce film (24 s, sans son, sous-titres en [SRT](../media/demonstration-libremodular-mcp-fr.srt) et en [WebVTT](../media/demonstration-libremodular-mcp-fr.vtt) ; une copie [WebM](../media/demonstration-libremodular-mcp-fr.webm) est à côté) montre vingt gestes dans Inkscape en vingt appels puis en un seul script, mesurés avec la version 0.1.0 du Hub : 3 220 ms contre 161 ms. Sélectionnez l'image pour le lire.
 
-[![Vingt gestes dans Inkscape, vingt appels ou un seul script : une carte de visite se construit pendant que deux barres comptent le temps, 3 220 ms pour vingt appels contre 161 ms pour un script.](../media/demonstration-libremodular-mcp-fr-apercu.png)](../media/demonstration-libremodular-mcp-fr.mp4)
+[![Vingt gestes dans Inkscape, vingt appels ou un seul script : une carte de visite se construit pendant que deux barres comptent le temps, 3 220 ms pour vingt appels contre 161 ms pour un script.](../media/demonstration-libremodular-mcp-fr-apercu.png)](../media/demonstration-libremodular-mcp-fr.mp4)
 
 ## Exemples faits par les moteurs
 
-Cinq moteurs de la version 0.2.0 ont fait une petite œuvre, « Evening lamp », chacun par son propre script : `abc` la partition et son fichier MIDI, `fluidsynth` le son, `espeak` une phrase dite, `imagemagick` la carte, `ffmpeg` la vidéo. Sélectionnez l'image pour lire la vidéo (17 s, 1,5 Mo). Les fichiers sont la [partition](../media/evening-lamp-score.png), le [fichier MIDI](../media/evening-lamp.mid), l'[air](../media/evening-lamp-tune.mp3) (MP3, 286 ko) et la [phrase dite](../media/evening-lamp-speech.mp3) (MP3, 44 ko, en anglais). Les scripts et les mesures sont sur la page [Examples](https://libremodular.davalan.fr/examples/) du site, en anglais.
+Cinq moteurs de la version 0.2.0 ont fait une petite œuvre, « Evening lamp », chacun par son propre script : `abc` la partition et son fichier MIDI, `fluidsynth` le son, `espeak` une phrase dite, `imagemagick` la carte, `ffmpeg` la vidéo. Sélectionnez l'image pour lire la vidéo (17 s, 1,5 Mo). Les fichiers sont la [partition](../media/evening-lamp-score.png), le [fichier MIDI](../media/evening-lamp.mid), l'[air](../media/evening-lamp-tune.mp3) (MP3, 286 ko) et la [phrase dite](../media/evening-lamp-speech.mp3) (MP3, 44 ko, en anglais). Les scripts et les mesures sont sur la page [Examples](https://libremodular.davalan.fr/examples/) du site, en anglais.
 
-[![Evening lamp : la partition sur une carte sombre, et dessous un spectre ambre qui bouge avec le son de l'air.](../media/evening-lamp-card.png)](../media/evening-lamp.mp4)
+[![Evening lamp : la partition sur une carte sombre, et dessous un spectre ambre qui bouge avec le son de l'air.](../media/evening-lamp-card.png)](../media/evening-lamp.mp4)
 
 ## Démarrage rapide
 
@@ -121,13 +121,17 @@ L'entrée du client MCP lance le binaire avec l'argument `serve` :
 À adapter : `/home/alice/LibreModular-MCP/` est le chemin absolu de votre clone ; avec le paquet, la commande est `/usr/bin/libremodular-mcp`. Le fichier où cette
 entrée se place, et le nom de ses clés, dépendent de votre client : la forme ci-dessus est courante, et le
 Hub a été essayé avec un client écrit pour ses tests (des lignes JSON-RPC sur son entrée et sa sortie
-standard) ; dans Claude Code 2.1.312 et dans opencode 2.2.0 il a répondu à `get_state` sur `hub`; dans Claude Code 2.1.333 et dans opencode 2.4.3 (avec un modèle local, le code à exécuter écrit dans la requête), un script `python` envoyé avec `background: true` a été suivi par `get_state` jusqu'à son résultat, et aucun des deux clients n'a refusé une réponse au regard de son schéma de sortie. Le client du SDK TypeScript du protocole, version 1.12.0, a accepté des réponses des deux outils au regard de leurs schémas de sortie. Aucun autre client MCP n'a été essayé. Le Hub parle le Model Context Protocol sur son entrée et sa sortie standard : un objet JSON par ligne, `initialize` d'abord, puis `tools/list` et `tools/call` avec un `name` et un objet `arguments` ; le texte de chaque réponse est dans `result.content[0].text`, et le même objet dans `result.structuredContent`. Sous Linux, le Hub a besoin de la variable `XDG_RUNTIME_DIR`, que définit une
+standard) ; dans Claude Code 2.1.312 et dans opencode 2.2.0 il a répondu à `get_state` sur `hub` ; dans Claude Code 2.1.333 et dans opencode 2.4.3 (avec un modèle local, le code à exécuter écrit dans la requête), un script `python` envoyé avec `background: true` a été suivi par `get_state` jusqu'à son résultat, et aucun des deux clients n'a refusé une réponse au regard de son schéma de sortie. Le client du SDK TypeScript du protocole, version 1.12.0, a accepté des réponses des deux outils au regard de leurs schémas de sortie. Aucun autre client MCP n'a été essayé. Le Hub parle le Model Context Protocol sur son entrée et sa sortie standard : un objet JSON par ligne, `initialize` d'abord, puis `tools/list` et `tools/call` avec un `name` et un objet `arguments` ; le texte de chaque réponse est dans `result.content[0].text`, et le même objet dans `result.structuredContent`. Sous Linux, le Hub a besoin de la variable `XDG_RUNTIME_DIR`, que définit une
 session de bureau ; sans elle, il refuse de démarrer. Un client lancé hors d'une session de bureau, un service par exemple, doit transmettre cette variable au Hub.
 
 `init` crée `~/.config/libremodular-mcp/config.toml` et le fichier de jeton à côté, tous deux en mode 600. Il
 n'écrase jamais la configuration, et ne remplace le jeton qu'avec `init --rotate`. Rien n'est activé ensuite :
-mettez `enabled = true` pour l'application voulue dans `config.toml`, puis démarrez son pont comme le dit son
-guide (voir le tableau ci-dessous).
+choisissez ce que le modèle peut toucher avec `libremodular-mcp apps enable <nom>`, puis démarrez son pont comme le dit son
+guide (voir le tableau ci-dessous). `libremodular-mcp apps list` dit quelles cibles sont activées, `apps disable <nom>` en retire une,
+et un Hub déjà en marche garde son choix précédent : redémarrez donc votre client ensuite. Pour LibreOffice et GIMP et rien d'autre,
+[Choisir ce que le modèle peut toucher](../choosing-what-the-model-can-touch.md) (en anglais) donne les trois commandes et ce que voit le modèle ;
+il dit aussi ce que le réglage ne fait pas : un script envoyé à une application jointe par un pont tourne avec vos droits et peut réécrire
+`config.toml`, et le changement atteint le prochain Hub qui démarre.
 
 ## Ce que c'est
 
@@ -246,11 +250,11 @@ conditions, et ce qui n'a pas fait partie de l'essai.
 Les modes : `tcp`, un pont écoute sur un port local (chargé dans l'application, ou, pour `jack`, un processus autonome à côté du serveur de son) ; `uno`, un pont autonome se
 connecte au port UNO sur lequel écoute LibreOffice ; `cli`, un processus exécute chaque script, dans un bac à sable.
 
-Le moteur `piper` est celui dont le programme n'est pas un paquet de Debian 13 : vous installez Piper et ses voix vous-même, comme GIMP ou Blender, et vous les déclarez dans la configuration du Hub (`libremodular-mcp engines` écrit les lignes à copier) ; le projet ne livre que la description, la page et le guide du moteur. Le programme de `reaper` n'en est pas un non plus : REAPER n'est pas un logiciel libre ; vous l'obtenez chez son éditeur, sous sa licence, et le déclarez de la même façon. De même, `solidcraft` lance la ligne de commande d'une version publiée de SolidCraft que vous téléchargez.
+Le moteur `piper` est celui dont le programme n'est pas un paquet de Debian 13 : vous installez Piper et ses voix vous-même, comme GIMP ou Blender, et vous les déclarez dans la configuration du Hub (`libremodular-mcp engines` écrit les lignes à copier) ; le projet ne livre que la description, la page et le guide du moteur. Le programme de `reaper` n'en est pas un non plus : REAPER n'est pas un logiciel libre ; vous l'obtenez chez son éditeur, sous sa licence, et le déclarez de la même façon. De même, `solidcraft` lance la ligne de commande d'une version publiée de SolidCraft que vous téléchargez.
 
 La documentation des moteurs n'est écrite qu'en anglais : ses lecteurs sont surtout des modèles, et la tenir en plusieurs langues prend des moyens mieux employés aux moteurs. Cela vaut pour les guides des moteurs `python`, `bash`, `lua`, `nodejs`, `ruby`, `povray`, `openscad`, `graphviz`, `lilypond`, `gnuplot`, `pdf`, `hydrogen`, `puredata`, `fluidsynth`, `ffmpeg`, `imagemagick`, `sox`, `lv2`, `csound`, `abc`, `espeak`, `festival`, `piper`, `gmic`, `asymptote`, `rawtherapee`, `darktable`, `godot`, `kicad`, `ngspice`, `pymol`, `stellarium`, `prusaslicer`, `reaper`, `solidcraft`, `scribus`, `latex`, `drawio` et `dia`. `libremodular-mcp engines` liste les moteurs du binaire, dit lesquels trouvent leur programme sur la machine et donne les lignes de configuration qui les activent ; la commande ne change rien. La liste des moteurs, avec les versions essayées et, pour chaque moteur du mode `cli`, la note que le modèle lit, est dans [docs/ENGINES.md](../ENGINES.md), produit à partir de leurs descriptions.
 
-Les moteurs s'enchaînent. [Une figure, un texte, un PDF et un regard sur ses pages](../guides/figure-text-pdf.md) (en anglais) : `asymptote` dessine, `bash` lance Pandoc et `pdf` montre chaque page, si bien que le modèle voit un défaut et le corrige.
+Les moteurs s'enchaînent. [Une figure, un texte, un PDF et un regard sur ses pages](../guides/figure-text-pdf.md) (en anglais) : `asymptote` dessine, `bash` lance Pandoc et `pdf` montre chaque page, si bien que le modèle voit un défaut et le corrige.
 
 Dans les modes `tcp` et `uno`, le Hub ne démarre, ne ferme ni n'arrête jamais une application à la demande du
 modèle : les ponts et les applications démarrent sur un geste explicite de l'opérateur, décrit dans chaque
@@ -269,8 +273,8 @@ le noyau l'a, et un filtre des appels système). Un script y voit :
 - les répertoires que vous déclarez, et rien d'autre de ce qui est à vous ;
 - un répertoire personnel et un `/tmp` vides, en mémoire, qui disparaissent à la fin du script ;
 - aucun réseau, aucune prise locale de la machine, pas même un serveur sur `127.0.0.1` ;
-- aucune carte graphique, sauf si vous écrivez `gpu = true` pour un moteur qui la prend (`godot`) : ses scripts atteignent alors
-  la carte et son pilote dans le noyau (voir [le guide](../modules/godot.md)) ;
+- aucune carte graphique, sauf si vous écrivez `gpu = true` pour un moteur qui la prend (`godot`) : ses scripts atteignent alors
+  la carte et son pilote dans le noyau (voir [le guide](../modules/godot.md)) ;
 - jamais le jeton, la configuration ni le journal d'audit, même sous un répertoire que vous déclarez.
 
 Deux listes de la configuration ouvrent vos fichiers à ces moteurs, vides par défaut :
@@ -343,8 +347,8 @@ Tout ce que le Hub rend va au modèle de langage, donc à celui qui l'exécute.
 | `stdout`, `stderr` et `result` d'un script | Oui : ils peuvent contenir le contenu d'un document |
 | La trace d'erreur | Oui : elle contient des chemins de la machine |
 | `state` | Oui : il contient du contenu pris dans les documents ouverts |
-| Les valeurs d'un formulaire PDF et les mots de ses pages (`pdf`) | Oui : `state`, les scripts et les images de pages les portent à l'entreprise qui fournit le modèle |
-| Les chemins, tailles et types de `artifacts` et `files` | Oui : ils font partie de la réponse |
+| Les valeurs d'un formulaire PDF et les mots de ses pages (`pdf`) | Oui : `state`, les scripts et les images de pages les portent à l'entreprise qui fournit le modèle |
+| Les chemins, tailles et types de `artifacts` et `files` | Oui : ils font partie de la réponse |
 | Le chemin d'une capture | Oui : il fait partie de la réponse |
 | Les ports et les liaisons du serveur de son (`state` de `jack`) | Oui : ils nomment les cartes son et les applications qui ont un port ouvert |
 | L'image d'une capture | Seulement si le modèle lit le fichier |

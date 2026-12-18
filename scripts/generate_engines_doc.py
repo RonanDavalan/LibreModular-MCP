@@ -33,8 +33,9 @@ Engine documentation is written in English only: its readers are mostly models, 
 several languages takes resources better spent on the engines.
 
 A target is the name passed as `target_app` to `execute_script` and `get_state`. Nothing is enabled
-by default: `libremodular-mcp engines` says which programs are on the machine and gives the
-configuration lines. Each target links to its guide. *Tried* lists the versions an engine was run with; the guide of each target
+by default: `libremodular-mcp engines` says which programs are on the machine,
+`libremodular-mcp apps enable <name>` enables a target and `apps list` says which are enabled
+([Choosing what the model can touch](choosing-what-the-model-can-touch.md)). Each target links to its guide. *Tried* lists the versions an engine was run with; the guide of each target
 says under which conditions. *Package* is the name of the Debian package, or `none` for a program you install yourself and declare in the configuration.
 Every target of the `cli` mode also needs `/usr/bin/python3`, which starts its program under the limits of
 the Hub.

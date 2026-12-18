@@ -120,7 +120,7 @@ MCP 客户端的条目用参数 `serve` 启动这个二进制程序：
 
 需要按您的情况修改：`/home/alice/LibreModular-MCP/` 是您的克隆的绝对路径；使用软件包时，命令是 `/usr/bin/libremodular-mcp`。这个条目放在哪个文件中，以及它的键叫什么，取决于您的客户端：上面的形式很常见，Hub 已经用一个为它的测试而写的客户端（在它的标准输入和输出上收发 JSON-RPC 行）试用过；在 Claude Code 2.1.312 和 opencode 2.2.0 中，它回答了对 `hub` 的 `get_state`；在 Claude Code 2.1.333 和 opencode 2.4.3 中（使用本地模型，要执行的代码写在请求里），一个带着 `background: true` 发送的 `python` 脚本被 `get_state` 一路跟踪到它的结果，而且这两个客户端都没有依据输出模式拒绝任何一个回答。协议的 TypeScript SDK 客户端 1.12.0 版本，依据两个工具的输出模式，接受了它们的回答。没有试用过其他 MCP 客户端。Hub 在它的标准输入和输出上使用模型上下文协议（Model Context Protocol）：每行一个 JSON 对象，先是 `initialize`，然后是带有 `name` 和一个 `arguments` 对象的 `tools/list` 和 `tools/call`；每个回答的文本在 `result.content[0].text` 中，同一个对象也在 `result.structuredContent` 中。在 Linux 上，Hub 需要变量 `XDG_RUNTIME_DIR`，桌面会话会定义它；没有它，Hub 拒绝启动。在桌面会话之外启动的客户端，例如一个服务，必须把这个变量传给 Hub。
 
-`init` 创建 `~/.config/libremodular-mcp/config.toml` 以及它旁边的令牌文件，两者权限都是 600。它从不覆盖配置，只有用 `init --rotate` 才会替换令牌。之后什么都没有启用：请在 `config.toml` 中为想用的应用设置 `enabled = true`，然后按它的指南所说启动它的桥接程序（见下表）。
+`init` 创建 `~/.config/libremodular-mcp/config.toml` 以及它旁边的令牌文件，两者权限都是 600。它从不覆盖配置，只有用 `init --rotate` 才会替换令牌。之后什么都没有启用：请用 `libremodular-mcp apps enable <名称>` 选择模型可以接触什么，然后按它的指南所说启动它的桥接程序（见下表）。`libremodular-mcp apps list` 说明哪些目标已启用，`apps disable <名称>` 撤掉一个；已经在运行的 Hub 保持它先前的选择，所以之后请重启您的客户端。如果只要 LibreOffice 和 GIMP，[Choosing what the model can touch](../choosing-what-the-model-can-touch.md)（英文）给出这三条命令和模型所看到的内容；它也说明这个设置做不到什么：发送给经桥接程序连接的应用的脚本以您的权限运行，可以改写 `config.toml`，而这个改动会影响下一个启动的 Hub。
 
 ## 它是什么
 

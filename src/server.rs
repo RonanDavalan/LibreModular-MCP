@@ -447,6 +447,25 @@ fn run_execute(
     }
 }
 
+/// La raison du refus d'une cible : une cible que le Hub connaît et que l'opérateur n'a pas activée
+/// le dit, pour que le modèle ne la cherche pas ailleurs ni ne la croie absente par accident.
+fn target_refusal(context: &HubContext, target: &str, error: &security::SecurityError) -> String {
+    if context.config.app(target).is_none() {
+        return error.to_string();
+    }
+    let mut active = context.registry.names();
+    active.sort_unstable();
+    let listing = if active.is_empty() {
+        "none".to_owned()
+    } else {
+        active.join(", ")
+    };
+    format!(
+        "target_app \"{target}\" is disabled: the operator has not enabled it; \
+         active applications: {listing}"
+    )
+}
+
 /// Un script qui a passé tous les contrôles d'avant l'envoi.
 struct Admitted {
     module: Arc<dyn Module>,
@@ -471,7 +490,7 @@ fn checked(
     };
     let registry = &context.registry;
     if let Err(error) = check_target(target, registry.names()) {
-        return refuse(error.to_string(), None);
+        return refuse(target_refusal(context, target, &error), None);
     }
     if let Err(error) = check_script_size(script, context.config.limits().max_script_bytes) {
         return refuse(error.to_string(), None);
@@ -801,7 +820,11 @@ fn capture_stamp(moment: SystemTime) -> String {
 fn state_steps(context: &HubContext, target: &str) -> StateAnswer {
     let registry = &context.registry;
     if let Err(error) = check_target(target, registry.names()) {
-        return StateAnswer::without_state("refused", false, error.to_string());
+        return StateAnswer::without_state(
+            "refused",
+            false,
+            target_refusal(context, target, &error),
+        );
     }
     let Some(module) = registry.get(target) else {
         return StateAnswer::without_state("refused", false, "unknown target".to_owned());

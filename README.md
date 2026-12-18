@@ -126,9 +126,13 @@ which a desktop session sets; without it, it refuses to start. A client started 
 
 `init` creates `~/.config/libremodular-mcp/config.toml` and the token file next to it, both in
 mode 600. It never overwrites the configuration, and replaces the token only with `init --rotate`.
-Nothing is enabled afterwards: set `enabled = true` for the
-application you want in `config.toml`, then start its bridge as its guide says (see the table
-below).
+Nothing is enabled afterwards: choose what the model can touch with
+`libremodular-mcp apps enable <name>`, then start its bridge as its guide says (see the table
+below). `libremodular-mcp apps list` says which targets are enabled, `apps disable <name>` takes one away, and a Hub that is
+already running keeps its earlier choice, so restart your client afterwards. For LibreOffice and GIMP and nothing else,
+[Choosing what the model can touch](docs/choosing-what-the-model-can-touch.md) has the three commands and what the model sees; it
+also says what the setting does not do: a script sent to an application joined by a bridge runs with your rights and can rewrite
+`config.toml`, and the change reaches the next Hub that starts.
 
 ## What it is
 

@@ -15,6 +15,8 @@ Dieser Aufruf listet die konfigurierten Anwendungen auf: `name` (der Wert, den S
 brauchen, oder steht sie mit `connected: false` darin, sagen Sie das dem Bediener. Sie können eine
 Anwendung weder starten noch schließen noch beenden, und Sie dürfen es auch nicht versuchen.
 
+Ein Ziel, das der Bediener nicht aktiviert hat, steht nicht in dieser Liste, und ein Skript, das an es gesendet wird, wird mit `refused` abgelehnt, mit einem Grund, der sagt, dass der Bediener es nicht aktiviert hat. Suchen Sie keinen Weg darum herum und ändern Sie die Konfigurationsdatei `config.toml` nicht, um es zu aktivieren: Was Sie berühren dürfen, ist die Wahl des Bedieners. Sagen Sie es dem Bediener.
+
 ## 2. Rufen Sie `get_state(<application>)` auf, bevor Sie etwas schreiben
 
 Lesen Sie `state`: die geöffneten Dokumente, Bilder, Ebenen, Objekte, Tabellenblätter oder Folien, so wie die

@@ -15,6 +15,8 @@ Utilice solo un nombre de esa lista. Si la aplicación que necesita no aparece e
 `connected: false`, dígaselo al operador. Usted no puede iniciar, cerrar ni detener una aplicación, y no
 debe intentarlo.
 
+Un destino que el operador no activó no figura en esa lista, y un script enviado a él se rechaza con `refused` y un motivo que dice que el operador no lo ha activado. No busque rodeos y no edite el archivo de configuración `config.toml` para activarlo: lo que usted puede tocar es la elección del operador. Dígaselo al operador.
+
 ## 2. Llame a `get_state(<application>)` antes de escribir nada
 
 Lea `state`: los documentos abiertos, las imágenes, las capas, los objetos, las hojas o las diapositivas, tal como la aplicación

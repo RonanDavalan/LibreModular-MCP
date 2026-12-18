@@ -10,6 +10,7 @@
     )
 )]
 
+pub mod apps;
 pub mod artifacts;
 pub mod audit;
 pub mod cli;

@@ -27,6 +27,7 @@ use tokio::signal::unix::{SignalKind, signal};
 #[cfg(windows)]
 use tokio::signal::windows::{ctrl_break, ctrl_c};
 
+use crate::apps::{AppsAction, run_apps};
 use crate::audit::{AuditLog, AuditUnavailable};
 use crate::config::{self, APP_DEFAULTS, Background, ConfigError, Limits, Paths};
 use crate::engines::{Catalog, Connection, Engine};
@@ -61,6 +62,11 @@ enum Command {
     },
     #[command(about = "List the engines, those installed here and the lines that enable them")]
     Engines,
+    #[command(about = "Choose what the model can touch: list, enable or disable a target")]
+    Apps {
+        #[command(subcommand)]
+        action: AppsAction,
+    },
     /// La commande que le Hub se donne à lui-même dans le bac ; elle n'est pas pour l'opérateur.
     #[command(name = sandbox::LAUNCHER_COMMAND, hide = true)]
     Sandbox {
@@ -234,8 +240,9 @@ pub fn engines_report(config_file: Option<&Path>) -> String {
             |path| path.display().to_string(),
         );
         lines.push(format!(
-            "To enable an installed target, write these lines in {file}; when its section is already \
-             there, change its `enabled` line instead of adding a second section."
+            "To enable an installed target, run `libremodular-mcp apps enable <name>`, or write these lines in \
+             {file}; when its section is already there, change its `enabled` line instead of adding a \
+             second section."
         ));
         lines.push("This command changes nothing.".to_owned());
         for name in present {
@@ -392,6 +399,13 @@ pub fn run_with(
                 }
             }
         }
+        Some(Command::Apps { action }) => match locate() {
+            Ok(paths) => run_apps(&paths, &action, out, err),
+            Err(error) => {
+                let _ = writeln!(err, "error: {error}");
+                1
+            }
+        },
         Some(Command::Init { rotate }) => match locate() {
             Ok(paths) => run_init(&paths, rotate, out, err),
             Err(error) => {
@@ -578,14 +592,29 @@ fn serve_stdio(server: HubServer) -> Result<(), ServeError> {
 /// jeton, le premier démarrage crée la configuration d'exemple et le jeton, avec les mêmes garde-fous
 /// que `init`. Un jeton présent n'est jamais touché, même refusé ; l'affichage de `init` est écarté,
 /// la sortie standard ne porte que le protocole.
-fn first_start(paths: &Paths) -> Result<(), ServeError> {
+fn first_start(paths: &Paths) -> Result<bool, ServeError> {
     if exists(&paths.token_file()) {
-        return Ok(());
+        return Ok(false);
     }
     init_steps(paths, false, &mut std::io::sink()).map_err(|error| match error {
         InitError::Config(error) => ServeError::Config(error),
         InitError::Security(error) => ServeError::Security(error),
         InitError::Output(error) => ServeError::Runtime(error),
+    })?;
+    Ok(true)
+}
+
+/// La ligne que dit le premier démarrage quand la configuration qu'il vient de poser n'active rien :
+/// sans elle, l'opérateur ignore pourquoi le modèle ne voit aucune application et comment en allumer une.
+fn first_start_notice(paths: &Paths) -> Option<String> {
+    let config = config::load(&paths.config_file()).ok()?;
+    config.active_names().is_empty().then(|| {
+        format!(
+            "libremodular-mcp: first start, nothing is enabled: the model can touch no application yet. \
+             To enable one: libremodular-mcp apps enable <name> (the names: libremodular-mcp apps list); \
+             configuration: {}",
+            paths.config_file().display()
+        )
     })
 }
 
@@ -593,7 +622,12 @@ fn first_start(paths: &Paths) -> Result<(), ServeError> {
 /// flux d'erreur, jamais avec le jeton.
 pub fn run_serve(paths: &Paths, err: &mut dyn Write) -> u8 {
     match first_start(paths)
-        .and_then(|()| prepare_server(paths))
+        .and_then(|created| {
+            if created && let Some(notice) = first_start_notice(paths) {
+                let _ = writeln!(err, "{notice}");
+            }
+            prepare_server(paths)
+        })
         .and_then(serve_stdio)
     {
         Ok(()) => 0,

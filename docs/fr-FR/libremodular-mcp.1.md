@@ -16,6 +16,8 @@ libremodular-mcp - serveur MCP qui permet à un modèle de langage de piloter de
 
 **libremodular-mcp engines**
 
+**libremodular-mcp apps** {**list**|**enable** _nom_|**disable** _nom_}
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # DESCRIPTION
@@ -28,12 +30,12 @@ Chaque processus des moteurs (les cibles dont le mode est **cli** : **inkscape*
 
 Un script d'une cible dont le mode est **cli** et qui peut durer plus longtemps que **default_timeout_s** s'envoie avec **background** à vrai : **execute_script** répond aussitôt avec le statut **running** et un **job**, et **get_state** avec la cible **job:**_id_ rend le même objet, encore **running**, puis définitif. Un travail subit les contrôles de tout appel, dure au plus **background_timeout_s**, finit avec le Hub, et écrit une ligne au journal d'audit à son lancement et une à sa fin, toutes deux avec la clé **job**. Les réponses des 32 derniers travaux terminés restent en mémoire. Une application jointe par un pont exécute un script à la fois et refuse tout travail.
 
-Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'est activée tant que vous n'avez pas mis **enabled = true** pour elle dans le fichier de configuration.
+Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'est activée tant que vous ne la demandez pas avec **apps enable**, ou que vous n'avez pas mis **enabled = true** pour elle dans le fichier de configuration ; une cible qui n'est pas activée n'est pas listée au modèle et ses scripts sont refusés.
 
 # COMMANDES
 
 **serve**
-:   Sert MCP sur l'entrée et la sortie standard. C'est la valeur par défaut quand aucune commande n'est donnée. Quand le jeton n'existe pas, le premier démarrage le crée avec la configuration d'exemple, comme **init**, sans afficher le jeton. Le Hub refuse de démarrer quand les permissions du jeton sont trop larges,
+:   Sert MCP sur l'entrée et la sortie standard. C'est la valeur par défaut quand aucune commande n'est donnée. Quand le jeton n'existe pas, le premier démarrage le crée avec la configuration d'exemple, comme **init**, sans afficher le jeton, et dit sur sa sortie d'erreur que rien n'est activé et comment en activer une. Le Hub refuse de démarrer quand les permissions du jeton sont trop larges,
     ou quand **XDG_RUNTIME_DIR** n'est pas définie.
 
 **init**
@@ -42,6 +44,9 @@ Un client MCP démarre le Hub avec l'argument **serve**. Aucune application n'es
 
 **engines**
 :   Liste les moteurs que porte le binaire, dit lesquels trouvent leur programme sur cette machine et affiche les lignes de configuration qui les activent. La commande ne lit ni la configuration ni le jeton, et ne change rien.
+
+**apps**
+:   Choisit ce que le modèle peut toucher. **apps list** dit pour chaque cible si elle est activée ou désactivée, et signale une cible activée dont le programme est introuvable. **apps enable** _nom_ et **apps disable** _nom_ remplacent la ligne **enabled** de la section de cette cible dans le fichier de configuration, en gardant toutes les autres lignes, les commentaires et l'ordre, réécrivent le fichier à neuf en mode 600 et refusent un nom qui n'est pas une cible en disant les noms valides. Un Hub déjà en marche garde son choix précédent : redémarrez le client MCP. Un script envoyé à une application jointe par un pont tourne avec vos droits et peut réécrire le fichier de configuration ; le changement atteint le prochain Hub qui démarre.
 
 # OPTIONS
 

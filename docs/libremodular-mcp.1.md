@@ -16,6 +16,8 @@ libremodular-mcp - MCP server that lets a language model drive desktop applicati
 
 **libremodular-mcp engines**
 
+**libremodular-mcp apps** {**list**|**enable** _name_|**disable** _name_}
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # DESCRIPTION
@@ -28,12 +30,12 @@ Every process of the engines (the targets whose mode is **cli**: **inkscape**, *
 
 A script of a target whose mode is **cli** that may run longer than **default_timeout_s** is sent with **background** set to true: **execute_script** answers at once with the status **running** and a **job**, and **get_state** with the target **job:**_id_ returns the same object, still running, then final. A job passes the checks of any other call, runs for at most **background_timeout_s**, ends with the Hub, and writes one line in the audit journal when it starts and one when it ends, both with the key **job**. The answers of the 32 latest finished jobs are kept in memory. An application joined by a bridge runs one script at a time and refuses a job.
 
-An MCP client starts the Hub with the argument **serve**. No application is enabled until you set **enabled = true** for it in the configuration file.
+An MCP client starts the Hub with the argument **serve**. No application is enabled until you ask for it with **apps enable**, or set **enabled = true** for it in the configuration file; a target that is not enabled is not listed to the model and its scripts are refused.
 
 # COMMANDS
 
 **serve**
-:   Serve MCP on standard input and output. This is the default when no command is given. When the token does not exist, the first start creates it and the example configuration, as **init** does, without showing the token. The Hub refuses to start when the token's permissions are too wide, or when
+:   Serve MCP on standard input and output. This is the default when no command is given. When the token does not exist, the first start creates it and the example configuration, as **init** does, without showing the token, and says on its error output that nothing is enabled and how to enable one. The Hub refuses to start when the token's permissions are too wide, or when
     **XDG_RUNTIME_DIR** is not set.
 
 **init**
@@ -42,6 +44,9 @@ An MCP client starts the Hub with the argument **serve**. No application is enab
 
 **engines**
 :   List the engines the binary carries, say which ones find their program on this machine, and print the configuration lines that enable them. It reads neither the configuration nor the token, and changes nothing.
+
+**apps**
+:   Choose what the model can touch. **apps list** says for each target whether it is enabled or disabled, and notes an enabled target whose program is not found. **apps enable** _name_ and **apps disable** _name_ replace the **enabled** line of the section of that target in the configuration file, keeping every other line, comment and the order, write the file anew in mode 600, and refuse a name that is not a target by saying the valid names. A Hub that is already running keeps its earlier choice: restart the MCP client. A script sent to an application joined by a bridge runs with your rights and can rewrite the configuration file; the change reaches the next Hub that starts.
 
 # OPTIONS
 

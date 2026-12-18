@@ -16,6 +16,8 @@ libremodular-mcp - servidor MCP que permite a un modelo de lenguaje manejar apli
 
 **libremodular-mcp engines**
 
+**libremodular-mcp apps** {**list**|**enable** _nombre_|**disable** _nombre_}
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # DESCRIPCIÓN
@@ -28,12 +30,12 @@ Cada proceso de los motores (los destinos cuyo modo es **cli**: **inkscape**, **
 
 Un script de un destino cuyo modo es **cli** y que puede durar más que **default_timeout_s** se envía con **background** a verdadero: **execute_script** responde enseguida con el estado **running** y un **job**, y **get_state** con el destino **job:**_id_ devuelve el mismo objeto, todavía **running** y después definitivo. Un trabajo pasa los controles de cualquier llamada, dura como máximo **background_timeout_s**, termina con el Hub y escribe una línea en el diario de auditoría cuando empieza y otra cuando termina, ambas con la clave **job**. Las respuestas de los 32 últimos trabajos terminados se conservan en memoria. Una aplicación conectada por un puente ejecuta un script cada vez y rechaza un trabajo.
 
-Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación está activada mientras usted no ponga **enabled = true** para ella en el archivo de configuración.
+Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación está activada mientras usted no la pida con **apps enable** o no ponga **enabled = true** para ella en el archivo de configuración; un destino que no está activado no se lista al modelo y sus scripts se rechazan.
 
 # COMANDOS
 
 **serve**
-:   Sirve MCP por la entrada y la salida estándar. Es el valor por defecto cuando no se da ningún comando. Si el token no existe, el primer inicio lo crea junto con la configuración de ejemplo, como **init**, sin mostrar el token. El Hub se niega a iniciarse cuando los permisos del token son demasiado amplios o
+:   Sirve MCP por la entrada y la salida estándar. Es el valor por defecto cuando no se da ningún comando. Si el token no existe, el primer inicio lo crea junto con la configuración de ejemplo, como **init**, sin mostrar el token, y dice por su salida de errores que no hay nada activado y cómo activar algo. El Hub se niega a iniciarse cuando los permisos del token son demasiado amplios o
     cuando **XDG_RUNTIME_DIR** no está definida.
 
 **init**
@@ -42,6 +44,9 @@ Un cliente MCP inicia el Hub con el argumento **serve**. Ninguna aplicación est
 
 **engines**
 :   Enumera los motores que lleva el binario, dice cuáles encuentran su programa en esta máquina y muestra las líneas de configuración que los activan. La orden no lee ni la configuración ni el token, y no cambia nada.
+
+**apps**
+:   Elige lo que el modelo puede tocar. **apps list** dice para cada destino si está activado o desactivado, y señala un destino activado cuyo programa no se encuentra. **apps enable** _nombre_ y **apps disable** _nombre_ sustituyen la línea **enabled** de la sección de ese destino en el archivo de configuración, conservan todas las demás líneas, los comentarios y el orden, escriben el archivo de nuevo con modo 600 y rechazan un nombre que no es un destino diciendo los nombres válidos. Un Hub que ya está en marcha conserva su elección anterior: reinicie el cliente MCP. Un script enviado a una aplicación unida por un puente se ejecuta con sus derechos y puede reescribir el archivo de configuración; el cambio llega al próximo Hub que se inicie.
 
 # OPCIONES
 

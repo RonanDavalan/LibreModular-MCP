@@ -15,6 +15,8 @@ Cet appel liste les applications configurées : `name` (la valeur à passer com
 pas, ou y figure avec `connected: false`, dites-le à l'opérateur. Vous ne pouvez ni démarrer, ni fermer,
 ni arrêter une application, et vous ne devez pas essayer.
 
+Une cible que l'opérateur n'a pas activée ne figure pas dans cette liste, et un script qui lui est envoyé est `refused` avec une raison qui dit que l'opérateur ne l'a pas activée. Ne cherchez pas à contourner ce refus et ne modifiez pas le fichier de configuration `config.toml` pour l'activer : ce que vous pouvez toucher est le choix de l'opérateur. Dites-le à l'opérateur.
+
 ## 2. Appelez `get_state(<application>)` avant d'écrire quoi que ce soit
 
 Lisez `state` : les documents, images, calques, objets, feuilles ou diapositives ouverts, tels que l'application les

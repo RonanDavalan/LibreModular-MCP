@@ -16,6 +16,8 @@ libremodular-mcp – MCP-Server, mit dem ein Sprachmodell Desktop-Anwendungen st
 
 **libremodular-mcp engines**
 
+**libremodular-mcp apps** {**list**|**enable** _Name_|**disable** _Name_}
+
 **libremodular-mcp** {**-h**|**--help**|**-V**|**--version**}
 
 # BESCHREIBUNG
@@ -28,12 +30,12 @@ Jeder Prozess der Engines (die Ziele mit dem Modus **cli**: **inkscape**, **pyth
 
 Ein Skript eines Ziels im Modus **cli**, das länger als **default_timeout_s** dauern kann, wird mit **background** auf wahr gesendet: **execute_script** antwortet sofort mit dem Status **running** und einem **job**, und **get_state** mit dem Ziel **job:**_id_ liefert dasselbe Objekt, noch **running**, danach endgültig. Ein Auftrag durchläuft die Prüfungen jedes Aufrufs, läuft höchstens **background_timeout_s**, endet mit dem Hub und schreibt eine Zeile ins Audit-Journal, wenn er startet, und eine, wenn er endet, beide mit dem Schlüssel **job**. Die Antworten der 32 zuletzt beendeten Aufträge bleiben im Speicher. Eine über eine Brücke angebundene Anwendung führt ein Skript zur Zeit aus und lehnt einen Auftrag ab.
 
-Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist aktiviert, solange Sie für sie in der Konfigurationsdatei nicht **enabled = true** setzen.
+Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist aktiviert, solange Sie sie nicht mit **apps enable** verlangen oder für sie in der Konfigurationsdatei **enabled = true** setzen; ein Ziel, das nicht aktiviert ist, wird dem Modell nicht aufgelistet, und seine Skripte werden abgelehnt.
 
 # BEFEHLE
 
 **serve**
-:   Bedient MCP über die Standardeingabe und Standardausgabe. Das ist der Standard, wenn kein Befehl angegeben wird. Existiert das Token nicht, legt der erste Start es und die Beispielkonfiguration an wie **init**, ohne das Token anzuzeigen. Der Hub startet nicht, wenn die Berechtigungen des Tokens zu weit
+:   Bedient MCP über die Standardeingabe und Standardausgabe. Das ist der Standard, wenn kein Befehl angegeben wird. Existiert das Token nicht, legt der erste Start es und die Beispielkonfiguration an wie **init**, ohne das Token anzuzeigen, und sagt auf seiner Fehlerausgabe, dass nichts aktiviert ist und wie man etwas aktiviert. Der Hub startet nicht, wenn die Berechtigungen des Tokens zu weit
     gefasst sind oder wenn **XDG_RUNTIME_DIR** nicht gesetzt ist.
 
 **init**
@@ -42,6 +44,9 @@ Ein MCP-Client startet den Hub mit dem Argument **serve**. Keine Anwendung ist a
 
 **engines**
 :   Listet die Engines auf, die das Programm mitbringt, sagt, welche ihr Programm auf dieser Maschine finden, und gibt die Konfigurationszeilen aus, die sie aktivieren. Der Befehl liest weder die Konfiguration noch das Token und ändert nichts.
+
+**apps**
+:   Wählt, was das Modell berühren darf. **apps list** sagt für jedes Ziel, ob es aktiviert oder deaktiviert ist, und vermerkt ein aktiviertes Ziel, dessen Programm nicht gefunden wird. **apps enable** _Name_ und **apps disable** _Name_ ersetzen die Zeile **enabled** im Abschnitt dieses Ziels in der Konfigurationsdatei und behalten alle anderen Zeilen, die Kommentare und die Reihenfolge, schreiben die Datei neu im Modus 600 und weisen einen Namen, der kein Ziel ist, mit den gültigen Namen zurück. Ein bereits laufender Hub behält seine frühere Wahl: Starten Sie den MCP-Client neu. Ein Skript, das an eine über eine Brücke verbundene Anwendung gesendet wird, läuft mit Ihren Rechten und kann die Konfigurationsdatei neu schreiben; die Änderung erreicht den nächsten Hub, der startet.
 
 # OPTIONEN
 

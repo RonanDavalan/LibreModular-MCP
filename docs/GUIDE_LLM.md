@@ -14,6 +14,8 @@ It lists the configured applications: `name` (the value to pass as `target_app`)
 from that list. If the application you need is not listed, or is listed with `connected: false`, say so
 to the operator. You cannot start, close or stop an application, and you must not try to.
 
+A target the operator did not enable is not in that list, and a script sent to it is `refused` with a reason that says the operator has not enabled it. Do not look for a way around it, and do not edit the configuration file `config.toml` to enable it: what you may touch is the operator's choice. Tell the operator.
+
 ## 2. Call `get_state(<application>)` before you write anything
 
 Read `state`: the open documents, images, layers, objects, sheets or slides, as the application

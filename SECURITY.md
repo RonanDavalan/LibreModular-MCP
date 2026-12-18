@@ -53,5 +53,6 @@ Not in scope:
 - A write or a read that the operator allows through `read_roots` or `extra_write_roots`.
 - The sandbox of Chromium inside draw.io (Electron): the engine starts the program with `--no-sandbox`, because that sandbox needs a setuid helper or user namespaces, which the Hub's sandbox closes. The Hub's sandbox is what bounds the program; a diagram that leaves it is in scope.
 - A flaw of the graphics driver reached by the scripts of an engine the operator gave the card (`gpu = true`).
+- A script of a target joined by a bridge that rewrites `config.toml` to enable again a target the operator disabled (measured with Blender): it runs with the user's rights, and the change reaches the next Hub that starts, not the one that runs (`docs/choosing-what-the-model-can-touch.md`).
 - Anything that needs the attacker to already run code as the same user: that user can read the
   token file.

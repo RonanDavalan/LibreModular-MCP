@@ -45,19 +45,19 @@ Dieses Repository genügt sich selbst: Alles, was nötig ist, um den Hub zu inst
   <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-de.mp4"><img src="../media/veilleuse-fin-signee-v4-de-affiche.png" width="960" height="540" alt="Die Titelkarte von LibreModular-MCP 0.2.0: der Name und die Version, der Satz „Universeller, in Rust geschriebener MCP-Server mit einem Hub, der nur zwei Werkzeuge bereitstellt“ und die Namen der Engines als Wortwolke."></a>
 </p>
 
-Ein Film von 51 Sekunden, unter Debian 13 mit LibreModular-MCP 0.2.0 gemacht, stellt die Version vor: eine Melodie in ABC-Notation, geschrieben von Claude Sonnet 5.5, gespielt auf einer animierten Partitur, und zwei Sätze, die eine synthetische Stimme auf Französisch spricht, in allen Sprachen dieselben. Wählen Sie das Bild, um ihn mit Ton auf [der Website](https://libremodular.davalan.fr/de/) abzuspielen (11 MB).
+Ein Film von 51 Sekunden, unter Debian 13 mit LibreModular-MCP 0.2.0 gemacht, stellt die Version vor: eine Melodie in ABC-Notation, geschrieben von Claude Sonnet 5.5, gespielt auf einer animierten Partitur, und zwei Sätze, die eine synthetische Stimme auf Französisch spricht, in allen Sprachen dieselben. Wählen Sie das Bild, um ihn mit Ton auf [der Website](https://libremodular.davalan.fr/de/) abzuspielen (11 MB).
 
 Mitwirkende: Komposition und Animation, Claude Opus 5.5 (Anthropic); Musik, Claude Sonnet 5.5 (Anthropic); Regie, Ronan Davalan. Stimme: `fr_FR-siwis-medium`, gesprochen von Piper (MIT-Lizenz), nach den [SIWIS-Daten](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), neu abgetastet und mit Hall versehen. Schriften: Inter und Noto Sans CJK SC (SIL OFL 1.1).
 
 ## Zwanzig Gesten, ein Skript
 
-Inkscape mit einer Geste pro Aufruf zu steuern kostet einen Hin- und Rückweg pro Geste. Dieser Film (24 s, ohne Ton, englische Untertitel als [SRT](../media/demonstration-libremodular-mcp-en.srt) und [WebVTT](../media/demonstration-libremodular-mcp-en.vtt); eine [WebM](../media/demonstration-libremodular-mcp-en.webm)-Kopie liegt daneben) zeigt zwanzig Gesten in Inkscape als zwanzig Aufrufe und als ein Skript, gemessen mit Version 0.1.0 des Hubs: 3.220 ms gegen 161 ms. Wählen Sie das Bild, um ihn abzuspielen.
+Inkscape mit einer Geste pro Aufruf zu steuern kostet einen Hin- und Rückweg pro Geste. Dieser Film (24 s, ohne Ton, englische Untertitel als [SRT](../media/demonstration-libremodular-mcp-en.srt) und [WebVTT](../media/demonstration-libremodular-mcp-en.vtt); eine [WebM](../media/demonstration-libremodular-mcp-en.webm)-Kopie liegt daneben) zeigt zwanzig Gesten in Inkscape als zwanzig Aufrufe und als ein Skript, gemessen mit Version 0.1.0 des Hubs: 3.220 ms gegen 161 ms. Wählen Sie das Bild, um ihn abzuspielen.
 
-[![Zwanzig Gesten in Inkscape, zwanzig Aufrufe oder ein einziges Skript: eine Visitenkarte entsteht, während zwei Balken die Zeit zählen, 3.220 ms für zwanzig Aufrufe gegen 161 ms für ein Skript.](../media/demonstration-libremodular-mcp-en-apercu.png)](../media/demonstration-libremodular-mcp-en.mp4)
+[![Zwanzig Gesten in Inkscape, zwanzig Aufrufe oder ein einziges Skript: eine Visitenkarte entsteht, während zwei Balken die Zeit zählen, 3.220 ms für zwanzig Aufrufe gegen 161 ms für ein Skript.](../media/demonstration-libremodular-mcp-en-apercu.png)](../media/demonstration-libremodular-mcp-en.mp4)
 
 ## Beispiele, von den Engines gemacht
 
-Fünf Engines der Version 0.2.0 haben ein kleines Werk gemacht, „Evening lamp“, jede mit ihrem eigenen Skript: `abc` die Partitur und ihre MIDI-Datei, `fluidsynth` den Klang, `espeak` einen gesprochenen Satz, `imagemagick` die Karte, `ffmpeg` das Video. Wählen Sie das Bild, um das Video abzuspielen (17 s, 1,5 MB). Die Dateien sind die [Partitur](../media/evening-lamp-score.png), die [MIDI-Datei](../media/evening-lamp.mid), die [Melodie](../media/evening-lamp-tune.mp3) (MP3, 286 kB) und der [gesprochene Satz](../media/evening-lamp-speech.mp3) (MP3, 44 kB, auf Englisch). Die Skripte und die Messwerte stehen auf der Seite [Examples](https://libremodular.davalan.fr/examples/) der Website, auf Englisch.
+Fünf Engines der Version 0.2.0 haben ein kleines Werk gemacht, „Evening lamp“, jede mit ihrem eigenen Skript: `abc` die Partitur und ihre MIDI-Datei, `fluidsynth` den Klang, `espeak` einen gesprochenen Satz, `imagemagick` die Karte, `ffmpeg` das Video. Wählen Sie das Bild, um das Video abzuspielen (17 s, 1,5 MB). Die Dateien sind die [Partitur](../media/evening-lamp-score.png), die [MIDI-Datei](../media/evening-lamp.mid), die [Melodie](../media/evening-lamp-tune.mp3) (MP3, 286 kB) und der [gesprochene Satz](../media/evening-lamp-speech.mp3) (MP3, 44 kB, auf Englisch). Die Skripte und die Messwerte stehen auf der Seite [Examples](https://libremodular.davalan.fr/examples/) der Website, auf Englisch.
 
 [![Evening lamp: die Partitur auf einer dunklen Karte und darunter ein bernsteinfarbenes Spektrum, das sich mit dem Klang der Melodie bewegt.](../media/evening-lamp-card.png)](../media/evening-lamp.mp4)
 
@@ -126,8 +126,12 @@ Standardausgabe) ausprobiert; in Claude Code 2.1.312 und in opencode 2.2.0 hat e
 
 `init` legt `~/.config/libremodular-mcp/config.toml` und daneben die Token-Datei an, beide mit Modus 600. Es
 überschreibt nie die Konfiguration und ersetzt das Token nur mit `init --rotate`. Danach ist nichts aktiviert:
-Setzen Sie `enabled = true` für die gewünschte Anwendung in `config.toml` und starten Sie dann ihre Brücke, wie ihr
-Leitfaden es sagt (siehe die Tabelle unten).
+Wählen Sie mit `libremodular-mcp apps enable <Name>`, was das Modell berühren darf, und starten Sie dann ihre Brücke, wie ihr
+Leitfaden es sagt (siehe die Tabelle unten). `libremodular-mcp apps list` sagt, welche Ziele aktiviert sind, `apps disable <Name>` nimmt eines weg,
+und ein bereits laufender Hub behält seine frühere Wahl: Starten Sie Ihren Client danach also neu. Für LibreOffice und GIMP und sonst nichts
+nennt [Choosing what the model can touch](../choosing-what-the-model-can-touch.md) (auf Englisch) die drei Befehle und was das Modell sieht;
+es sagt auch, was die Einstellung nicht leistet: Ein Skript, das an eine über eine Brücke verbundene Anwendung gesendet wird, läuft mit Ihren Rechten und kann
+`config.toml` neu schreiben, und die Änderung erreicht den nächsten Hub, der startet.
 
 ## Was es ist
 

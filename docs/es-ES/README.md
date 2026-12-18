@@ -45,19 +45,19 @@ Este repositorio se basta a sí mismo: todo lo necesario para instalar, iniciar 
   <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-es.mp4"><img src="../media/veilleuse-fin-signee-v4-es-affiche.png" width="960" height="540" alt="La portada de LibreModular-MCP 0.2.0: el nombre y la versión, la frase «Servidor MCP universal escrito en Rust, con un Hub que solo expone dos herramientas» y los nombres de los motores en una nube de palabras."></a>
 </p>
 
-Un vídeo de 51 segundos, hecho en Debian 13 con LibreModular-MCP 0.2.0, presenta la versión: una melodía en notación ABC escrita por Claude Sonnet 5.5, interpretada sobre una partitura animada, y dos frases dichas en francés por una voz sintética, las mismas en todos los idiomas. Seleccione la imagen para reproducirlo, con su sonido, en [el sitio web](https://libremodular.davalan.fr/es/) (11 MB).
+Un vídeo de 51 segundos, hecho en Debian 13 con LibreModular-MCP 0.2.0, presenta la versión: una melodía en notación ABC escrita por Claude Sonnet 5.5, interpretada sobre una partitura animada, y dos frases dichas en francés por una voz sintética, las mismas en todos los idiomas. Seleccione la imagen para reproducirlo, con su sonido, en [el sitio web](https://libremodular.davalan.fr/es/) (11 MB).
 
 Créditos: composición y animación, Claude Opus 5.5 (Anthropic); música, Claude Sonnet 5.5 (Anthropic); dirección, Ronan Davalan. Voz: `fr_FR-siwis-medium`, dicha por Piper (licencia MIT), a partir de los [datos SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), remuestreada y con reverberación añadida. Tipografías: Inter y Noto Sans CJK SC (SIL OFL 1.1).
 
 ## Veinte gestos, un solo script
 
-Manejar Inkscape con un gesto por llamada cuesta un viaje de ida y vuelta por gesto. Este vídeo (24 s, sin sonido, subtítulos en inglés en [SRT](../media/demonstration-libremodular-mcp-en.srt) y [WebVTT](../media/demonstration-libremodular-mcp-en.vtt); una copia [WebM](../media/demonstration-libremodular-mcp-en.webm) está al lado) muestra veinte gestos en Inkscape como veinte llamadas y como un solo script, medidos con la versión 0.1.0 del Hub: 3220 ms frente a 161 ms. Seleccione la imagen para reproducirlo.
+Manejar Inkscape con un gesto por llamada cuesta un viaje de ida y vuelta por gesto. Este vídeo (24 s, sin sonido, subtítulos en inglés en [SRT](../media/demonstration-libremodular-mcp-en.srt) y [WebVTT](../media/demonstration-libremodular-mcp-en.vtt); una copia [WebM](../media/demonstration-libremodular-mcp-en.webm) está al lado) muestra veinte gestos en Inkscape como veinte llamadas y como un solo script, medidos con la versión 0.1.0 del Hub: 3220 ms frente a 161 ms. Seleccione la imagen para reproducirlo.
 
-[![Veinte gestos en Inkscape, veinte llamadas o un solo script: una tarjeta de visita se construye mientras dos barras cuentan el tiempo, 3220 ms para veinte llamadas frente a 161 ms para un script.](../media/demonstration-libremodular-mcp-en-apercu.png)](../media/demonstration-libremodular-mcp-en.mp4)
+[![Veinte gestos en Inkscape, veinte llamadas o un solo script: una tarjeta de visita se construye mientras dos barras cuentan el tiempo, 3220 ms para veinte llamadas frente a 161 ms para un script.](../media/demonstration-libremodular-mcp-en-apercu.png)](../media/demonstration-libremodular-mcp-en.mp4)
 
 ## Ejemplos hechos por los motores
 
-Cinco motores de la versión 0.2.0 hicieron una pequeña obra, «Evening lamp», cada uno con su propio script: `abc` la partitura y su archivo MIDI, `fluidsynth` el sonido, `espeak` una frase dicha, `imagemagick` la tarjeta, `ffmpeg` el vídeo. Seleccione la imagen para reproducir el vídeo (17 s, 1,5 MB). Los archivos son la [partitura](../media/evening-lamp-score.png), el [archivo MIDI](../media/evening-lamp.mid), la [melodía](../media/evening-lamp-tune.mp3) (MP3, 286 kB) y la [frase dicha](../media/evening-lamp-speech.mp3) (MP3, 44 kB, en inglés). Los scripts y las mediciones están en la página [Examples](https://libremodular.davalan.fr/examples/) del sitio, en inglés.
+Cinco motores de la versión 0.2.0 hicieron una pequeña obra, «Evening lamp», cada uno con su propio script: `abc` la partitura y su archivo MIDI, `fluidsynth` el sonido, `espeak` una frase dicha, `imagemagick` la tarjeta, `ffmpeg` el vídeo. Seleccione la imagen para reproducir el vídeo (17 s, 1,5 MB). Los archivos son la [partitura](../media/evening-lamp-score.png), el [archivo MIDI](../media/evening-lamp.mid), la [melodía](../media/evening-lamp-tune.mp3) (MP3, 286 kB) y la [frase dicha](../media/evening-lamp-speech.mp3) (MP3, 44 kB, en inglés). Los scripts y las mediciones están en la página [Examples](https://libremodular.davalan.fr/examples/) del sitio, en inglés.
 
 [![Evening lamp: la partitura sobre una tarjeta oscura y, debajo, un espectro ámbar que se mueve con el sonido de la melodía.](../media/evening-lamp-card.png)](../media/evening-lamp.mp4)
 
@@ -123,9 +123,13 @@ se llaman sus claves depende de su cliente: la forma de arriba es habitual, y el
 escrito para sus pruebas (líneas JSON-RPC por su entrada y su salida estándar); en Claude Code 2.1.312 y en opencode 2.2.0 respondió a `get_state` sobre `hub`; en Claude Code 2.1.333 y en opencode 2.4.3 (con un modelo local, el código que se ejecuta escrito en la petición), un script `python` enviado con `background: true` se siguió con `get_state` hasta su resultado, y ninguno de los dos clientes rechazó una respuesta conforme a su esquema de salida. El cliente del SDK TypeScript del protocolo, versión 1.12.0, aceptó respuestas de las dos herramientas conforme a sus esquemas de salida. No se probó ningún otro cliente MCP. El Hub habla el Model Context Protocol por su entrada y su salida estándar: un objeto JSON por línea, primero `initialize`, luego `tools/list` y `tools/call` con un `name` y un objeto `arguments`; el texto de cada respuesta está en `result.content[0].text`, y el mismo objeto en `result.structuredContent`. En Linux, el Hub necesita la variable `XDG_RUNTIME_DIR`, que define una sesión de escritorio; sin ella, se niega a iniciarse. Un cliente que se inicia fuera de una sesión de escritorio, un servicio por ejemplo, debe pasar esa variable al Hub.
 
 `init` crea `~/.config/libremodular-mcp/config.toml` y el archivo de token a su lado, ambos con modo 600. Nunca
-sobrescribe la configuración y solo sustituye el token con `init --rotate`. Después no queda nada activado: ponga
-`enabled = true` en la aplicación que quiera dentro de `config.toml` e inicie su puente como dice su guía
-(véase la tabla de abajo).
+sobrescribe la configuración y solo sustituye el token con `init --rotate`. Después no queda nada activado: elija
+lo que el modelo puede tocar con `libremodular-mcp apps enable <nombre>` e inicie su puente como dice su guía
+(véase la tabla de abajo). `libremodular-mcp apps list` dice qué destinos están activados, `apps disable <nombre>` retira uno,
+y un Hub que ya está en marcha conserva su elección anterior: reinicie después su cliente. Para LibreOffice y GIMP y nada más,
+[Choosing what the model can touch](../choosing-what-the-model-can-touch.md) (en inglés) da los tres comandos y lo que ve el modelo;
+también dice lo que el ajuste no hace: un script enviado a una aplicación unida por un puente se ejecuta con sus derechos y puede reescribir
+`config.toml`, y el cambio llega al próximo Hub que se inicie.
 
 ## Qué es
 
