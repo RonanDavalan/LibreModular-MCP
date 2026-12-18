@@ -62,6 +62,21 @@ pub static KNOWN_APPS: LazyLock<Vec<KnownApp>> = LazyLock::new(|| {
         .collect()
 });
 
+/// Sous Windows, qui n'a pas de bac, un moteur qui ne s'exécute que dans son bac n'est ni à chercher
+/// ni à activer : le Hub refuse ses scripts, et le dit.
+#[cfg(windows)]
+#[must_use]
+pub fn needs_the_sandbox(engine: &Engine) -> bool {
+    matches!(&engine.connection, Connection::Cli(cli) if cli.windows.is_none())
+}
+
+/// Hors de Windows, tout moteur a son bac.
+#[cfg(not(windows))]
+#[must_use]
+pub fn needs_the_sandbox(_engine: &Engine) -> bool {
+    false
+}
+
 /// Dit si le programme d'un moteur est sur ce système ; `None` quand sa description n'en nomme pas
 /// que ce système puisse porter.
 #[must_use]

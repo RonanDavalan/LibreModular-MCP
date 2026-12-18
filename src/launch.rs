@@ -255,8 +255,8 @@ impl fmt::Display for LaunchError {
                  run 'libremodular-launch jack --stop' first"
             ),
             LaunchError::NotAvailable => f.write_str(
-                "not available on Windows in this version: start soffice with --accept and the bridge \
-by hand (see docs/modules/libreoffice.md)",
+                "not available on Windows in this version: start the application and its bridge \
+by hand (see its guide in docs/modules/)",
             ),
             LaunchError::Config(error) => write!(f, "{error}"),
             LaunchError::Files(error) => write!(f, "{error}"),

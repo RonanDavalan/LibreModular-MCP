@@ -416,3 +416,94 @@ fn an_engine_that_only_runs_in_its_sandbox_is_unavailable() {
     assert_eq!(state["connected"], false, "{state}");
     assert_eq!(hub.audit_rows()[0]["guard"], json!("isolated"));
 }
+
+#[test]
+fn engines_says_unavailable_with_its_reason_for_every_engine_that_needs_the_sandbox() {
+    let report = libremodular_mcp::cli::engines_report(None);
+    let installed_word = |name: &str| -> String {
+        report
+            .lines()
+            .find(|line| line.split_whitespace().next() == Some(name))
+            .unwrap_or_else(|| panic!("{name} missing from: {report}"))
+            .split_whitespace()
+            .nth(4)
+            .expect("installed column")
+            .to_owned()
+    };
+    for name in [
+        "scribus", "latex", "drawio", "dia", "godot", "reaper", "python", "bash",
+    ] {
+        assert_eq!(installed_word(name), "unavailable", "{name}:\n{report}");
+        assert!(
+            !report.contains(&format!("[apps.{name}]")),
+            "{name} is offered for enabling:\n{report}"
+        );
+    }
+    assert!(
+        report.contains("run only inside their sandbox, which Windows does not have"),
+        "{report}"
+    );
+    assert_ne!(installed_word("inkscape"), "unavailable", "{report}");
+}
+
+#[test]
+fn apps_says_why_an_engine_that_needs_the_sandbox_cannot_run_here() {
+    let base = common::private_tempdir();
+    let paths = config::resolve_paths(lookup(&[(
+        "LOCALAPPDATA",
+        base.path().to_str().expect("utf-8"),
+    )]))
+    .expect("paths");
+    let run = |args: &[&str]| -> (u8, String, String) {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let mut all = vec![OsString::from("libremodular-mcp")];
+        all.extend(args.iter().map(OsString::from));
+        let code = libremodular_mcp::cli::run_with(all, &mut out, &mut err, &|| Ok(paths.clone()));
+        (
+            code,
+            String::from_utf8(out).expect("utf-8"),
+            String::from_utf8(err).expect("utf-8"),
+        )
+    };
+    assert_eq!(run(&["init"]).0, 0);
+    let (code, out, err) = run(&["apps", "enable", "scribus"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains("runs only inside its sandbox, which Windows does not have"),
+        "{out}"
+    );
+    assert!(!out.contains("was not found"), "{out}");
+    let (_, listing, _) = run(&["apps", "list"]);
+    let line = listing
+        .lines()
+        .find(|line| line.split_whitespace().next() == Some("scribus"))
+        .expect("scribus line");
+    assert!(
+        line.contains("runs only inside its sandbox, which Windows does not have"),
+        "{line}"
+    );
+    assert!(!line.contains("not found"), "{line}");
+}
+
+#[test]
+fn the_launcher_names_no_application_that_is_not_the_one_asked_for() {
+    let base = common::private_tempdir();
+    let locate = || -> Result<Paths, config::ConfigError> {
+        config::resolve_paths(lookup(&[(
+            "LOCALAPPDATA",
+            base.path().to_str().expect("utf-8"),
+        )]))
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = launch::run(
+        ["libremodular-launch", "jack", "--stop"].map(OsString::from),
+        &locate,
+        &Programs::default(),
+        &[],
+        &mut out,
+        &mut err,
+    );
+    let said = String::from_utf8(err).expect("utf-8");
+    assert_eq!(code, 2, "{said}");
+    assert!(!said.contains("soffice"), "{said}");
+}

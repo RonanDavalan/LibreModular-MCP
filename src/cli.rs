@@ -184,10 +184,14 @@ pub fn engines_report(config_file: Option<&Path>) -> String {
     ];
     let mut present = Vec::new();
     for engine in engines {
-        let installed = match registry::installed(engine) {
-            Some(true) => "yes",
-            Some(false) => "no",
-            None => "yours",
+        let installed = if registry::needs_the_sandbox(engine) {
+            "unavailable"
+        } else {
+            match registry::installed(engine) {
+                Some(true) => "yes",
+                Some(false) => "no",
+                None => "yours",
+            }
         };
         lines.push(format!(
             "{:<20} {:<12} {:<11} {:<5} {:<12} {}",
@@ -203,10 +207,20 @@ pub fn engines_report(config_file: Option<&Path>) -> String {
         }
     }
     lines.push(String::new());
+    if engines.iter().any(registry::needs_the_sandbox) {
+        lines.push(
+            "`unavailable`: these engines run only inside their sandbox, which Windows does not have; \
+             a script sent to one is refused with that reason, and enabling it changes nothing."
+                .to_owned(),
+        );
+        lines.push(String::new());
+    }
     let yours: Vec<&Engine> = engines
         .iter()
         .filter(|engine| match &engine.connection {
-            Connection::Cli(cli) => !cli.operator_paths.is_empty(),
+            Connection::Cli(cli) => {
+                !cli.operator_paths.is_empty() && !registry::needs_the_sandbox(engine)
+            }
             _ => false,
         })
         .collect();

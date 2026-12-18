@@ -56,8 +56,19 @@ fn config_text(paths: &Paths) -> String {
     fs::read_to_string(paths.config_file()).expect("configuration")
 }
 
+#[cfg(unix)]
 fn v021() -> &'static str {
     include_str!("fixtures/config-0.2.1.toml")
+}
+
+/// Le Hub refuse un chemin qui n'est pas absolu pour Windows : le fichier garde sa forme, ses
+/// chemins prennent un lecteur.
+#[cfg(windows)]
+fn v021() -> &'static str {
+    static TEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TEXT.get_or_init(|| {
+        include_str!("fixtures/config-0.2.1.toml").replace("/home/alice/", "C:/Users/alice/")
+    })
 }
 
 fn with_021(base: &Path) -> Paths {

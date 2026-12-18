@@ -152,7 +152,7 @@ Hub 是一个二进制程序，恰好给模型两个工具：`execute_script` �
 
 ## 应用
 
-0.3.0 版本为 Debian、Ubuntu、Fedora、openSUSE Leap 和 Arch Linux 打了包，并为 Linux 提供 `.mcpb` 软件包；在 Windows 11 上则是一个安装程序和一个 `.mcpb` 软件包。Debian 13 是下面的引擎、桥接程序和示例所试用的平台。Hub 也可以从源码构建（快速入门）。在 Windows 11 上，Hub 已构建，并用那里安装的 Inkscape 1.4.4、Blender 5.3 和 LibreOffice 26.8（Writer、Calc 和 Impress）的窗口试用过，由一个 MCP 客户端（opencode）驱动，它的 `.mcpb` 软件包也已在 Claude Desktop 中安装并启动；GIMP 和 Krita 没有在 Windows 上试用过。0.1.0 版本在 Windows 11 上试用过，其中只有 Inkscape 模块在它的应用中试用过（Inkscape 1.4.2 和 1.4.4），GIMP、Krita、Blender 和 LibreOffice 的桥接程序是对着一个假的宿主试用的，`libremodular-launch` 拒绝运行；除 Inkscape 之外，以进程方式运行的引擎在那里不可用。版本是各指南报告为已试用的版本；每个应用的指南说明了试用的条件，以及哪些内容不属于试用。
+0.3.0 版本为 Debian、Ubuntu、Fedora、openSUSE Leap 和 Arch Linux 打了包，并为 Linux 提供 `.mcpb` 软件包；在 Windows 11 上则是一个安装程序和一个 `.mcpb` 软件包。Debian 13 是下面的引擎、桥接程序和示例所试用的平台。Hub 也可以从源码构建（快速入门）。在 Windows 11 上，Hub 已构建，并用那里安装的 Inkscape 1.4.4、Blender 5.3、LibreOffice 26.8（Writer、Calc 和 Impress）、GIMP 3.2.8 和 Krita 5.3.4.1 的窗口试用过，由一个为这次试验编写的 MCP 客户端驱动，它的 `.mcpb` 软件包也已在 Claude Desktop 中安装并启动。0.1.0 版本在 Windows 11 上试用过，其中只有 Inkscape 模块在它的应用中试用过（Inkscape 1.4.2 和 1.4.4），GIMP、Krita、Blender 和 LibreOffice 的桥接程序是对着一个假的宿主试用的，`libremodular-launch` 拒绝运行；除 Inkscape 之外，以进程方式运行的引擎在那里不可用。版本是各指南报告为已试用的版本；每个应用的指南说明了试用的条件，以及哪些内容不属于试用。
 
 | 目标 | 应用 | 模式 | 试用的版本 | 指南 |
 |---|---|---|---|---|

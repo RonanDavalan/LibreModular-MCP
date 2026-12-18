@@ -41,7 +41,9 @@ pub enum AppsAction {
 pub fn apps_report(config: &Config, installed: &dyn Fn(&Engine) -> Option<bool>) -> String {
     let mut lines = vec![format!("{:<22} {:<9} note", "name", "state")];
     for app in config.apps() {
-        let note = if app.enabled && installed(app.engine) == Some(false) {
+        let note = if app.enabled && registry::needs_the_sandbox(app.engine) {
+            "runs only inside its sandbox, which Windows does not have"
+        } else if app.enabled && installed(app.engine) == Some(false) {
             "program not found on this machine"
         } else {
             ""
@@ -323,11 +325,15 @@ pub fn run_apps(
         }
         Ok(Changed::Done) => {
             let _ = writeln!(out, "{name}: {state} in {}", paths.config_file().display());
-            let missing = value
-                && Catalog::embedded()
-                    .get(name)
-                    .is_some_and(|engine| registry::installed(engine) == Some(false));
-            if missing {
+            let engine = Catalog::embedded().get(name);
+            if value && engine.is_some_and(registry::needs_the_sandbox) {
+                let _ = writeln!(
+                    out,
+                    "note: {name} runs only inside its sandbox, which Windows does not have: the Hub will refuse its scripts"
+                );
+            } else if value
+                && engine.is_some_and(|engine| registry::installed(engine) == Some(false))
+            {
                 let _ = writeln!(
                     out,
                     "note: the program of {name} was not found on this machine"
