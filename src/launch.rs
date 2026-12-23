@@ -1104,3 +1104,14 @@ pub fn run_in_process(
 pub fn replace_process(program: &OsStr, args: &[OsString]) -> io::Error {
     Command::new(program).args(args).env_remove("PWD").exec()
 }
+
+/// [`replace_process`] avec une entrée vide : le programme d'un moteur ne lit pas le tube par lequel
+/// le lanceur surveille le Hub.
+#[cfg(unix)]
+pub fn replace_process_without_input(program: &OsStr, args: &[OsString]) -> io::Error {
+    Command::new(program)
+        .args(args)
+        .env_remove("PWD")
+        .stdin(Stdio::null())
+        .exec()
+}

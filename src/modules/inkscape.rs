@@ -577,12 +577,23 @@ fn wait_for_group_to_vanish(group: Pid) {
 /// [`RunError`] quand le programme ne peut pas démarrer ou que le temps s'écoule.
 #[cfg(unix)]
 pub fn run(spec: &ProcessSpec, timeout: Duration, max_output: usize) -> Result<Finished, RunError> {
+    run_with_input(spec, Stdio::null(), timeout, max_output)
+}
+
+/// `input` : l'entrée du processus ; un tube reste ouvert, vide, tant que l'appel dure.
+#[cfg(unix)]
+fn run_with_input(
+    spec: &ProcessSpec,
+    input: Stdio,
+    timeout: Duration,
+    max_output: usize,
+) -> Result<Finished, RunError> {
     let mut child = Command::new(&spec.program)
         .args(&spec.args)
         .current_dir(&spec.current_dir)
         .env_clear()
         .envs(spec.env.iter().map(|(name, value)| (name, value)))
-        .stdin(Stdio::null())
+        .stdin(input)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .process_group(0)
@@ -1067,9 +1078,15 @@ impl InkscapeModule {
         timeout: Duration,
     ) -> Result<Finished, ModuleError> {
         let confined = self.confined(spec, access)?;
-        run(&confined, timeout, self.limits.max_output_bytes)
-            .map(status_through_the_sandbox)
-            .map_err(run_error)
+        // Le lanceur lit ce tube pour savoir que le Hub vit encore avant de lancer le programme.
+        run_with_input(
+            &confined,
+            Stdio::piped(),
+            timeout,
+            self.limits.max_output_bytes,
+        )
+        .map(status_through_the_sandbox)
+        .map_err(run_error)
     }
 
     /// Windows n'a pas ce bac : seul un moteur dont la description porte une table `windows` y

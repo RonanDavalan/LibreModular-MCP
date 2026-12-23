@@ -103,8 +103,11 @@ fn run_in_sandbox(
     let Some((program, arguments)) = command.split_first() else {
         return 0;
     };
+    if sandbox::caller_is_gone() {
+        return fail("the Hub is gone, the program is not started".to_owned());
+    }
     #[cfg(unix)]
-    let why = crate::launch::replace_process(program, arguments).to_string();
+    let why = crate::launch::replace_process_without_input(program, arguments).to_string();
     #[cfg(not(unix))]
     let why = {
         let _ = (program, arguments);

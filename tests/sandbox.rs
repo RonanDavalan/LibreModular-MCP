@@ -289,3 +289,47 @@ fn the_kernel_file_systems_are_never_mounted_from_a_declared_directory() {
         .expect("execute");
     assert_eq!(reply.stdout, "True False False\n", "{reply:?}");
 }
+
+/// Un Hub tué pendant que le bac se monte : son tube est fermé quand le lanceur arrive, et le
+/// programme ne démarre pas. Un tube encore tenu le laisse démarrer, son entrée vide.
+#[test]
+fn a_sandbox_whose_hub_died_while_it_was_set_up_does_not_start_the_program() {
+    use std::process::{Command, Stdio};
+    let spec = ProcessSpec {
+        program: "/usr/bin/sh".into(),
+        args: vec!["-c".into(), "wc -c; echo started".into()],
+        current_dir: "/".into(),
+        env: Vec::new(),
+    };
+    let access = Access {
+        processes: 16,
+        system: ["/usr", "/bin", "/lib", "/lib64"].map(Into::into).to_vec(),
+        ..Access::default()
+    };
+    let wrapped = Sandbox::new(BINARY.into())
+        .wrap(&spec, &access)
+        .expect("wrap");
+    for alive in [false, true] {
+        let mut child = Command::new(&wrapped.program)
+            .args(&wrapped.args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("start");
+        // Le bout d'écriture tient lieu du Hub : le lâcher, c'est le tuer.
+        let mut held = child.stdin.take();
+        if !alive {
+            held = None;
+        }
+        let finished = child.wait_with_output().expect("finish");
+        drop(held);
+        let said = String::from_utf8_lossy(&finished.stdout);
+        if alive {
+            assert_eq!(said, "0\nstarted\n", "{finished:?}");
+        } else {
+            assert_eq!(said, "", "{finished:?}");
+            assert_eq!(finished.status.code(), Some(126), "{finished:?}");
+        }
+    }
+}

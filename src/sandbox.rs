@@ -539,6 +539,29 @@ pub fn restrict(processes: u32, read: &[PathBuf], write: &[PathBuf]) -> Result<(
     syscall_filter()
 }
 
+/// Vrai quand le Hub qui a demandé ce bac est mort. Il tient ouvert le bout d'écriture du tube
+/// donné en entrée, sans jamais y écrire : une fin de fichier dit qu'il n'existe plus. Un Hub tué
+/// pendant que bubblewrap s'installe échappe à `--die-with-parent`, pas à cette lecture. Une entrée
+/// qui n'est pas un tube ne dit rien.
+#[cfg(target_os = "linux")]
+#[must_use]
+pub fn caller_is_gone() -> bool {
+    use nix::fcntl::{FcntlArg, OFlag, fcntl};
+    use std::io::Read as _;
+    use std::os::unix::fs::FileTypeExt as _;
+
+    std::fs::metadata("/proc/self/fd/0").is_ok_and(|entry| entry.file_type().is_fifo())
+        && fcntl(0, FcntlArg::F_SETFL(OFlag::O_NONBLOCK)).is_ok()
+        && matches!(std::io::stdin().read(&mut [0]), Ok(0))
+}
+
+/// Ailleurs aucun bac n'existe, donc aucun appelant à surveiller.
+#[cfg(not(target_os = "linux"))]
+#[must_use]
+pub fn caller_is_gone() -> bool {
+    false
+}
+
 /// Marque pour fermeture tout descripteur autre que les trois flux standard. bubblewrap transmet
 /// ceux qu'il reçoit : un descripteur que le client du Hub a laissé ouvert donnerait au script un
 /// fichier ou une prise de l'extérieur, qu'aucun montage ni aucune règle ne reprend.
