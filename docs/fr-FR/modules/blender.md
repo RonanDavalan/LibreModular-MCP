@@ -268,17 +268,17 @@ print("LMM_RESULT: " + json.dumps(video))
   voulez garder.
 - `state.timelapse` contient `folder` (le dossier de session), `steps` et `render`. La clé n'existe pas sans la variable.
 - Essayé dans Blender 4.3.2 sous Debian 13, avec et sans interface, et dans Blender 5.3.1 sous Windows 11, fenêtre
-  ouverte et en arrière-plan (`blender -b` et un fichier de démarrage), par le Hub installé : cinq étapes gardées (la
-  lecture de `LMM_SHARED_DIR` compte pour une), quatre images de 1280 × 720 (celle qui ne change rien n'est pas
-  gardée), la scène laissée comme elle était, et un MP4 de quatre images ; de même avec `objects=["Cube"]`, et un nom
+  ouverte et en arrière-plan (`blender -b` et un fichier de démarrage), par le Hub installé : cinq étapes gardées (la
+  lecture de `LMM_SHARED_DIR` compte pour une), quatre images de 1 280 × 720 (celle qui ne change rien n'est pas
+  gardée), la scène laissée comme elle était, et un MP4 de quatre images ; de même avec `objects=["Cube"]`, et un nom
   qui ne correspond à rien rendu comme `RuntimeError: no visible geometry named absent`.
 - Sous Windows, le moteur `ffmpeg` du Hub répond `unavailable` (il ne tourne que dans son bac à sable, que Windows n'a
-  pas). Assemblez la vidéo avec le programme `ffmpeg` lui-même, sur le dossier que `frames` a donné :
+  pas). Assemblez la vidéo avec le programme `ffmpeg` lui-même, sur le dossier que `frames` a donné :
   `ffmpeg -framerate 2 -i <frames>\frame_%04d.png -c:v libx264 -pix_fmt yuv420p timelapse.mp4`. Il s'installe sans
   droits d'administrateur (`winget install --id Gyan.FFmpeg -e --scope user`). Affichez `LMM_SHARED_DIR` pour lire le
-  dossier : il est sous le dossier d'exécution du Hub.
+  dossier : il est sous le dossier d'exécution du Hub.
 - Un premier script qui ne fait que lire la scène, comme celui qui affiche `LMM_SHARED_DIR`, garde la scène de départ
-  comme première image : avec `objects=[...]`, cette scène peut être plus grande que l'objet fini et sortir du cadre.
+  comme première image : avec `objects=[...]`, cette scène peut être plus grande que l'objet fini et sortir du cadre.
 
 ## Rendu
 
