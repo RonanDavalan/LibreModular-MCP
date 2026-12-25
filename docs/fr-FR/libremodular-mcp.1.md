@@ -114,7 +114,7 @@ Déclarer le Hub dans un client MCP : la commande est */usr/bin/libremodular-mc
 
 # DISPONIBILITÉ
 
-La version 0.3.0 est empaquetée pour Debian et Ubuntu, Fedora, openSUSE Leap et Arch Linux ; son installation et son retrait ont été validés en conteneur sur chaque version que le README indique ; sous Debian 13, ils ont aussi été installés, utilisés et retirés sur deux machines physiques. Installez le paquet de votre famille :
+La version 0.3.0 est empaquetée pour Debian et Ubuntu, Fedora, openSUSE Leap et Arch Linux ; son installation, son usage, sa mise à jour depuis la 0.2.1 et son retrait ont été validés sur une machine virtuelle de chaque version que le README indique et, pour Debian 13, sur deux machines physiques. Installez le paquet de votre famille :
 
 ```sh
 sudo apt install ./libremodular-mcp_*_amd64.deb

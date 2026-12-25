@@ -114,7 +114,7 @@ Den Hub in einem MCP-Client eintragen: Der Befehl ist */usr/bin/libremodular-mcp
 
 # VERFÜGBARKEIT
 
-Die Version 0.3.0 ist für Debian und Ubuntu, Fedora, openSUSE Leap und Arch Linux paketiert; ihre Installation und ihre Entfernung wurden in einem Container auf jeder Version validiert, die die README nennt; unter Debian 13 wurden sie außerdem auf zwei physischen Maschinen installiert, benutzt und entfernt. Installieren Sie das Paket Ihrer Familie:
+Die Version 0.3.0 ist für Debian und Ubuntu, Fedora, openSUSE Leap und Arch Linux paketiert; ihre Installation, ihre Benutzung, die Aktualisierung von 0.2.1 und ihre Entfernung wurden auf einer virtuellen Maschine jeder Version validiert, die die README nennt, für Debian 13 auf zwei physischen Maschinen. Installieren Sie das Paket Ihrer Familie:
 
 ```sh
 sudo apt install ./libremodular-mcp_*_amd64.deb

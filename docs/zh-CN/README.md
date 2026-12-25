@@ -69,7 +69,7 @@
 
 **用您的助手安装。** [`../INSTALL_WITH_YOUR_ASSISTANT.md`](../INSTALL_WITH_YOUR_ASSISTANT.md)（英文）里有一段文字，可以粘贴到 Claude Code、opencode、Cursor 或 Claude Desktop 中：助手下载适合您系统的 `.mcpb` 软件包，检查它的 SHA-256，把它解压到您自己的文件夹，并在助手自己的配置中声明服务器，全程不用 `sudo`。一个免费的小模型在 opencode 中、在 Windows 和 Linux 上都按它做完了；其他助手没有试用过。
 
-**用命令行安装。** 在 Debian、Ubuntu、Fedora、openSUSE Leap 或 Arch Linux 上，请安装您所属系列的原生软件包；它的安装和卸载已在容器中对列出的每个版本验证过；在 Debian 13 上，还在两台物理机器上安装、使用并卸载过。请从[版本页面](https://github.com/RonanDavalan/LibreModular-MCP/releases)下载它，然后运行您所属系列的命令：
+**用命令行安装。** 在 Debian、Ubuntu、Fedora、openSUSE Leap 或 Arch Linux 上，请安装您所属系列的原生软件包；它的安装、使用、从 0.2.1 升级和卸载，已在所列每个版本的虚拟机上验证过；Debian 13 则在两台物理机器上验证过。请从[版本页面](https://github.com/RonanDavalan/LibreModular-MCP/releases)下载它，然后运行您所属系列的命令：
 
 | 系列 | 版本 | 软件包 | 命令 |
 |---|---|---|---|
