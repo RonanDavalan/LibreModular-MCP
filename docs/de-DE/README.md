@@ -39,15 +39,17 @@ Die Website [libremodular.davalan.fr](https://libremodular.davalan.fr/de/) biete
 
 Dieses Repository genügt sich selbst: Alles, was nötig ist, um den Hub zu installieren, zu starten und zu prüfen, ist hier enthalten.
 
-## Das Nachtlicht
+## „Die Straße unter Strom“, ein Film von 1 Minute 45
 
 <p align="center">
-  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-de.mp4"><img src="../media/veilleuse-fin-signee-v4-de-affiche.png" width="960" height="540" alt="Die Titelkarte von LibreModular-MCP 0.2.0: der Name und die Version, der Satz „Universeller, in Rust geschriebener MCP-Server mit einem Hub, der nur zwei Werkzeuge bereitstellt“ und die Namen der Engines als Wortwolke."></a>
+  <a href="https://libremodular.davalan.fr/videos/libremodular-mcp-0.3.0-film.mp4"><img src="../media/libremodular-mcp-0.3.0-film-affiche.webp" width="960" height="540" alt="„Die Straße unter Strom“, 1 Minute 45: nachts im Schnee eine Reihe von Giebelhäusern, die eine Leiterplatte ist; jedes Fenster trägt den Namen eines Programms, das LibreModular-MCP steuert, dann erscheinen drei Bitten am Himmel und ihre Ergebnisse in den Fenstern."></a>
 </p>
 
-Ein Film von 51 Sekunden, unter Debian 13 mit LibreModular-MCP 0.2.0 gemacht, stellt die Version vor: eine Melodie in ABC-Notation, geschrieben von Claude Sonnet 5.5, gespielt auf einer animierten Partitur, und zwei Sätze, die eine synthetische Stimme auf Französisch spricht, in allen Sprachen dieselben. Wählen Sie das Bild, um ihn mit Ton auf [der Website](https://libremodular.davalan.fr/de/) abzuspielen (11 MB).
+Mit LibreModular-MCP arbeitet Ihr Sprachmodell in den Programmen, die Sie schon haben: Sie bitten, es schreibt das Skript, das Programm erledigt die Arbeit. Der Film zeigt drei Bitten und was zurückkam: eine Tanne in 3D (Blender), die Prüfung und das Bild einer Leiterplatte (KiCad), eine Melodie als Notenblatt (LilyPond).
 
-Mitwirkende: Komposition und Animation, Claude Opus 5.5 (Anthropic); Musik, Claude Sonnet 5.5 (Anthropic); Regie, Ronan Davalan. Stimme: `fr_FR-siwis-medium`, gesprochen von Piper (MIT-Lizenz), nach den [SIWIS-Daten](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), neu abgetastet und mit Hall versehen. Schriften: Inter und Noto Sans CJK SC (SIL OFL 1.1).
+Die drei Ergebnisse stammen aus Skripten, die an die Version 0.3.0 gesendet wurden; jeder Satz am Himmel fasst eine Bitte zusammen, niemand hat ihn wörtlich eingetippt. Die Leiterplatte des Films wurde weder gefertigt noch angeschlossen: Ihre Lichter folgen einer simulierten Schaltung. Der Film hat Musik und keine Stimme, und seine wenigen Wörter sind auf Englisch. Wählen Sie das Bild, um ihn mit Ton auf [der Website](https://libremodular.davalan.fr/de/) abzuspielen (48 MB).
+
+Mitwirkende: Bild, Animation und Musik, Claude Opus 5.6 (Anthropic); Regie, Ronan Davalan. Musik: „Die erleuchteten Fenster“, ein Originalstück. Klavier-Samples: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) von Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), bearbeitet. Schrift: Space Grotesk (SIL OFL 1.1). „Das Nachtlicht“, der Film der Version 0.2.0, steht auf der Seite [Beispiele](https://libremodular.davalan.fr/de/examples/).
 
 ## Zwanzig Gesten, ein Skript
 

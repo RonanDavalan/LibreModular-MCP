@@ -39,15 +39,17 @@ Le site [libremodular.davalan.fr](https://libremodular.davalan.fr/fr/) propose d
 
 Ce dépôt se suffit à lui-même : tout ce qu'il faut pour installer, lancer et vérifier le Hub s'y trouve.
 
-## La veilleuse
+## « La rue sous tension », un film de 1 minute 45
 
 <p align="center">
-  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-fr.mp4"><img src="../media/veilleuse-fin-signee-v4-fr-affiche.png" width="960" height="540" alt="La page de garde de LibreModular-MCP 0.2.0 : le nom et la version, la phrase « Serveur MCP universel écrit en Rust, avec un Hub qui n'expose que deux outils » et les noms des moteurs en nuage de mots."></a>
+  <a href="https://libremodular.davalan.fr/videos/libremodular-mcp-0.3.0-film.mp4"><img src="../media/libremodular-mcp-0.3.0-film-affiche.webp" width="960" height="540" alt="« La rue sous tension », 1 minute 45 : la nuit, sous la neige, une rangée de maisons à pignons qui est une carte électronique ; chaque fenêtre porte le nom d'un programme que LibreModular-MCP pilote, puis trois demandes s'écrivent dans le ciel et leurs résultats paraissent dans les fenêtres."></a>
 </p>
 
-Un film de 51 secondes, réalisé sous Debian 13 avec LibreModular-MCP 0.2.0, présente la version : un air écrit en notation ABC par Claude Sonnet 5.5, joué sur une partition animée, et deux phrases dites en français par une voix de synthèse, les mêmes dans toutes les langues. Sélectionnez l'image pour le lire, avec son son, sur [le site](https://libremodular.davalan.fr/fr/) (11 Mo).
+LibreModular-MCP permet à votre modèle de langage de travailler dans les programmes que vous avez déjà : vous demandez, il écrit le script, le programme fait le travail. Le film montre trois demandes et ce qui est revenu : un sapin en 3D (Blender), le contrôle et l'image d'une carte électronique (KiCad), un air mis en partition (LilyPond).
 
-Crédits : composition et animation, Claude Opus 5.5 (Anthropic) ; musique, Claude Sonnet 5.5 (Anthropic) ; direction, Ronan Davalan. Voix : `fr_FR-siwis-medium`, dite par Piper (licence MIT) d'après les [données SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), rééchantillonnée, réverbération ajoutée. Polices : Inter et Noto Sans CJK SC (SIL OFL 1.1).
+Les trois résultats viennent de scripts envoyés à la version 0.3.0 ; chaque phrase dans le ciel résume une demande, personne ne l'a saisie mot pour mot. La carte du film n'a été ni fabriquée ni branchée : ses lumières suivent un circuit simulé. Le film a de la musique et pas de voix, et ses quelques mots sont en anglais. Sélectionnez l'image pour le lire, avec son son, sur [le site](https://libremodular.davalan.fr/fr/) (48 Mo).
+
+Crédits : image, animation et musique, Claude Opus 5.6 (Anthropic) ; direction, Ronan Davalan. Musique : « Les fenêtres allumées », pièce originale. Échantillons de piano : [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) d'Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), adaptés. Police : Space Grotesk (SIL OFL 1.1). « La veilleuse », le film de la version 0.2.0, est sur la page des [exemples](https://libremodular.davalan.fr/fr/examples/).
 
 ## Vingt gestes, un seul script
 

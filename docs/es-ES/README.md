@@ -39,15 +39,17 @@ El sitio web [libremodular.davalan.fr](https://libremodular.davalan.fr/es/) ofre
 
 Este repositorio se basta a sí mismo: todo lo necesario para instalar, iniciar y comprobar el Hub está aquí.
 
-## La lamparilla
+## «La calle con corriente», una película de 1 minuto 45
 
 <p align="center">
-  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-es.mp4"><img src="../media/veilleuse-fin-signee-v4-es-affiche.png" width="960" height="540" alt="La portada de LibreModular-MCP 0.2.0: el nombre y la versión, la frase «Servidor MCP universal escrito en Rust, con un Hub que solo expone dos herramientas» y los nombres de los motores en una nube de palabras."></a>
+  <a href="https://libremodular.davalan.fr/videos/libremodular-mcp-0.3.0-film.mp4"><img src="../media/libremodular-mcp-0.3.0-film-affiche.webp" width="960" height="540" alt="«La calle con corriente», 1 minuto 45: de noche, bajo la nieve, una hilera de casas con hastial que es una placa electrónica; cada ventana lleva el nombre de un programa que LibreModular-MCP maneja, luego tres peticiones se escriben en el cielo y sus resultados aparecen en las ventanas."></a>
 </p>
 
-Un vídeo de 51 segundos, hecho en Debian 13 con LibreModular-MCP 0.2.0, presenta la versión: una melodía en notación ABC escrita por Claude Sonnet 5.5, interpretada sobre una partitura animada, y dos frases dichas en francés por una voz sintética, las mismas en todos los idiomas. Seleccione la imagen para reproducirlo, con su sonido, en [el sitio web](https://libremodular.davalan.fr/es/) (11 MB).
+LibreModular-MCP permite que su modelo de lenguaje trabaje en los programas que usted ya tiene: usted pide, el modelo escribe el script, el programa hace el trabajo. La película muestra tres peticiones y lo que volvió: un abeto en 3D (Blender), la comprobación y la imagen de una placa electrónica (KiCad), una melodía en partitura (LilyPond).
 
-Créditos: composición y animación, Claude Opus 5.5 (Anthropic); música, Claude Sonnet 5.5 (Anthropic); dirección, Ronan Davalan. Voz: `fr_FR-siwis-medium`, dicha por Piper (licencia MIT), a partir de los [datos SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), remuestreada y con reverberación añadida. Tipografías: Inter y Noto Sans CJK SC (SIL OFL 1.1).
+Los tres resultados proceden de scripts enviados a la versión 0.3.0; cada frase en el cielo resume una petición, nadie la escribió palabra por palabra. La placa de la película no se fabricó ni se enchufó: sus luces siguen un circuito simulado. La película tiene música y no tiene voz, y sus pocas palabras están en inglés. Seleccione la imagen para reproducirla, con su sonido, en [el sitio web](https://libremodular.davalan.fr/es/) (48 MB).
+
+Créditos: imagen, animación y música, Claude Opus 5.6 (Anthropic); dirección, Ronan Davalan. Música: «Las ventanas encendidas», pieza original. Muestras de piano: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) de Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), adaptadas. Tipografía: Space Grotesk (SIL OFL 1.1). «La lamparilla», la película de la versión 0.2.0, está en la página de [ejemplos](https://libremodular.davalan.fr/es/examples/).
 
 ## Veinte gestos, un solo script
 

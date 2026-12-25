@@ -39,15 +39,17 @@
 
 这个仓库自成一体：安装、启动和验证 Hub 所需的一切都在其中。
 
-## 小夜灯
+## 《通电的街》，一部 1 分 45 秒的影片
 
 <p align="center">
-  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-zh-cn.mp4"><img src="../media/veilleuse-fin-signee-v4-zh-cn-affiche.png" width="960" height="540" alt="LibreModular-MCP 0.2.0 的封面：名称和版本、句子“用 Rust 编写的通用 MCP 服务器，其 Hub 只提供两个工具”，以及以词云形式呈现的各个引擎的名称。"></a>
+  <a href="https://libremodular.davalan.fr/videos/libremodular-mcp-0.3.0-film.mp4"><img src="../media/libremodular-mcp-0.3.0-film-affiche.webp" width="960" height="540" alt="《通电的街》，1 分 45 秒：雪夜里，一排山墙房屋其实是一块电路板；每扇窗都写着 LibreModular-MCP 所驱动的一个程序的名称，随后三个请求写在天空中，结果出现在窗户里。"></a>
 </p>
 
-这部 51 秒的影片在 Debian 13 上用 LibreModular-MCP 0.2.0 制作，用来介绍这个版本：一段由 Claude Sonnet 5.5 用 ABC 记谱法写成的旋律，在动画乐谱上演奏，另有合成人声用法语念出的两句话，各种语言版本都相同。请点击图片，在[网站](https://libremodular.davalan.fr/zh-cn/)上带着声音播放（11 MB）。
+LibreModular-MCP 让您的语言模型在您已有的程序中工作：您提出请求，它编写脚本，程序完成工作。影片展示三个请求和返回的结果：一棵三维冷杉（Blender）、一块电路板的检查与图像（KiCad）、一段旋律的乐谱（LilyPond）。
 
-制作人员：作曲与动画，Claude Opus 5.5（Anthropic）；音乐，Claude Sonnet 5.5（Anthropic）；导演，Ronan Davalan。人声：`fr_FR-siwis-medium`，由 Piper（MIT 许可）根据 [SIWIS 数据](https://datashare.is.ed.ac.uk/handle/10283/2353)（CC BY 4.0）生成，经重新采样并加入混响。字体：Inter 和 Noto Sans CJK SC（SIL OFL 1.1）。
+三个结果来自发送给 0.3.0 版本的脚本；天空中的每句话概括一个请求，并没有人逐字输入。影片中的电路板既没有制造，也没有接通电源：它的灯光依照一个仿真电路。影片有音乐，没有人声，其中的少量文字是英文。请点击图片，在[网站](https://libremodular.davalan.fr/zh-cn/)上带着声音播放（48 MB）。
+
+制作人员：图像、动画与音乐，Claude Opus 5.6（Anthropic）；导演，Ronan Davalan。音乐：《亮着的窗》，原创作品。钢琴采样：Alexander Holm 的 [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)），经改编。字体：Space Grotesk（SIL OFL 1.1）。0.2.0 版本的影片《小夜灯》在[示例](https://libremodular.davalan.fr/zh-cn/examples/)页。
 
 ## 二十个手势，一个脚本
 

@@ -39,15 +39,17 @@ The website [libremodular.davalan.fr](https://libremodular.davalan.fr/) has page
 
 This repository is complete without it: everything needed to install, run and check the Hub is here.
 
-## The Night Light
+## “The Street Switched On”, a film of 1 minute 45
 
 <p align="center">
-  <a href="https://libremodular.davalan.fr/videos/veilleuse-fin-signee-v4-en.mp4"><img src="docs/media/veilleuse-fin-signee-v4-en-affiche.png" width="960" height="540" alt="The cover card of LibreModular-MCP 0.2.0: the name and the version, the sentence “Universal MCP server written in Rust, with a Hub that exposes only two tools” and the names of the engines in a cloud of words."></a>
+  <a href="https://libremodular.davalan.fr/videos/libremodular-mcp-0.3.0-film.mp4"><img src="docs/media/libremodular-mcp-0.3.0-film-affiche.webp" width="960" height="540" alt="“The Street Switched On”, 1 minute 45: at night, under the snow, a row of gabled houses that is a circuit board; each window bears the name of a program LibreModular-MCP drives, then three requests are written in the sky and their results appear in the windows."></a>
 </p>
 
-A film of 51 seconds, made on Debian 13 with LibreModular-MCP 0.2.0, presents the version: a tune in ABC notation written by Claude Sonnet 5.5, played on an animated score, and two sentences said in French by a synthetic voice, the same in every language. Select the picture to play it, with its sound, on [the website](https://libremodular.davalan.fr/) (11 MB).
+LibreModular-MCP lets your language model work in the programs you already have: you ask, it writes the script, the program does the work. The film shows three requests and what came back: a fir tree in 3D (Blender), the check and the picture of a circuit board (KiCad), a tune as sheet music (LilyPond).
 
-Credits: composition and animation, Claude Opus 5.5 (Anthropic); music, Claude Sonnet 5.5 (Anthropic); direction, Ronan Davalan. Voice: `fr_FR-siwis-medium`, said by Piper (MIT licence) from the [SIWIS data](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0), resampled with reverberation added. Fonts: Inter and Noto Sans CJK SC (SIL OFL 1.1).
+The three results come from scripts sent to version 0.3.0; each sentence in the sky sums up a request, nobody typed it word for word. The board of the film was neither manufactured nor plugged in: its lights follow a simulated circuit. The film has music and no voice, and its few words are in English. Select the picture to play it, with its sound, on [the website](https://libremodular.davalan.fr/) (48 MB).
+
+Credits: image, animation and music, Claude Opus 5.6 (Anthropic); direction, Ronan Davalan. Music: “The Lit Windows”, an original piece. Piano samples: [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), adapted. Font: Space Grotesk (SIL OFL 1.1). “The Night Light”, the film of version 0.2.0, is on the [examples](https://libremodular.davalan.fr/examples/) page.
 
 ## Twenty gestures, one script
 
