@@ -17,9 +17,13 @@ def build_shim(compiler, source, directory):
     import subprocess
 
     library = os.path.join(directory, "shim.so")
+    # Un fichier, pas l'entrée standard : un compilateur qui s'arrête sans la lire tuerait l'amorce par SIGPIPE.
+    code = os.path.join(directory, "shim.c")
+    with open(code, "w", encoding="utf-8") as out:
+        out.write(source)
     done = subprocess.run(
-        [compiler, "-O1", "-shared", "-fPIC", "-x", "c", "-", "-o", library, "-ldl"],
-        input=source, capture_output=True, text=True, errors="replace",
+        [compiler, "-O1", "-shared", "-fPIC", code, "-o", library, "-ldl"],
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
         # gcc cherche l'assembleur et l'éditeur de liens dans PATH.
         env=dict(os.environ, PATH="/usr/bin:/bin"),
     )
