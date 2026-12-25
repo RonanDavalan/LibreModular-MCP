@@ -140,9 +140,15 @@ what is wrong, for:
 - a channel whose instrument (the bank and the program, or the percussion kit) the soundfont does not hold: FluidSynth would replace it by
   another or play nothing;
 - a score of more than 600 seconds;
-- any line that FluidSynth starts with `fluidsynth: error` or `fluidsynth: warning`, a non-zero code, no file, a file shorter than the score
-  or a `fluidsynth` that does not end within `timeout` seconds;
+- any line that FluidSynth starts with `fluidsynth: error` or `fluidsynth: warning`, except its warning that the soundfont lacks an
+  instrument that no note uses; a non-zero code, no file, a file shorter than the score or a `fluidsynth` that does not end within
+  `timeout` seconds;
 - `gain` or `rate` out of range, or a `soundfont` that is not a path.
+
+A soundfont without percussion, or with a single instrument, renders a tune that asks for nothing else; a note on channel 9 is then refused.
+
+No error says that a soundfont is out of tune: its samples can be. Measure the pitch of an instrument, over the range you write for, before
+you use it: in FluidR3, the pizzicato strings (program 45) play the low notes about 12 cents sharp (the median of 65 notes from E2 to A3).
 
 A render that fails leaves the previous `fluidsynth.wav` alone. `Score` raises `ValueError` for a channel, a pitch, a program, a bank, a
 velocity, a position or a tempo that a MIDI file cannot hold.

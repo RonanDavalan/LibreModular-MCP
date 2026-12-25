@@ -181,11 +181,18 @@ def preset_of(presets, channel, bank, program):
     return presets.get((PERCUSSION_BANK if channel == PERCUSSION_CHANNEL else bank, program))
 
 
-def problem_lines(said):
-    """Les lignes de la sortie de fluidsynth qui disent qu'il n'a pas joué ce que le fichier décrit."""
+def problem_lines(said, played):
+    """Les lignes de la sortie de fluidsynth qui disent qu'il n'a pas joué ce que le fichier décrit. Avant de lire la
+    partition, il donne à chaque canal l'instrument 0, au canal 9 le kit 0, et avertit quand la banque ne l'a pas :
+    l'avertissement ne compte que pour un instrument de `played`, ceux des notes, en (canal, banque, programme)."""
+    import re
+
     found = []
     for line in said.splitlines():
         line = line.strip()
+        absent = re.fullmatch(r"fluidsynth: warning: No preset found on channel (\d+) \[bank=(\d+) prog=(\d+)\]", line)
+        if absent and tuple(int(value) for value in absent.groups()) not in played:
+            continue
         if line.startswith(("fluidsynth: error", "fluidsynth: warning", "fluidsynth: panic")) or "No midi file" in line:
             found.append(line)
     return found
@@ -265,7 +272,9 @@ def render(soundfont=None, gain=0.2, rate=44100, timeout=20):
         said = done.stdout.decode("utf-8", "replace")
         if done.returncode != 0:
             raise RenderError("fluidsynth ended with code %d: %s" % (done.returncode, last_lines(said)))
-        problems = problem_lines(said)
+        problems = problem_lines(said, {
+            (channel, PERCUSSION_BANK if channel == PERCUSSION_CHANNEL else bank, program)
+            for channel, _, _, _, _, bank, program in song["notes"]})
         if problems:
             raise RenderError("fluidsynth reported %d problem%s: %s" % (
                 len(problems), "" if len(problems) == 1 else "s", "; ".join(problems[:MOST_PROBLEMS])))

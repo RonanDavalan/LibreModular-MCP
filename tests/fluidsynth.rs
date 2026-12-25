@@ -114,6 +114,13 @@ elif mode == "bank":
 elif mode == "warning":
     say("fluidsynth: warning: Instrument not found on channel 0 [bank=8 prog=0], substituted [bank=0 prog=0]")
     audible()
+elif mode == "unplayed":
+    say(*("fluidsynth: warning: No preset found on channel %d [bank=%d prog=0]" % (channel, 128 if channel == 9 else 0)
+          for channel in range(16)))
+    audible()
+elif mode == "unfound":
+    say("fluidsynth: warning: No preset found on channel 0 [bank=0 prog=24]")
+    audible()
 elif mode == "broken":
     say("Rendering audio to file '%s'.." % out)
     write(64, 0)
@@ -591,6 +598,7 @@ fn what_fluidsynth_reports_or_leaves_undone_is_an_error_and_the_last_render_stay
             "fluidsynth: error: fluid_is_soundfont()",
         ),
         ("warning", "render()", "Instrument not found on channel 0"),
+        ("unfound", "render()", "No preset found on channel 0"),
         ("denied", "render()", "Failed to open audio file"),
         ("nofile", "render()", "fluidsynth wrote no file"),
         ("nomidi", "render()", "code 255"),
@@ -623,6 +631,31 @@ fn what_fluidsynth_reports_or_leaves_undone_is_an_error_and_the_last_render_stay
         );
     }
     assert_eq!(fs::read(fixture.rendered()).expect("wav"), kept);
+}
+
+/// `fluidsynth` donne à chaque canal l'instrument 0 avant de lire la partition, au canal 9 le kit 0, et avertit
+/// quand la banque ne l'a pas : une banque sans batterie, ou d'un seul instrument, joue pourtant juste.
+#[test]
+fn a_soundfont_without_drums_renders_a_tune_that_has_none_and_is_refused_for_one_that_has() {
+    let fixture = Fixture::new();
+    let module = fixture.module();
+    let single = fixture.work.join("single.sf2");
+    fs::write(&single, soundfont(&[(0, 24, "Only Guitar")])).expect("bank");
+    let call = format!("render(soundfont={:?})", single.to_str().expect("path"));
+    fixture.mode("unplayed");
+    let reply = run(&fixture, &module, &script(TUNE, &call));
+    assert!(reply.ok, "{reply:?}");
+    assert_eq!(fixture.launches().len(), 1);
+
+    let drums = TUNE.replace("score.save()", "score.note(9, 36, 0, 1)\nscore.save()");
+    let reply = run(&fixture, &module, &script(&drums, &call));
+    assert_eq!(reply.error["type"], "RenderError", "{reply:?}");
+    assert!(
+        message(&reply).contains("channel 9 (kit 0)"),
+        "{}",
+        message(&reply)
+    );
+    assert_eq!(fixture.launches().len(), 1);
 }
 
 /// Un fichier que le script a laissé sous le nom caché du rendu n'est jamais pris pour le rendu d'un lancement
